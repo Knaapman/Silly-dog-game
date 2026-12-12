@@ -1,5 +1,14 @@
+import { Souvenir } from './village/Souvenir';
+import { useBook } from './village/book';
+import { Streets } from './village/Streets';
+import { House } from './village/House';
+import { Market } from './village/Market';
+import { Playtime } from './village/Playtime';
+import { Talents } from './village/Talents';
+import { Dreamland } from './village/Dreamland';
+import { Station, WishGate, PostCat, PawTrail } from './village/Station';
 import { PORTRAIT_LAYER } from './player/closeup';
-import { inAdventure, resumeIsland, useJourney } from './islands/journey';
+import { inAdventure, VILLAGE, DREAM, useJourney } from './islands/journey';
 import { Island } from './islands/Island';
 import { Birds } from './world/Birds';
 import { Landmarks } from './world/Landmarks';
@@ -159,6 +168,12 @@ function Lighting() {
   );
 }
 
+// A big launch can outrun both camera springs. Look ahead only while
+// rising fast enough to clear the top of the frame on the trampoline.
+function jumpLead(p: PlayerRuntime) {
+  return Math.min(3.4, Math.max(0, p.velocity.y - 7) * 0.25);
+}
+
 /**
  * One shared camera that frames every player; when the children wander too far apart for that,
  * a camera each in split screen (see views.ts), joining up again when they come back together.
@@ -206,6 +221,8 @@ function CameraRig() {
     }
     const rects = layoutRects(kids.length);
     const zoom = useSettings.getState().zoom;
+    const region = useJourney.getState().island;
+    const local = region === VILLAGE || region === DREAM;
     views.list = kids.map((p, i) => {
       let v = viewOf.get(p.slot);
       if (!v) {
@@ -219,9 +236,10 @@ function CameraRig() {
       const aspect = (v.rect.w * width) / Math.max(1, v.rect.h * height);
       const portraitBoost = aspect < 1.3 ? Math.min(1.7, 1.3 / aspect) : 1;
       const up = Math.max(0, p.position.y - 0.5);
-      tmp.kid.set(p.position.x, up * 0.5 + Math.max(0, up - 3) * 0.5, p.position.z);
-      v.focus.lerp(tmp.kid, 1 - Math.exp(-5 * dt));
-      const dist = (13 * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
+      const lead = local ? jumpLead(p) : 0;
+      tmp.kid.set(p.position.x, up * 0.5 + Math.max(0, up - 3) * 0.5 + lead, p.position.z);
+      v.focus.lerp(tmp.kid, 1 - Math.exp(-(5 + lead) * dt));
+      const dist = ((13 + lead * 0.7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
       tmp.pos.set(v.focus.x, v.focus.y + dist * 0.8, v.focus.z + dist * 0.78);
       v.cam.position.lerp(tmp.pos, 1 - Math.exp(-3.5 * dt));
       if (camState.shake > 0 && dt > 0) {
@@ -272,19 +290,25 @@ function CameraRig() {
       });
       // a jump barely moves the camera; up the mountain (or the ferris wheel) it follows properly
       const up = Math.max(0, desiredFocus.y - 0.5);
+      const region = useJourney.getState().island;
+      const local = region === VILLAGE || region === DREAM;
+      let lead = 0;
       desiredFocus.y = up * 0.5 + Math.max(0, up - 3) * 0.5;
       subjects.forEach((p) => {
         spread = Math.max(spread, Math.abs(p.position.y - desiredFocus.y) * 0.9);
+        if (local && !preview) lead = Math.max(lead, jumpLead(p));
       });
+      if (local) desiredFocus.y += lead + Math.min(up, 3) * 0.2;
       const aspect = size.width / Math.max(1, size.height);
       const portraitBoost = aspect < 1.3 ? Math.min(1.7, 1.3 / aspect) : 1;
-      const near = inAdventure() ? 8.6 : 11.5;
+      const base = region === VILLAGE ? 10.1 : region === DREAM ? 10.5 : inAdventure() ? 8.6 : 11.5;
+      const near = base + (local ? Math.min(4, up * 0.33 + lead * 0.92) : 0);
       const normal = (THREE.MathUtils.clamp(near + spread * 1.6, near, 50) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * useSettings.getState().zoom;
       const dist = THREE.MathUtils.lerp(normal, 4.75 * portraitBoost * (kids[0]?.size ?? 1), choosing.current);
       camState.dist = dist;
-      focus.lerp(desiredFocus, 1 - Math.exp(-5 * dt));
+      focus.lerp(desiredFocus, 1 - Math.exp(-(5 + lead) * dt));
       const adventure = inAdventure() ? 1 - choosing.current : 0;
-      desiredPos.set(focus.x, focus.y + dist * (0.74 - 0.36 * choosing.current - 0.245 * adventure),
+      desiredPos.set(focus.x, focus.y + dist * (0.74 - 0.36 * choosing.current - (region===VILLAGE ? .073 : region===DREAM ? .22 : .245) * adventure),
         focus.z + dist * (0.84 + 0.14 * choosing.current + 0.14 * adventure));
     }
     camera.position.lerp(desiredPos, 1 - Math.exp(-5 * dt));
@@ -295,7 +319,7 @@ function CameraRig() {
       camera.position.y += (random() - 0.5) * s;
     }
     lookAt.lerp(focus, 1 - Math.exp(-6 * dt));
-    camera.lookAt(lookAt.x, lookAt.y + 0.6 + choosing.current * 0.052, lookAt.z - (inAdventure() ? 3.25 * (1 - choosing.current) : 0));
+    camera.lookAt(lookAt.x, lookAt.y + 0.6 + choosing.current * 0.052, lookAt.z - (inAdventure() ? (useJourney.getState().island===VILLAGE ? 1.65 : useJourney.getState().island===DREAM ? 2.4 : 3.25) * (1 - choosing.current) : 0));
     camState.focus.copy(focus);
     if (game.phase === 'play') updateSplit(camera, size.width, size.height, dt);
     else if (views.split) updateSplit(camera, size.width, size.height, 0);
@@ -314,13 +338,17 @@ function InputSystem() {
     if (wasPaused || isPaused(game)) return;
     if (game.phase === 'play' && photoPressed()) usePhotos.getState().request();
     if (game.phase === 'play' && albumPressed()) {
-      game.setAlbumOpen(true);
+      const region=useJourney.getState().island;
+      if(region!==null && region<0){
+        useBook.setState({page:'photos'});
+        game.setMapOpen(true);
+      }else game.setAlbumOpen(true);
       return;
     }
     if (game.phase === 'title') {
       // Keyboard starts are handled by App (any key works there); here: controllers and touch.
       const source = pressed.find((s) => s !== 'kb1' && s !== 'kb2');
-      if (source) game.start(source, true, resumeIsland());
+      if (source) game.start(source, true, VILLAGE);
       return;
     }
     for (const source of pressed) {
@@ -334,7 +362,11 @@ function InputSystem() {
     // Hold Start = grown-ups menu, hold Select = leave the game.
     for (const p of game.players) {
       const frame = getInput(p.source);
-      if (frame.menu) game.setMenuOpen(true);
+      if(frame.travel) {
+        useBook.setState({page:'places'});
+        game.setMapOpen(true);
+      }
+      else if (frame.menu) game.setMenuOpen(true);
       if (frame.leave) game.leave(p.slot);
     }
     // Unplugged controllers: the animal naps (and leaves after a long while).
@@ -435,7 +467,7 @@ function Precompile() {
     if (TEST_MODE) return;
     let done = false;
     const timer = window.setInterval(() => {
-      if (done || runtimeProps.size < 50) return;
+      if (done || runtimeProps.size < (inAdventure() ? 3 : 50)) return;
       done = true;
       window.clearInterval(timer);
       gl.compileAsync(scene, camera).catch(() => {});
@@ -500,6 +532,7 @@ function Players() {
 
 export function Scene() {
   const island = useJourney(s => s.island);
+  const arrival = useJourney(s=>s.arrival);
   const reset = useGame(s => s.resetToken);
   const gl = useThree(s => s.gl);
   useEffect(() => {
@@ -512,19 +545,24 @@ export function Scene() {
       <GraphicsWatch />
       <Precompile />
       <DevHook />
-      <SkyDome />
-      <fog attach="fog" args={island === null ? ['#d6f1ff', 100, 260] : ['#aeeaff', 18, 46]} />
+      {island!==DREAM && <SkyDome />}
+      <fog attach="fog" args={island === null ? ['#d6f1ff', 100, 260] : island===DREAM ? ['#c5bfff',23,55] : island===VILLAGE ? ['#b2e8fc',20,60] : ['#aeeaff', 18, 46]} />
       <Lighting />
       <CameraRig />
       <InputSystem />
-      <Buddy />
+      <Buddy key={'buddy'+island} />
       <AudioDirector />
       <PartyDirector />
       <PhotoDirector />
       <Physics gravity={[0, GRAVITY, 0]} paused={paused}>
         <PhysicsHook />
         <RestingStatics />
-        {island !== null ? (
+        {island===VILLAGE ? (
+          <Contained key={'village'+reset}>
+            <Streets /><House /><Market /><Playtime /><Talents />
+            <Station /><PostCat /><WishGate /><Souvenir />
+          </Contained>
+        ) : island===DREAM ? <Dreamland key={'dream'+reset} /> : island !== null ? (
           <Island key={island + '-' + reset} index={island} />
         ) : <Contained>
           <Terrain />
@@ -562,7 +600,8 @@ export function Scene() {
         </Contained>}
         <Poops key={"poops-" + island} />
         <Finale />
-        <Players key={"players-" + island} />
+        <Players key={"players-" + island + arrival + (island!==null && island<0 ? reset : '')} />
+        <PawTrail />
       </Physics>
       {island === null && <><Sky /><Hints /><StickerGuide /></>}
       <FxRenderer />

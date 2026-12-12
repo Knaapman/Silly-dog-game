@@ -37,9 +37,9 @@ export function TitleScreen({ onPlay }: { onPlay: (adventure: boolean) => void }
           </svg>
         </h1>
         <button className="start-button" aria-label="Play" onClick={() => onPlay(true)}>
-          <PlayIcon /> Avontuur
+          <PlayIcon /> Spelen
         </button>
-        <button className="free-play" onClick={() => onPlay(false)}>Vrij spelen</button>
+        <button className="free-play" onClick={() => onPlay(false)}>Naar het park</button>
         <div className="start-devices">
           {Array.from({ length: Math.min(4, pads || 1) }, (_, i) => (
             <span key={i} style={{ color: pads ? PLAYER_COLORS[i] : undefined }}><GamepadIcon /></span>

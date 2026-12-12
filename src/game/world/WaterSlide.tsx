@@ -1,3 +1,4 @@
+import { dayTrip } from '../village/dayTrip';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { playSlideWhistle, playWhoosh } from '../audio';
@@ -195,7 +196,7 @@ export function WaterSlide() {
         tmp.target.set(tmp.pos.x + (tmp.tan.x / flat) * reach, WATER_LEVEL - 0.3, tmp.pos.z + (tmp.tan.z / flat) * reach);
         p.launchTo(tmp.target.clone(), tmp.pos.y + 0.7);
         playWhoosh(tmp.pos);
-        earnSticker('waterslide');
+        earnSticker('waterslide'); dayTrip('beach', p.slot);
         if (r.together) earnSticker('slidetogether');
         info.rides_done += 1;
         r.rider = null;

@@ -17,7 +17,7 @@ test('tablet: touch to play, drag to move, tap the big buttons (even while movin
   expect(await game.state<string>('(g) => g.players[0].species')).toBe('pig');
   await expect(page.getByTestId('animal-picker-0')).toBeHidden();
   await expect(page.getByLabel('Jump')).toBeVisible();
-  await game.teleport(0, -14, 1, -6); // open space across the new meadow
+  await game.teleport(0, -5, 1, 8); // along the open street
   await game.seconds(0.5);
 
   // thumb down on the left half and drag right: the animal walks right

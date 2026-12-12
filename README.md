@@ -3,11 +3,25 @@
 > **Installeren en spelen:** zie **[INSTALL.md](INSTALL.md)** (stap voor stap, in het Nederlands). In short: install
 > Node.js LTS, get this repository, and double-click `play.bat` (Windows) or run `npm install && npm run play`.
 
-A Goat Simulator–style physics sandbox made for **young kids (around 5 years old)**, with local co-op for up to **4 players**.
-Choose **Avontuur** for three small co-op islands or **Vrij spelen** for the full park. The adventure follows a
-trail of beads to apples, ducklings and hoops, with a different stunt on each island. One shared passport saves
-progress in this browser. Each island awards one star for finishing and one for the optional noise challenge.
-Use **V** or the map button to revisit an island or enter the park. The stars count towards the same hats in both modes.
+A physics playground for **young kids (around 5 years old)**, with local co-op for **1–4 players**.
+Choose **Spelen** to start in **De buurt**. Pick a pet, chase the cat with the letter, go shopping,
+wake up Grandpa or try to get a friend onto the trampoline with you. There is no required order.
+
+- Move with **WASD**, jump with **Space** and make your animal's sound with **R** (the yellow button).
+  Bark by a buried bone or jump in the pond as a sheep and shake the water off. Try two sounds together.
+- Press **B** for the shared photo book. Pick a picture to get a hint, or open a photo to revisit that moment.
+  Hints can be spoken if a local Dutch voice is available and sound is on.
+- Discover any **six** of the **26** surprises to open **Dromenland**. Try the low gravity and take
+  everyone for a ride on the flying whale. Every three discoveries add one star towards hats.
+  The cat, duck, cow and unicorn can also be earned through discoveries.
+- Open the map with **V**, press the right stick, or honk by the bus. Six trips take you directly to
+  toys in the original park. **Eilanden** resumes the three co-op islands with their own passport.
+  **Naar het park** on the title screen opens the full park. From the park or islands, open the map
+  and select the house, press **H** or use the left face button to go home.
+- When the screen splits, click the left stick or press **H** / **N** to join a friend on solid ground.
+  Progress and small gameplay photos stay in the current browser. Use the same address for the next visit.
+
+## The original park
 
 In the park you play a dog, goat, pig, sheep or unisheep (half sheep, half unicorn; and later a cat, duck, cow or unicorn) in a big, busy theme park with eight themed areas. You can headbutt things, grab and
 drag them with a sticky tongue, eat until your tummy is round and then poop it all back out, flop over like a ragdoll,
@@ -247,7 +261,7 @@ losing, no game over.
 
 ## Playing
 
-**Park map and team trails.** Tap the folded map or press **V**. On a controller, open the sticker album
+**Park map and team trails.** In the original park, tap the folded map or press **V**. On a controller, open the sticker album
 with Home, then press the left face button (X on Xbox). The game waits while you choose. Pick any of
 nine starting points to follow three pictures together. Move with the stick or arrows and confirm with
 the bottom button or Enter. Follow the yellow arrow and light. Any awake human player can reach the next
@@ -273,7 +287,7 @@ badge, so colour-blind kids can tell who is who.
 
 **Choosing your animal.** Joining with a button brings up a row of animal faces in your colour at the bottom of the
 screen: push the stick (or D-pad, or `A`/`D`, or the arrow keys) left or right and your animal changes as you go,
-then press any button to go and play (on a touch screen, tap a face). Animals still to be earned with stickers are dark
+then press any button to go and play (on a touch screen, tap a face). Animals still to be earned through play are dark
 shadows at the end of the row. Under the faces are five blobs of paint: every animal comes in five **coats** (its usual
 one, two more from real life, and two silly ones: a blue dog, a black sheep, a purple cow, a night-sky unicorn...).
 Push the stick up or down (or `W`/`S`) to try them on, or tap a blob. The row goes away by itself after 10 seconds
@@ -301,7 +315,9 @@ Grown-ups can switch it off.
 | 🔄 Choose your animal (again: next animal) | Tap Back / Select / View | `1` or `C` | `,` | Tap your badge (top left) |
 | 🎩 Change hat | Tap Start / Menu / Options | `2` or `X` | `M` | Pink button |
 | 📷 Take a photo (for everyone) | **Capture** (Switch-style pads) | `T` | `Num 8` / `\` | Pink camera button (top right) |
-| 📒 Sticker album | Home (the round button next to Capture) | `B` | `Num 4` | Orange album button (top right) |
+| Travel map | Right stick click | `V` | `V` | Map button |
+| Rejoin a friend | Left stick click | `H` | `N` | Animal arrow in split screen in the neighbourhood |
+| Photo book in De buurt and Dromenland, sticker album in the park | Home | `B` | `Num 4` | Book button |
 | ⚙️ Grown-ups menu | Hold Start (1 s) | `Esc` | `Esc` | ⚙️ button |
 | 👋 Leave the game | Hold Select (1.5 s) | — | — | — |
 | 🆘 Stuck? Pop out somewhere safe | Hold **all four** shoulder buttons (L, R, ZL, ZR) for 5 s | Hold `F` + `G` (5 s) | Hold `.` + `'` (5 s) | Hold purple + brown (5 s) |

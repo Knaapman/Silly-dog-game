@@ -18,6 +18,9 @@ export type InputFrame = {
   anyPressed: boolean;
   /** The camera button (Capture on Switch-style pads): take a photo. */
   photo?: boolean;
+  /** Press the right stick for the travel map, left to rejoin a friend. */
+  travel?: boolean;
+  regroup?: boolean;
   /** Open the sticker album (the Home button on a controller). */
   album?: boolean;
   /** Controller only: Start held long enough to open the grown-ups menu. */
@@ -92,10 +95,7 @@ const PAD_BUTTONS: Record<ActionName, number[]> = {
 const PAD_RESCUE = [4, 5, 6, 7];
 /** Capture (the camera button on Switch-style pads; Chrome puts it after Home). */
 const PAD_CAPTURE = 17;
-/**
- * Home opens the sticker album. (Not the stick clicks: small hands press the sticks in all the
- * time while steering, and the album kept popping up mid-game.)
- */
+/** Home opens the current album. The travel map uses the right stick. */
 const PAD_ALBUM = [16];
 
 const STICK_DEADZONE = 0.22;
@@ -273,7 +273,7 @@ function readKeyboard(source: 'kb1' | 'kb2'): InputFrame {
     pressed[action] = presses[action] > 0;
     anyPressed ||= pressed[action];
   }
-  return { x, z, held, pressed, presses, anyPressed, photo: tapped(map.photo), album: tapped(map.album), rescue: held.flop && held.poop };
+  return { x, z, held, pressed, presses, anyPressed, regroup:tapped([map===KEYMAPS.kb1?"KeyH":"KeyN"]), photo: tapped(map.photo), album: tapped(map.album), rescue: held.flop && held.poop };
 }
 
 function readTouch(): InputFrame {
@@ -382,7 +382,7 @@ function readPad(gp: Gamepad): InputFrame {
     held[action] = now[button];
   }
   navEdges.set(gp.index, downs);
-  return { x, z, held, pressed, presses, anyPressed, menu, leave, photo: tapped(PAD_CAPTURE), album: PAD_ALBUM.some(tapped), rescue: PAD_RESCUE.every((i) => now[i]) };
+  return { x, z, held, pressed, presses, anyPressed, menu, leave, travel:tapped(11), regroup:tapped(10), photo: tapped(PAD_CAPTURE), album: PAD_ALBUM.some(tapped), rescue: PAD_RESCUE.every((i) => now[i]) };
 }
 
 const navEdges = new Map<number, number[]>();

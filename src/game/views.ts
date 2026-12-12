@@ -1,3 +1,4 @@
+import { captureMemory } from './village/book';
 import { closeup, renderCloseup } from './player/closeup';
 import * as THREE from 'three';
 import { perf } from './perf';
@@ -88,6 +89,7 @@ export function renderViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared:
   gl.info.reset();
   views.shared = shared;
   drawViews(gl, scene, shared);
+  captureMemory(gl.domElement,slot=>views.list.find(v=>v.slot===slot)?.rect);
   perf.calls = gl.info.render.calls;
   perf.triangles = gl.info.render.triangles;
 }

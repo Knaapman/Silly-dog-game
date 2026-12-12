@@ -1,3 +1,4 @@
+import { inAdventure } from '../islands/journey';
 import { interactionGroups } from '@react-three/rapier';
 import { useRef } from 'react';
 import * as THREE from 'three';
@@ -318,10 +319,10 @@ function think(b: Brain, me: PlayerRuntime, kid: PlayerRuntime, kidSource: Param
     };
     // the attractions (buddyPlay.ts): the first that applies, and that the grown-ups allow, takes over
     // (sense and tidy always run: keeping track, and putting down what we no longer want)
-    for (const play of PLAYS) play.sense?.(c);
+    for (const play of inAdventure() ? [] : PLAYS) play.sense?.(c);
     /** Standing somewhere on purpose (no wandering, no silliness). */
     let busy = false;
-    for (const play of PLAYS) {
+    for (const play of inAdventure() ? [] : PLAYS) {
       if (buddyMay(play.kind) && play.act(c)) {
         busy = true;
         break;
@@ -351,7 +352,7 @@ function think(b: Brain, me: PlayerRuntime, kid: PlayerRuntime, kidSource: Param
         target.set(kid.position.x + Math.cos(b.circle) * r, 0, kid.position.z + Math.sin(b.circle) * r);
       }
     }
-    for (const play of PLAYS) play.tidy?.(c);
+    for (const play of inAdventure() ? [] : PLAYS) play.tidy?.(c);
     const stopAt = c.stopAt;
     const td = distXZ(me.position.x, me.position.z, target.x, target.z);
     if (td > stopAt && !me.isLaunched()) {

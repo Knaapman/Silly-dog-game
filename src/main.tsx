@@ -1,3 +1,5 @@
+import { useBook } from './game/village/book';
+import { useJourney, VILLAGE } from './game/islands/journey';
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
@@ -37,9 +39,12 @@ if (TEST_MODE) Math.random = seededRandom(TEST_SEED);
 if (import.meta.env.DEV || TEST_MODE) {
   // Handy for poking at the game from the browser console / automated checks.
   const w = window as unknown as { __silly?: Record<string, unknown> };
-  w.__silly = { ...w.__silly, runtime, chase, terrain, layout, useGame, useSettings, useProgress, usePhotos, useStickers, useHunt, useSkyCourse, useSledding, useCoop, useSnowman, events, guide, buddyControl, perf, input, clock, views, playlog, faults, audio, finale, stickers };
+  w.__silly = { ...w.__silly, runtime, chase, terrain, layout, useBook, useJourney, useGame, useSettings, useProgress, usePhotos, useStickers, useHunt, useSkyCourse, useSledding, useCoop, useSnowman, events, guide, buddyControl, perf, input, clock, views, playlog, faults, audio, finale, stickers };
 }
 
+// Preload the starting neighbourhood in the installed game. The dev harness
+// deliberately opens on the large park, where the physics test suite starts.
+if (import.meta.env.PROD && !TEST_MODE) useJourney.getState().visit(VILLAGE);
 setupInstall();
 playlog.startPlayLog(TEST_MODE);
 

@@ -1,3 +1,6 @@
+import { FindArt } from './FindArt';
+import { useJourney, VILLAGE, DREAM } from '../game/islands/journey';
+import { useBook } from '../game/village/book';
 import { playTap } from '../game/audio';
 import { COATS } from '../game/coats';
 import { PLAYER_SHAPES, SPECIES, SPECIES_EMOJI, SPECIES_TRICK, type Species } from '../game/config';
@@ -16,12 +19,16 @@ import { PlayerShapeIcon } from './PlayerShapeIcon';
  */
 export function AnimalPickers() {
   const players = useGame((s) => s.players);
+  useBook((s) => s.found);
   const stickers = useStickers((s) => s.got.length);
   const choosing = players.filter((p) => p.picking);
   if (choosing.length === 0) return null;
   const open = unlockedSpecies(stickers);
   return (
-    <div className="animal-rows pointer-events-none absolute inset-x-0 bottom-[max(1rem,5vh)] z-30 flex flex-col items-center gap-3 px-2" data-count={choosing.length}>
+    <div
+      className="animal-rows pointer-events-none absolute inset-x-0 bottom-[max(1rem,5vh)] z-30 flex flex-col items-center gap-3 px-2"
+      data-count={choosing.length}
+    >
       {choosing.map((p) => (
         <PickerRow key={p.slot} player={p} open={open} />
       ))}
@@ -35,6 +42,7 @@ function PickerRow({ player, open }: { player: PlayerInfo; open: Species[] }) {
   const setCoat = useGame((s) => s.setCoat);
   const face = 'h-[min(8.5vw,3.6rem)] w-[min(8.5vw,3.6rem)] text-[min(6vw,2.4rem)]';
   const go = ACTION_UI.jump;
+  const local = useJourney((s) => s.island === VILLAGE || s.island === DREAM);
   const blob = 'h-[min(6vw,2.3rem)] w-[min(6vw,2.3rem)]';
   return (
     <div className="flex flex-col items-center" data-testid={`animal-picker-${player.slot}`}>
@@ -70,7 +78,14 @@ function PickerRow({ player, open }: { player: PlayerInfo; open: Species[] }) {
                 <SpeciesIcon species={s} coat={on ? player.coat : 0} />
               </span>
               {/* its trick, small in the corner */}
-              {can && <span className="emoji absolute -bottom-1 -right-1 text-[min(3.2vw,1.05rem)] leading-none drop-shadow">{SPECIES_TRICK[s]}</span>}
+              {can && (
+                <span
+                  className="emoji absolute -bottom-1 -right-1 grid size-[1.13em] place-items-center text-[min(3.2vw,1.05rem)] leading-none drop-shadow"
+                  aria-hidden
+                >
+                  {local ? <Trick species={s} /> : SPECIES_TRICK[s]}
+                </span>
+              )}
             </button>
           );
         })}
@@ -117,4 +132,27 @@ function PickerRow({ player, open }: { player: PlayerInfo; open: Species[] }) {
       </div>
     </div>
   );
+}
+
+function Trick({ species }: { species: Species }) {
+  switch (species) {
+    case 'dog':
+      return <FindArt id="dig" />;
+    case 'goat':
+      return ACTION_UI.bonk.icon;
+    case 'pig':
+      return <FindArt id="mud" />;
+    case 'sheep':
+      return <FindArt id="splash" />;
+    case 'duck':
+      return <FindArt id="ducks" />;
+    case 'cat':
+      return <FindArt id="bounce" />;
+    case 'cow':
+      return ACTION_UI.noise.icon;
+    case 'unicorn':
+      return <FindArt id="combo" />;
+    case 'unisheep':
+      return <FindArt id="magic" />;
+  }
 }

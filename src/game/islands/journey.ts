@@ -1,3 +1,9 @@
+import { dreamOpen, forgetPendingPhotos, useBook } from '../village/book';
+import type { Trip } from '../village/trips';
+
+// Nonnegative numbers are the original islands. Null is the big park.
+export const VILLAGE = -1;
+export const DREAM = -2;
 import { create } from 'zustand';
 import { loadJson, removeKey, saveJson } from '../storage';
 import { useProgress } from '../progress';
@@ -78,10 +84,11 @@ export function readPassport(raw: unknown): Passport {
 
 type Journey = {
   island: number | null;
+  arrival:Trip|null;
   passport: Passport;
   found: number[];
   won: boolean;
-  visit: (id: number | null) => void;
+  visit: (id: number | null, arrival?:Trip) => void;
   find: (i: number) => boolean;
   win: () => boolean;
   party: boolean;
@@ -92,6 +99,7 @@ type Journey = {
 
 export const useJourney = create<Journey>((set, get) => ({
   island: null,
+  arrival:null,
   passport: readPassport(loadJson(KEY)),
   found: [],
   won: false,
@@ -101,20 +109,23 @@ export const useJourney = create<Journey>((set, get) => ({
   },
   surprise: () => {
     const { island, passport, party } = get();
-    if (island === null || !party || passport.bonus.includes(island)) return;
+    if (island === null || island<0 || !party || passport.bonus.includes(island)) return;
     const updated = { ...passport, bonus: [...passport.bonus, island] };
     saveJson(KEY, updated);
     set({ passport: updated });
     useProgress.getState().addStar();
   },
-  visit: (island) => {
+  visit: (island,arrival) => {
+    if (island===DREAM && !dreamOpen()) return;
     const { passport } = get();
-    if (island !== null && (!ISLANDS[island] || island > passport.cleared)) return;
-    set({ island, party: false, found: island === passport.cleared ? passport.collected : [], won: false });
+    if (island !== null && island!==DREAM && island!==VILLAGE && (!ISLANDS[island] || island > passport.cleared)) return;
+    forgetPendingPhotos();
+    useBook.setState({page:'places',last:null,target:null});
+    set({ island,arrival:island===null ? arrival??null : null, party: false, found: island === passport.cleared ? passport.collected : [], won: false });
   },
   find: (i) => {
     const { island, found, passport } = get();
-    if (island === null || !ISLANDS[island].stops[i] || found.includes(i)) return false;
+    if (island === null || !ISLANDS[island]?.stops[i] || found.includes(i)) return false;
     const next = [...found, i];
     const updated = island === passport.cleared ? { ...passport, collected: next } : passport;
     saveJson(KEY, updated);
@@ -123,7 +134,7 @@ export const useJourney = create<Journey>((set, get) => ({
   },
   win: () => {
     const { island, found, passport, won } = get();
-    if (won || island === null || found.length !== ISLANDS[island].stops.length) return false;
+    if (won || island === null || island<0 || found.length !== ISLANDS[island].stops.length) return false;
     const first = island === passport.cleared;
     const updated = first ? { ...passport, cleared: island + 1, collected: [] } : passport;
     saveJson(KEY, updated);
@@ -133,7 +144,9 @@ export const useJourney = create<Journey>((set, get) => ({
   },
   reset: () => {
     removeKey(KEY);
-    set({ party: false, island: get().island === null ? null : 0, passport: readPassport(null), found: [], won: false });
+    const current=get().island;
+    const island=current===null?null:current<0?VILLAGE:0;
+    set({party:false,island,arrival:null,passport:readPassport(null),found:[],won:false});
   }
 }));
 

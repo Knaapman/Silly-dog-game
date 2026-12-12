@@ -1,3 +1,4 @@
+import { dayTrip } from '../village/dayTrip';
 import { CapsuleCollider, CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -429,7 +430,7 @@ function Egg({ index }: { index: number }) {
           emit('heart', [pos.x, pos.y + 0.8, pos.z], { count: 5, color: ['#ff8fb5', '#ff4d8d'], speed: 1, up: 2 });
           spawners.babyDino(slot, pos);
           useGame.getState().addParty(PARTY_POINTS.splat);
-          earnSticker('dino');
+          earnSticker('dino'); dayTrip('dino', slot);
           after(20, () => {
             hatchedRef.current = false;
             setHatched(false);

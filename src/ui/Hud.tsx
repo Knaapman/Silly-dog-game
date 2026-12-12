@@ -1,3 +1,4 @@
+import { DiscoveryBadge, Excursion } from './Atlas';
 import { Objective } from './Journey';
 import { useJourney } from '../game/islands/journey';
 import { useGuide } from '../game/guide';
@@ -198,14 +199,16 @@ function TreasureSlots() {
 
 export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
   const audio = useAudioState();
-  const adventure = useJourney(s => s.island !== null);
+  const region = useJourney(s => s.island);
+  const adventure = region !== null;
+  const local = adventure && region<0;
   return (
     <>
       <div className={`park-hud pointer-events-none absolute inset-x-0 top-0 z-20 ${adventure ? "adventure" : ""}`}>
         <div className="pointer-events-auto order-1">
           <PlayerBadges />
         </div>
-        {adventure ? <Objective /> : <div className="park-score flex flex-col items-center gap-1">
+        {local ? <DiscoveryBadge /> : adventure ? <Objective /> : <div className="park-score flex flex-col items-center gap-1">
           <PartyMeter />
           <div className="park-loot pointer-events-auto flex items-center justify-center">
             <StarSlots />
@@ -216,6 +219,7 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
             <EventBadge />
             <GuideBadge />
             <TrailBadge />
+            <Excursion />
           </div>
           {!audio.running && (
             <button
@@ -230,7 +234,7 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
         <div className="park-tools pointer-events-auto flex">
           <button
             className="flex items-center justify-center rounded-full border-4 border-white bg-teal-500 text-white shadow-lg active:scale-90"
-            title={adventure ? "Speeleilanden (V)" : "Parkkaart (V)"}
+            title={local?"Op reis (V)":adventure ? "Speeleilanden (V)" : "Parkkaart (V)"}
             data-testid="map-button"
             onClick={() => useGame.getState().setMapOpen(true)}
           >
@@ -271,10 +275,9 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
       </div>
       <AnimalPickers />
       {!adventure && <><RainbowSky /><PartyFlash /></>}
-      <UnlockFlash />
-      <AnimalFlash />
+      {!local && <><UnlockFlash /><AnimalFlash /></>}
       <PhotoOverlay />
-      <StickerPopNow />
+      {!local && <StickerPopNow />}
     </>
   );
 }

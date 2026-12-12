@@ -1,3 +1,5 @@
+import { useJourney, VILLAGE, DREAM } from '../islands/journey';
+import { pickSpawn } from './physics';
 import type * as RAPIER from '@dimforge/rapier3d-compat';
 import type { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -51,7 +53,11 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
 /** Is there room for an animal standing here (no wall, no water, not on a cliff edge)? */
 function roomAt(world: RAPIER.World, rapier: Rapier, ball: RAPIER.Ball, x: number, z: number, near?: number) {
-  if (Math.abs(x) > WORLD_HALF_X - 3 || Math.abs(z) > WORLD_HALF_Z - 3 || isInWater(x, z)) return false;
+  const scene=useJourney.getState().island;
+  if(scene===VILLAGE && (Math.abs(x)>28 || Math.abs(z)>22)) return false;
+  if(scene===DREAM && Math.hypot(x,z)>19) return false;
+  if(scene!=null && scene>=0 && Math.hypot(x+8.5,z)>12) return false;
+  if (Math.abs(x) > WORLD_HALF_X - 3 || Math.abs(z) > WORLD_HALF_Z - 3 || (scene===null && isInWater(x, z))) return false;
   const g = groundHeight(x, z);
   if (near != null && Math.abs(g - near) > 1.2) return false;
   // not on a steep slope (the ground itself isn't checked for overlaps below)
@@ -95,6 +101,7 @@ export function safeSpot(slot: number, from: THREE.Vector3, world: RAPIER.World,
       }
     }
   }
+  if(useJourney.getState().island!==null) return pickSpawn(slot);
   for (let k = 0; k < SPAWN_POINTS.length; k += 1) {
     const [x, , z] = SPAWN_POINTS[(slot + k) % SPAWN_POINTS.length];
     if (roomAt(world, rapier, ball, x, z)) return new THREE.Vector3(x, groundHeight(x, z) + 1.2, z);
@@ -115,7 +122,14 @@ export function calmForRescue(f: FrameCtx) {
 }
 
 /** Holding the "I'm stuck" chord: fill the ring, and when it's full, pop out somewhere safe. */
+const reunite=new Set<number>();
+export function callFriend(slot:number) { reunite.add(slot); }
 export function rescue(f: FrameCtx, world: RAPIER.World, rapier: Rapier) {
+  if ((reunite.delete(f.slot) || f.input.regroup) && f.dt && !f.napping &&
+      [...players.values()].some(p=>!p.bot && !p.asleep && p.slot!==f.slot && !p.isLaunched() && p.grounded && p.ridingOn==null && p.grabbedBy==null && !p.swimming && p.position.distanceTo(f.s.pos)>FRIEND_TOO_CLOSE)) {
+    popOut(f,world,rapier);
+    return;
+  }
   const { s } = f;
   if (!f.input.rescue) {
     s.rescueHold = 0;

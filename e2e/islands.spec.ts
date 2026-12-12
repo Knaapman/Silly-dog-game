@@ -10,6 +10,9 @@ test('finish three islands together, try the bonus and go back to free play', as
   await page.getByTestId('animal-picker-go-0').click();
   await game.join('kb2');
   await page.keyboard.press('v');
+  await page.locator('[data-place=islands]').click();
+  await game.seconds(1.4);
+  await page.keyboard.press('v');
   const cards = page.locator('.postcards button');
   await expect(cards.nth(1)).toBeDisabled();
   await page.keyboard.press('Escape');
@@ -52,7 +55,7 @@ test('finish three islands together, try the bonus and go back to free play', as
 test('free play stays open from the start', async ({ page }) => {
   const game = new Game(page);
   await game.open();
-  await page.getByText('Vrij spelen', { exact: true }).click();
+  await page.getByText('Naar het park', { exact: true }).click();
   await game.seconds(1.5);
   await page.getByTestId('animal-picker-go-0').click();
   await page.keyboard.press('v');

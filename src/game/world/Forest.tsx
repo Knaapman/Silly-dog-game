@@ -1,3 +1,4 @@
+import { dayTrip } from '../village/dayTrip';
 import { CylinderCollider, RigidBody, type RapierCollider } from '@react-three/rapier';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -17,7 +18,7 @@ function Mushroom({ index }: { index: number }) {
   const col = useRef<RapierCollider>(null);
   const cap = useRef<THREE.Group>(null);
   const lastBounce = useRef(-1e9);
-  const surface = useMemo<Surface>(() => ({ bounce: 13, onBounce: () => (lastBounce.current = gameNow()) }), []);
+  const surface = useMemo<Surface>(() => ({ bounce: 13, onBounce: (slot) => { lastBounce.current = gameNow(); dayTrip('forest',slot); } }), []);
   useSurface(col, surface);
   useGameFrame(() => {
     if (!cap.current) return;

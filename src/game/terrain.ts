@@ -1,3 +1,4 @@
+import { inAdventure } from './islands/journey';
 import { WORLD_HALF_X, WORLD_HALF_Z } from './config';
 import { LIFTS, trackAt, trackDist, trackHeight, trackNearest, wrapS } from './track';
 
@@ -304,6 +305,7 @@ function flatsNear(x: number, z: number) {
 
 /** The ground height at a point in the park. */
 export function groundHeight(x: number, z: number) {
+  if(inAdventure()) return 0;
   let h = relief(x, z);
   for (const f of flatsNear(x, z)) {
     const w = weight(f, x, z);

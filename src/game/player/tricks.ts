@@ -1,3 +1,4 @@
+import { inAdventure } from '../islands/journey';
 import * as THREE from 'three';
 import { playBoing, playRustle, playSpin } from '../audio';
 import { after, gameNow } from '../clock';
@@ -149,6 +150,7 @@ const sniffTo = new THREE.Vector3();
 
 /** Dog: a bark sniffs out the nearest hidden treasure: a trail of golden sparkles runs off towards it. */
 export function sniff(f: FrameCtx) {
+  if(inAdventure()) return;
   const { s } = f;
   if (!nearestTreasure(s.pos, sniffTo)) return;
   const dx = sniffTo.x - s.pos.x;
@@ -180,6 +182,7 @@ function perchOf(i: number, out: THREE.Vector3) {
  * hop back down. A park cat sitting in that tree gets a fright and jumps down.
  */
 export function climb(f: FrameCtx) {
+  if(inAdventure()) return;
   const { s, input } = f;
   if (s.climbTree >= 0) {
     // (a ride, a cannon or a friend's tongue took over)

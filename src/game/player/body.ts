@@ -1,4 +1,5 @@
-import { inAdventure } from '../islands/journey';
+import { inPond, inPuddle } from '../village/talent-ground';
+import { inAdventure, useJourney, VILLAGE } from '../islands/journey';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { Ray, World } from '@dimforge/rapier3d-compat';
 import { playBoing, playBounce, playPower, playSlideWhistle, playSplash, playSquelch, playThud } from '../audio';
@@ -101,11 +102,12 @@ export function waterAndMud(f: FrameCtx) {
   const { s, t, dt } = f;
   // wet feet: standing on ground that is under the water (not on a bridge or a stepping stone
   // over it), or splashing about in the fountain's basin
-  const wl = waterLevelAt(t.x, t.z);
-  const swimming = !inAdventure() && ((isInFountain(t.x, t.z) && t.y < 1.3) || (isInWater(t.x, t.z) && s.groundY < wl - 0.1 && t.y < wl + 1.3));
-  const inMud = isInMud(t.x, t.z) && t.y < 1.3;
+  const village=useJourney.getState().island===VILLAGE;
+  const wl = village ? 0 : waterLevelAt(t.x, t.z);
+  const swimming = village ? inPond(t.x,t.z) && t.y<1.3 : !inAdventure() && ((isInFountain(t.x, t.z) && t.y < 1.3) || (isInWater(t.x, t.z) && s.groundY < wl - 0.1 && t.y < wl + 1.3));
+  const inMud = (village ? inPuddle(t.x,t.z) : !inAdventure() && isInMud(t.x, t.z)) && t.y < 1.3;
   if (swimming && !s.swimming) {
-    const w = waterLevelAt(t.x, t.z);
+    const w = wl;
     playSplash(s.pos);
     emit('drop', [t.x, w + 0.3, t.z], { count: 26, color: ['#7fd3ff', '#ffffff'], speed: 4, up: 6 });
     ring([t.x, w + 0.06, t.z], { color: '#e0f6ff', radius: 2.5, duration: 0.7 });
@@ -327,7 +329,7 @@ export function keepAboveGround(f: FrameCtx, rb: RapierRigidBody) {
 /** Fell out of the world? Pop back in next to a friend (or in the plaza). */
 export function respawnIfLost(f: FrameCtx, rb: RapierRigidBody, world: World, rapier: Rapier) {
   const { t } = f;
-  if (t.y < -8 || Math.abs(t.x) > WORLD_HALF_X + 6 || Math.abs(t.z) > WORLD_HALF_Z + 6) {
+  if ((useJourney.getState().island===VILLAGE && (Math.abs(t.x)>30||Math.abs(t.z)>24)) || t.y < -8 || Math.abs(t.x) > WORLD_HALF_X + 6 || Math.abs(t.z) > WORLD_HALF_Z + 6) {
     const p = safeSpot(f.slot, f.s.pos, world, rapier);
     rb.setTranslation(p, true);
     rb.setLinvel({ x: 0, y: 0, z: 0 }, true);

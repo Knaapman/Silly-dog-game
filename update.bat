@@ -24,7 +24,6 @@ if not exist ".git" (
 echo.
 echo  De nieuwste versie wordt opgehaald...
 echo.
-git checkout main
 git pull --ff-only
 if errorlevel 1 (
   echo.

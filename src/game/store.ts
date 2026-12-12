@@ -1,3 +1,4 @@
+import { useBook } from './village/book';
 import { useJourney } from './islands/journey';
 import { create } from 'zustand';
 import { finaleAsleep } from './finale';
@@ -271,7 +272,10 @@ export const useGame = create<GameStore>((set, get) => {
     },
 
     setMapOpen: (open) => {
-      if (!open && get().mapOpen) discardPendingPresses();
+      if (!open && get().mapOpen) {
+        discardPendingPresses();
+        useBook.setState({page:'places'});
+      }
       set(open ? { mapOpen: true, albumOpen: false, menuOpen: false } : { mapOpen: false });
     },
 

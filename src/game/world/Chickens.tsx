@@ -1,3 +1,4 @@
+import { dayTrip } from '../village/dayTrip';
 import { BallCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -405,7 +406,7 @@ function ChickenCoop() {
     const now = gameNow();
     if (coop.doneAt < 0 && coop.penned.every(Boolean)) {
       coop.finish(now);
-      earnSticker('chickens');
+      earnSticker('chickens'); dayTrip('farm', null);
       useGame.getState().addParty(1);
       playCheer();
       burstConfetti([cx, g + 2.5, cz], 60);

@@ -1,3 +1,4 @@
+import { useBook } from '../game/village/book';
 import { useJourney } from '../game/islands/journey';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { setMusicEnabled, setMuted, setVolume, unlockAudio } from '../game/audio';
@@ -295,9 +296,11 @@ function ProgressRow() {
   const starsEver = useProgress((s) => s.starsEver);
   const stickers = useStickers((s) => s.got.length);
   const reset = () => {
+    useBook.getState().reset();
     useJourney.getState().reset();
     useProgress.getState().reset();
     useStickers.getState().reset();
+    useGame.getState().resetPark();
   };
   const [sure, setSure] = useState(false);
   const unlocked = HAT_UNLOCKS.filter((u) => starsEver >= u.stars).length;
@@ -314,7 +317,7 @@ function ProgressRow() {
         }}
         className={`rounded-full px-3 py-1 text-xs font-bold active:scale-90 ${sure ? 'bg-rose-500' : 'bg-white/15'}`}
       >
-        {sure ? 'Sure? Tap again' : 'Start over'}
+        {sure ? 'Erase discoveries, quilts, stars & stickers?' : 'Start over'}
       </button>
     </div>
   );
@@ -506,7 +509,7 @@ export function GrownUpMenu() {
           <KeyboardLegend source="kb2" color="#3b82f6" />
         </div>
         <p className="mt-4 text-center text-sm text-white/75">
-          Up to 4 players: every controller joins by pressing any button. Tap Select to change animal, tap Start to change hat. Hold Start to open this menu (D-pad to move, A to press, B to close); hold Select to leave. If a controller disconnects, its animal naps until it comes back. Magic food on the plaza table: beans (poop button = rocket), mushroom (giant), chili (noise button = fire). Sit on the big toilet and poop to get flushed. Land on a friend's back to ride piggyback. Lick a friend to drag them along, lick again to throw them; jump to wriggle free. Golden stars unlock new hats: walk into one on the hat rack to wear it. Every silly thing earns a sticker, and new animals join at 3, 7, 12 and 18 stickers. Now and then there's a surprise: catch the golden chicken, jump into the floating present, splash in the rain puddles. Keyboard can host two players; <kbd className="rounded bg-white/20 px-1">Esc</kbd> opens this menu.
+          Press a button on each controller to join, up to 4 players. In the neighbourhood press the top face button (R on keyboard) to use your talent. V or the right stick button opens the map. Press B on the keyboard for the photo book. Pick a picture to get a clue. For a reunion, press the left stick or H (player 2 uses N). Tap Select to change animal, tap Start to change hat. Hold Start to open this menu (D-pad to move, A to press, B to close); hold Select to leave. If a controller disconnects, its animal naps until it comes back. Magic food on the plaza table: beans (poop button = rocket), mushroom (giant), chili (noise button = fire). Sit on the big toilet and poop to get flushed. Land on a friend's back to ride piggyback. Lick a friend to drag them along, lick again to throw them; jump to wriggle free. Golden stars unlock new hats: walk into one on the hat rack to wear it. Every silly thing earns a sticker, and new animals join at 3, 7, 12 and 18 stickers. Now and then there's a surprise: catch the golden chicken, jump into the floating present, splash in the rain puddles. Keyboard can host two players; <kbd className="rounded bg-white/20 px-1">Esc</kbd> opens this menu.
         </p>
         </>
         )}

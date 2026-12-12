@@ -1,3 +1,5 @@
+import { travel } from '../game/village/places';
+import { HomeIcon } from './Icons';
 import { useEffect, useRef, useState } from 'react';
 import { playTap } from '../game/audio';
 import { onUiNav, type UiNav } from '../game/input';
@@ -107,7 +109,8 @@ export function IslandMap() {
   };
   useEffect(() => {
     const nav = (dir: UiNav) => {
-      if (dir === 'back' || dir === 'map') return close(false);
+      if (dir === 'map') return travel('home');
+      if (dir === 'back') return close(false);
       if (dir === 'confirm') return select(cursor.current);
       const n = Math.min(cleared + 1, ISLANDS.length);
       const last = ISLANDS.length;
@@ -121,6 +124,7 @@ export function IslandMap() {
     };
     const off = onUiNav(nav);
     const key = (e: KeyboardEvent) => {
+      if (e.code==='KeyH' && !e.repeat)return travel('home');
       if (!e.repeat && keys[e.code]) {
         e.preventDefault();
         nav(keys[e.code]);
@@ -135,6 +139,7 @@ export function IslandMap() {
   return (
     <div className="map-overlay" role="dialog" aria-modal="true" aria-label="Speeleilanden" onClick={() => close(false)}>
       <section className="passport" onClick={(e) => e.stopPropagation()}>
+        <button className="trip-home" title="Naar de buurt" data-testid="home" onClick={()=>travel('home')}><HomeIcon size={22}/></button>
         <button className="map-close" aria-label="Sluiten" onClick={() => close(false)}>
           <CloseIcon />
         </button>

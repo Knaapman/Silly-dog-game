@@ -1,3 +1,5 @@
+import { useJourney } from '../islands/journey';
+import { trips } from '../village/trips';
 import * as THREE from 'three';
 import { GRAVITY } from '../config';
 import { SPAWN_POINTS } from '../layout';
@@ -28,6 +30,14 @@ export function ballistic(from: THREE.Vector3, to: THREE.Vector3, apex: number, 
 
 /** Where a (re)spawning animal appears: next to the others, or on its own spawn point. */
 export function pickSpawn(slot: number) {
+  const {island,arrival}=useJourney.getState();
+  if (island!==null && island<0) return new THREE.Vector3([0,1.9,-1.9,0][slot],1.6,slot===3?5:3);
+  if(arrival) {
+    const [x,z]=trips[arrival].at;
+    return new THREE.Vector3(x+[0,1.9,-1.9,0][slot],groundHeight(x,z)+3,z+(slot===3?2:0));
+  }
+  if(island!==null) return new THREE.Vector3(-8.5+[0,2,-2,0][slot],2,slot===3?10:8);
+
   const others = new THREE.Vector3();
   const count = playersCentroid(others, slot);
   if (count > 0) {

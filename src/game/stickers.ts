@@ -1,3 +1,4 @@
+import { friends, useBook } from './village/book';
 import { create } from 'zustand';
 import { playSticker } from './audio';
 import { SPECIES, SPECIES_UNLOCKS, type Species } from './config';
@@ -187,5 +188,6 @@ export function stickerById(id: string) {
 
 /** The animals you can be: the first four, plus the ones the stickers have brought. */
 export function unlockedSpecies(count = useStickers.getState().got.length): Species[] {
-  return SPECIES.filter((s) => SPECIES_UNLOCKS[s] == null || count >= SPECIES_UNLOCKS[s]!);
+  const rescued=useBook.getState().found.map(id=>friends[id]);
+  return SPECIES.filter((s) => SPECIES_UNLOCKS[s] == null || count >= SPECIES_UNLOCKS[s]! || rescued.includes(s));
 }

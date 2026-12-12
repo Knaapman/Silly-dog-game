@@ -46,14 +46,14 @@ Kies **A** of **B**. Met Git (A) is bijwerken later één dubbelklik.
 2. Open Opdrachtprompt en typ (de map mag je zelf kiezen; zet de naam tussen aanhalingstekens als er een spatie in zit):
 
    ```
-   git clone https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
+   git clone --branch remaster/buurt https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
    ```
 
    Is de repository privé, dan vraagt Git om in te loggen bij GitHub. Er opent een venster, log daar in.
 
 ### B. Als ZIP-bestand
 
-1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game), klik op de groene knop
+1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game/tree/remaster/buurt), klik op de groene knop
    **Code** en dan op **Download ZIP**.
 2. Klik met de rechtermuisknop op het ZIP-bestand, kies **Alles uitpakken...** en kies een map, bijvoorbeeld
    `C:\games\silly dogs`.
@@ -83,20 +83,28 @@ npm install
 npm run play
 ```
 
-## Speeleilanden of vrij spelen
+## De buurt verkennen
 
-Met **Avontuur** begin je in de Appelweide. Ook een toets of controllerknop start het avontuur.
-Kies je dier en volg de witte en gouden stippen. Iedereen helpt mee aan dezelfde opdracht.
-In de Eendenbaai zoeken jullie kuikens en op de Sneeuwtop rennen jullie door ringen.
-Na de stunt kun je door naar het volgende eiland of een bonusbeker verdienen.
-Kies **Bonusstunt**, ga op de gele plek staan en maak geluid met de gele knop, R of de bovenste actieknop op de controller.
+Kies **Spelen** en tik op een dier. Met **WASD** loop je, met **Spatie** spring je en met **R**
+maak je geluid. Op een controller gebruik je de linker stick, de onderste knop en de bovenste knop.
+Op een tablet sleep je links om te lopen. De groene knop is springen, de gele knop is geluid maken.
 
-Met **V** of de kaartknop kies je een vrijgespeeld eiland. Een ster betekent dat je het eiland hebt gehaald.
-Een beker betekent dat je ook de bonus hebt verdiend. De browser onthoudt de voortgang van het eerste
-onvoltooide eiland. Bij het opnieuw spelen van eerdere eilanden blijven alle sterren en bekers bewaard.
+Probeer eens te blaffen bij de slapende opa. Of klim in de wasmachine. Speel je samen, ga dan met
+z’n tweeën op de trampoline staan. Als jullie elkaar kwijt zijn, druk je de linker stick in of gebruik
+je **H** voor speler 1 en **N** voor speler 2. Zo kom je weer bij een vriendje op vaste grond.
 
-**Vrij spelen** opent meteen het hele pretpark. Vanuit het avontuur kan dat ook via de eilandkaart.
-Via het ouder-menu kun je terug naar het startscherm.
+Tik op het boek of druk op **B** voor het gezamenlijke fotoboek. Kies een plaatje voor een hint.
+Als er een Nederlandse stem op het apparaat staat, kan het spel de hint voorlezen. Er zijn 26 dingen
+te ontdekken. Na zes verschillende vondsten gaat **Dromenland** open. Je kunt daar samen op een walvis vliegen.
+De browser bewaart je vondsten en foto’s. Gebruik de volgende keer dezelfde browser en hetzelfde adres.
+
+Open de kaart met **V** of druk de rechter stick in. Je kunt ook bij de bus gaan staan en geluid maken.
+Zes uitjes brengen je rechtstreeks naar een attractie in het park. Via **Eilanden** kom je bij de
+Appelweide, Eendenbaai en Sneeuwtop. Je eerdere voortgang op die eilanden blijft bewaard.
+Met **Naar het park** op het startscherm open je meteen het hele pretpark.
+
+Wil je terug naar de buurt? Open in het park of op een eiland de kaart en kies het huisje.
+Met de kaart open werkt **H** ook, of de linker actieknop op de controller.
 
 ## Controllers en de tv
 
@@ -145,7 +153,7 @@ Is het spel één keer gestart met `play.bat`, dan kun je het als app installere
 
 ## Bijwerken naar de nieuwste versie
 
-- **Met Git (A):** dubbelklik op **`update.bat`**. Die haalt de nieuwste versie op en start daarna het spel.
+- **Met Git (A):** dubbelklik op **`update.bat`**. Die haalt de nieuwste versie van de huidige branch op en start daarna het spel.
 - **Met een ZIP (B):** download de ZIP opnieuw en pak hem uit over de oude map heen (bestanden vervangen). Dubbelklik
   daarna op `play.bat`.
 
@@ -183,7 +191,7 @@ Alles wordt in de **browser** op deze pc bewaard, bij het adres `http://localhos
 Installeer Node.js LTS (en Git) en gebruik de Terminal:
 
 ```
-git clone https://github.com/Knaapman/Silly-dog-game.git silly-park
+git clone --branch remaster/buurt https://github.com/Knaapman/Silly-dog-game.git silly-park
 cd silly-park
 npm install
 npm run play

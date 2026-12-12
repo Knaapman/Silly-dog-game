@@ -1,3 +1,6 @@
+import { useBook } from '../game/village/book';
+import { travel } from '../game/village/places';
+import { HomeIcon } from './Icons';
 import { useEffect, useRef, useState } from 'react';
 import { playTap } from '../game/audio';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
@@ -28,6 +31,7 @@ const point = ([x, z]: [number, number]) => ({ left: (x + 94) / 1.88 + '%', top:
 
 function choose(i: number) {
   if (!useGame.getState().mapOpen) return;
+  useBook.setState({target:null});
   if (i === STOPS.length) useGuide.getState().stop();
   else useGuide.getState().explore(i);
   useGame.getState().setMapOpen(false);
@@ -44,7 +48,8 @@ export function ParkMap() {
   useEffect(() => {
     const navigate = (dir: UiNav) => {
       const i = index.current;
-      if (dir === 'back' || dir === 'map') return close(false);
+      if (dir === 'map') return travel('home');
+      if (dir === 'back') return close(false);
       if (dir === 'confirm') return choose(i);
       if (i === STOPS.length) index.current = dir === 'up' ? 7 : 1;
       else if (dir === 'down' && i >= 6 && trail) index.current = STOPS.length;
@@ -54,6 +59,7 @@ export function ParkMap() {
     };
     const off = onUiNav(navigate);
     const onKey = (e: KeyboardEvent) => {
+      if (e.code==='KeyH' && !e.repeat)return travel('home');
       if (!e.repeat && keys[e.code]) navigate(keys[e.code]);
     };
     window.addEventListener('keydown', onKey);
@@ -67,6 +73,7 @@ export function ParkMap() {
     <div role="dialog" aria-modal="true" aria-label="Parkkaart" data-testid="park-map" className="map-overlay" onClick={() => close(false)}>
       <section className="map-sheet" onClick={(event) => event.stopPropagation()}>
         <header><MapIcon /> Kies je speurtocht</header>
+        <button className="trip-home" title="Naar de buurt" data-testid="home" onClick={()=>travel('home')}><HomeIcon size={22}/></button>
         <button className="map-close" aria-label="Sluiten" onClick={() => close(false)}><CloseIcon /></button>
         <div className="map-field">
           <svg viewBox="-94 -78 188 156" preserveAspectRatio="none" aria-hidden>

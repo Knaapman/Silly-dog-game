@@ -1,3 +1,4 @@
+import { dayTrip } from '../village/dayTrip';
 import { BallCollider, CylinderCollider, RigidBody, type RapierCollider, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -364,7 +365,7 @@ function SnowmanBuild() {
       emit('confetti', top, { count: 60, speed: 6, up: 8 });
       ring([BX, WINTER.level + 0.1, BZ], { color: '#7dd3fc', radius: 5, duration: 0.8 });
       playCheer();
-      earnSticker('snowman');
+      earnSticker('snowman'); dayTrip('winter', null);
       useGame.getState().addParty(PARTY_POINTS.goal * 2);
     }
     // a headbutt while building: it wobbles

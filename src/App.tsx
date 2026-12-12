@@ -1,4 +1,5 @@
-import { resumeIsland, useJourney } from './game/islands/journey';
+import { VILLAGE, useJourney } from './game/islands/journey';
+import { Atlas } from './ui/Atlas';
 import { IslandMap } from './ui/Journey';
 import { Canvas } from '@react-three/fiber';
 import { FinaleOverlay } from './ui/FinaleOverlay';
@@ -63,7 +64,7 @@ export default function App() {
     onAnyKey((code) => {
       const game = useGame.getState();
       if (game.phase !== 'title' || game.menuOpen || IGNORED_TITLE_KEYS.has(code)) return;
-      game.start(ARROWS.has(code) ? 'kb2' : 'kb1', true, resumeIsland());
+      game.start(ARROWS.has(code) ? 'kb2' : 'kb1', true, VILLAGE);
       consumeKeyPresses();
     });
 
@@ -106,7 +107,7 @@ export default function App() {
         <TitleScreen
           onPlay={(adventure) => {
             unlockAudio();
-            start(touchUi ? 'touch' : 'kb1', true, adventure ? resumeIsland() : null);
+            start(touchUi ? 'touch' : 'kb1', true, adventure ? VILLAGE : null);
           }}
         />
       )}
@@ -139,7 +140,7 @@ export default function App() {
       )}
       {mapOpen && (
         <Safe name="park map" onFail={() => useGame.getState().setMapOpen(false)}>
-          {island === null ? <ParkMap /> : <IslandMap />}
+          {island === null ? <ParkMap /> : island<0 ? <Atlas /> : <IslandMap />}
         </Safe>
       )}
       {menuOpen && (
