@@ -24,8 +24,8 @@ test('new animals join as the sticker album fills up', async ({ page }) => {
     seen.push(await species(game));
   }
   expect(seen).toEqual(['dog', 'goat', 'pig', 'sheep', 'unisheep', 'dog']);
-  // (the unisheep has no emoji of its own: its face is a sheep with a little unicorn)
-  await expect(picker.locator('[data-species="unisheep"] [data-icon="unisheep"]')).toContainText('🦄');
+  // (the unisheep has its own woolly portrait and horn)
+  await expect(picker.locator('[data-species="unisheep"] [data-icon="unisheep"]')).toHaveAccessibleName('Eenhoornschaap');
   await expect(picker.locator('[data-species][data-selected="true"]')).toHaveAttribute('data-species', 'dog');
   // the ones still to earn are there, but can't be picked yet
   await expect(picker.locator('[data-species="cat"]')).toBeDisabled();
@@ -62,7 +62,7 @@ test('new animals join as the sticker album fills up', async ({ page }) => {
   // the third sticker brings the cat (and a big cat pops up); tapping a face picks it
   await earn(game, ['goal', 'strike', 'bell']);
   await game.seconds(2, true);
-  await expect(page.getByTestId('animal-unlock')).toContainText('🐱');
+  await expect(page.getByTestId('animal-unlock').getByRole('img', {name:'Kat'})).toBeVisible();
   await page.getByTestId('player-badge-0').click();
   await expect(picker.locator('[data-species="cat"]')).toBeEnabled();
   await picker.locator('[data-species="cat"]').click();
@@ -136,6 +136,7 @@ test('every animal comes in coats: stick up and down, remembered per animal', as
   await game.tap('KeyS');
   expect(await species(game)).toBe('dog');
   await expect(coats.locator('[data-selected="true"]')).toHaveAttribute('data-coat', '1');
+  await expect(page.getByTestId("player-badge-0").locator("[data-icon=dog]")).toHaveAttribute("data-coat", "1");
   await game.screenshot('test-results/coat-picker.png');
 
   // another animal starts in its usual coat; back to the dog, and it's the black dog again

@@ -1,5 +1,6 @@
 import { BallCollider, RigidBody, useRapier, type RapierCollider, type RapierRigidBody } from '@react-three/rapier';
-import { useEffect, useMemo, useRef } from 'react';
+import { closeup, PORTRAIT_LAYER } from './closeup';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { playBurp, playHatTada, playPoof, playPower } from '../audio';
 import { gameClock, gameNow, useGameFrame } from '../clock';
@@ -45,7 +46,17 @@ export function Player({ info }: { info: PlayerInfo }) {
   const marker = useRef<THREE.Group>(null);
   const tongue = useRef<THREE.Mesh>(null);
   const tongueTip = useRef<THREE.Mesh>(null);
-  const rig = useRef(createRig());
+  const rig = useRef(useMemo(createRig, []));
+
+  const portrait = useGame(s=>!!info.picking && !info.asleep && s.players.filter(p=>!p.bot && !p.asleep).length===1);
+  useLayoutEffect(()=>{
+    const model=yawGroup.current;
+    if(!portrait || !model) return;
+    model.traverse(o=>o.layers.enable(PORTRAIT_LAYER));
+    shadowRing.current?.traverse(o=>o.layers.enable(PORTRAIT_LAYER));
+    closeup.subject=model;
+    return ()=>{if(closeup.subject===model)closeup.subject=null;};
+  },[portrait,species,coat,hat]);
 
   const spawn = useMemo(() => pickSpawn(slot), [slot]);
   const st = useRef(createState(spawn));
@@ -278,7 +289,7 @@ export function Player({ info }: { info: PlayerInfo }) {
         canSleep={false}
       >
         <BallCollider ref={collider} args={[RADIUS]} friction={0} restitution={0} density={4} collisionGroups={ANIMAL_GROUPS} />
-        <group ref={yawGroup} position={[0, -RADIUS, 0]}>
+        <group name={"avatar-"+slot} ref={yawGroup} position={[0, -RADIUS, 0]}>
           <group ref={sizeGroup}>
           <group ref={squashGroup}>
             <group ref={flipGroup} position={[0, 0.6, 0]}>
@@ -292,7 +303,13 @@ export function Player({ info }: { info: PlayerInfo }) {
       </RigidBody>
 
       <mesh ref={shadowRing} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
-        <ringGeometry args={[0.64, 0.73, 48]} />
+        <ringGeometry args={[0.675, 0.73, 64]} />
+        <mesh position-z={-.015} renderOrder={0}>
+          <circleGeometry args={[.68,48]}/>
+          <shaderMaterial transparent depthWrite={false}
+            vertexShader={'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }'}
+            fragmentShader={'varying vec2 v; void main(){ gl_FragColor=vec4(.19,.07,.15,.37*(1.-smoothstep(.06,.50,length(v-.5)))); }'}/>
+        </mesh>
         <meshBasicMaterial color={color} transparent opacity={0.85} depthWrite={false} />
       </mesh>
       <mesh ref={beam}>

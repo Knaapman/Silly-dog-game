@@ -53,7 +53,7 @@ export function FinaleOverlay() {
             {players.map((p) => (
               <span key={p.slot} className="relative">
                 <span className="emoji text-[12vmin] opacity-90 grayscale-[30%]">
-                  <SpeciesIcon species={p.species} />
+                  <SpeciesIcon species={p.species} coat={p.coat} />
                 </span>
                 <span className="emoji absolute -right-4 -top-4 animate-pulse text-[6vmin]">💤</span>
               </span>

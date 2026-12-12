@@ -67,7 +67,7 @@ function PickerRow({ player, open }: { player: PlayerInfo; open: Species[] }) {
                 className={`emoji leading-none ${on ? 'animate-hop' : ''}`}
                 style={can ? undefined : { filter: 'brightness(0)', opacity: 0.2 }}
               >
-                <SpeciesIcon species={s} />
+                <SpeciesIcon species={s} coat={on ? player.coat : 0} />
               </span>
               {/* its trick, small in the corner */}
               {can && <span className="emoji absolute -bottom-1 -right-1 text-[min(3.2vw,1.05rem)] leading-none drop-shadow">{SPECIES_TRICK[s]}</span>}

@@ -22,7 +22,7 @@ const RAINBOW = ['#ff4d5e', '#ff9f1c', '#ffd23f', '#22c55e', '#3b82f6', '#a855f7
 
 export const COATS: Record<Species, Coat[]> = {
   dog: [
-    { fur: '#c98a4b', mark: '#6b4226', light: '#f3dcc0', legs: '#c98a4b', feet: '#f3dcc0' },
+    { fur: '#ee9131', mark: '#7b3923', light: '#fff0d6', legs: '#e98931', feet: '#fff1d9' },
     { fur: '#3a3431', mark: '#1f1b19', light: '#ece4d9', legs: '#3a3431', feet: '#ece4d9' },
     { fur: '#f7f6f2', mark: '#262626', light: '#ffffff', legs: '#f7f6f2', feet: '#262626' },
     { fur: '#6fb2ff', mark: '#2f6fd1', light: '#dff0ff', legs: '#6fb2ff', feet: '#dff0ff' },

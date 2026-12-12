@@ -17,7 +17,6 @@ export const SPECIES_EMOJI: Record<Species, string> = {
   goat: '🐐',
   pig: '🐷',
   sheep: '🐑',
-  // (there's no emoji for a unisheep: the faces show a sheep with a little unicorn, see SpeciesIcon)
   unisheep: '🐑',
   cat: '🐱',
   duck: '🦆',

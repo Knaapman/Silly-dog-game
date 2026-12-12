@@ -1,3 +1,4 @@
+import { PORTRAIT_LAYER } from './player/closeup';
 import { inAdventure, resumeIsland, useJourney } from './islands/journey';
 import { Island } from './islands/Island';
 import { Birds } from './world/Birds';
@@ -142,8 +143,9 @@ function Lighting() {
 
   return (
     <>
-      <hemisphereLight ref={hemi} args={['#e8f6ff', '#6fae4f', 1.6]} />
+      <hemisphereLight onUpdate={l=>l.layers.enable(PORTRAIT_LAYER)} ref={hemi} args={['#e8f6ff', '#6fae4f', 1.6]} />
       <directionalLight
+        onUpdate={l=>l.layers.enable(PORTRAIT_LAYER)}
         ref={sun}
         castShadow
         intensity={2.3}
@@ -278,7 +280,7 @@ function CameraRig() {
       const portraitBoost = aspect < 1.3 ? Math.min(1.7, 1.3 / aspect) : 1;
       const near = inAdventure() ? 8.6 : 11.5;
       const normal = (THREE.MathUtils.clamp(near + spread * 1.6, near, 50) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * useSettings.getState().zoom;
-      const dist = THREE.MathUtils.lerp(normal, 5.3 * portraitBoost * (kids[0]?.size ?? 1), choosing.current);
+      const dist = THREE.MathUtils.lerp(normal, 4.75 * portraitBoost * (kids[0]?.size ?? 1), choosing.current);
       camState.dist = dist;
       focus.lerp(desiredFocus, 1 - Math.exp(-5 * dt));
       const adventure = inAdventure() ? 1 - choosing.current : 0;
@@ -293,7 +295,7 @@ function CameraRig() {
       camera.position.y += (random() - 0.5) * s;
     }
     lookAt.lerp(focus, 1 - Math.exp(-6 * dt));
-    camera.lookAt(lookAt.x, lookAt.y + 0.6, lookAt.z - (inAdventure() ? 3.25 * (1 - choosing.current) : 0));
+    camera.lookAt(lookAt.x, lookAt.y + 0.6 + choosing.current * 0.052, lookAt.z - (inAdventure() ? 3.25 * (1 - choosing.current) : 0));
     camState.focus.copy(focus);
     if (game.phase === 'play') updateSplit(camera, size.width, size.height, dt);
     else if (views.split) updateSplit(camera, size.width, size.height, 0);

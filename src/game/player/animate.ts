@@ -39,7 +39,7 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
   if (vis.yawGroup) {
     const yg = vis.yawGroup;
     yg.visible = !s.hidden;
-    yg.rotation.y = s.flopped ? yg.rotation.y : s.facing;
+    yg.rotation.y = s.picking ? 0 : s.flopped ? yg.rotation.y : s.facing;
     // sit low in the water: right down in the shallow fountain, less where the water is deep
     const swimDip = s.swimming ? -Math.max(0, 0.32 - Math.max(0, waterLevelAt(t.x, t.z) - s.groundY)) + Math.sin(time * 3) * 0.04 : 0;
     yg.position.y = THREE.MathUtils.lerp(yg.position.y, -rad + swimDip, 1 - Math.exp(-10 * dt));
@@ -143,10 +143,10 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
   if (r.head) {
     const bonking = s.bonkTime > 0;
     s.idleTime = hSpeed < 0.3 && s.grounded ? s.idleTime + dt : 0;
-    const lookAround = s.idleTime > 2 ? Math.sin(time * 0.9) * 0.5 : 0;
+    const lookAround = s.picking ? Math.sin(time*1.65)*.235 : s.idleTime > 2 ? Math.sin(time * 0.9) * 0.5 : 0;
     const chewing = s.chew > 0 ? Math.sin(time * 30) * 0.12 : 0;
     const curious = s.picking || s.idleTime > 2;
-    const targetX = (napping ? 0.7 : bonking ? 0.55 : s.noiseTime > 0 ? -0.5 + Math.sin(time * 40) * 0.05 : s.held != null ? 0.15 : curious ? -0.25 : -0.1) + chewing;
+    const targetX = (napping ? 0.7 : bonking ? 0.55 : s.noiseTime > 0 ? -0.5 + Math.sin(time * 40) * 0.05 : s.held != null ? 0.15 : curious ? -0.19 : -0.1) + chewing;
     r.head.rotation.x = THREE.MathUtils.lerp(r.head.rotation.x, targetX, 1 - Math.exp(-18 * dt));
     r.head.rotation.y = THREE.MathUtils.lerp(r.head.rotation.y, lookAround, 1 - Math.exp(-4 * dt));
     r.head.rotation.z = s.flopped ? Math.sin(time * 9) * 0.3 : THREE.MathUtils.lerp(r.head.rotation.z, curious ? Math.sin(time * 2.4) * 0.19 : 0, 1 - Math.exp(-7 * dt));
@@ -179,11 +179,23 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
     const flop = THREE.MathUtils.clamp(-lv.y * 0.05, -0.5, 0.5) + Math.sin(s.walkPhase * 2 + i) * 0.12 * Math.min(1, hSpeed / 5);
     if (species === 'dog') {
       const lift = airborne ? 1.3 : Math.min(1, hSpeed / 8) * (0.5 + 0.28 * Math.sin(s.walkPhase * 2));
-      ear.rotation.z = THREE.MathUtils.lerp(ear.rotation.z, (i ? 1 : -1) * (0.35 + lift), 1 - Math.exp(-10 * dt));
+      ear.rotation.z = THREE.MathUtils.lerp(ear.rotation.z, (i ? 1 : -1) * (0.038 + lift), 1 - Math.exp(-10 * dt));
     }
     ear.rotation.x = THREE.MathUtils.lerp(ear.rotation.x, flop + (s.flopped ? Math.sin(time * 20 + i) : 0), 0.3);
   });
 
+  // Stagger blinks by player, with a little extra bounce when a puppy pants.
+  const beat = (time + f.slot * 1.37) % 4.37;
+  const blink = Math.max(0, 1 - Math.abs(beat - 3.42) / .094);
+  for (const eye of r.eyes) {
+    if (eye) eye.scale.y = napping ? .075 : 1 - .935 * blink;
+  }
+  if (r.pant) {
+    const pant = Math.sin(time * (7 + Math.min(7,hSpeed)));
+    r.pant.scale.y = s.chew > 0 || s.held != null ? .35 : 1 + .085 * pant;
+    r.pant.rotation.x = -.06 + .15 * pant - Math.min(.38,hSpeed*.04);
+    r.pant.rotation.z = -.27 + .075 * Math.sin(time*4);
+  }
   googlyEyes(f, vis);
 
   if (r.mud) {
@@ -235,7 +247,7 @@ function googlyEyes(f: FrameCtx, vis: PlayerVisuals) {
   const rightZ = -Math.sin(s.facing);
   const ax = THREE.MathUtils.clamp(((s.vel.x - s.prevVel.x) * rightX + (s.vel.z - s.prevVel.z) * rightZ) / dt, -120, 120);
   const ay = THREE.MathUtils.clamp((s.vel.y - s.prevVel.y) / dt, -120, 120);
-  const maxR = er * 0.42;
+  const maxR = er * 0.22;
   s.pupils.forEach((p, i) => {
     if (s.flopped || s.stunned > 0) {
       p.x = Math.cos(time * 14 + i * Math.PI) * maxR;
@@ -262,7 +274,7 @@ function googlyEyes(f: FrameCtx, vis: PlayerVisuals) {
       }
     }
     const pupil = r.pupils[i];
-    if (pupil) pupil.position.set(p.x, p.y, Math.sqrt(Math.max(0, er * er * 0.64 - p.x * p.x - p.y * p.y)));
+    if (pupil) pupil.position.set(p.x + (i ? -1 : 1)*er*.147, p.y + er*.069, er*.901);
   });
 }
 

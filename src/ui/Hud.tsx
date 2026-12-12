@@ -88,7 +88,7 @@ function PlayerBadges() {
             title="Choose your animal"
             data-testid={`player-badge-${slot}`}
           >
-            <span className={`emoji text-3xl leading-none ${p.asleep ? 'opacity-40' : ''}`}><SpeciesIcon species={p.species} /></span>
+            <span className={`emoji text-3xl leading-none ${p.asleep ? 'opacity-40' : ''}`}><SpeciesIcon species={p.species} coat={p.coat} /></span>
             {HAT_EMOJI[p.hat] && <span className="emoji absolute -right-2 -top-2 text-xl">{HAT_EMOJI[p.hat]}</span>}
             {p.asleep && <span className="emoji absolute -bottom-2 -right-2 animate-pulse text-xl">💤</span>}
             {p.bot && <span className="emoji absolute -bottom-2 -right-2 text-lg" title="Buddy">💛</span>}

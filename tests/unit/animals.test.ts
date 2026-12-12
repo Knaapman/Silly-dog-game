@@ -73,7 +73,7 @@ describe('and the coat it wore on each animal', () => {
     const { COATS, COAT_COUNT, coatOf } = await import('../../src/game/coats');
     const { SPECIES } = await import('../../src/game/config');
     for (const sp of SPECIES) expect(COATS[sp]).toHaveLength(COAT_COUNT);
-    expect(coatOf('dog', 0).fur).toBe('#c98a4b');
+    expect(coatOf('dog', 0).fur).toBe('#ee9131');
     expect(coatOf('dog', COAT_COUNT + 1)).toBe(COATS.dog[1]);
     // every coat looks different from the others of the same animal
     for (const sp of SPECIES) expect(new Set(COATS[sp].map((c) => c.fur)).size).toBe(COAT_COUNT);

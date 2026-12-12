@@ -1,3 +1,4 @@
+import { closeup, renderCloseup } from './player/closeup';
 import * as THREE from 'three';
 import { perf } from './perf';
 import { create } from 'zustand';
@@ -93,7 +94,8 @@ export function renderViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared:
 
 function drawViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared: THREE.Camera) {
   if (!views.split || views.list.length < 2) {
-    gl.render(scene, shared);
+    if(closeup.subject?.visible) renderCloseup(gl,scene,shared,closeup.subject);
+    else gl.render(scene, shared);
     return;
   }
   gl.getSize(size);
