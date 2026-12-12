@@ -1,3 +1,5 @@
+import {lands,type Land} from '../lands/themes';
+import {assistance} from '../assist';
 import { useMemo, useRef } from 'react';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as T from 'three';
@@ -6,12 +8,12 @@ import { playAnimalNoise, playBell, playTwinkle } from '../audio';
 import { emit, burstConfetti } from '../fx';
 import { players, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
-import { useJourney, VILLAGE, DREAM } from '../islands/journey';
+import { useJourney, VILLAGE, DREAM,YARD } from '../islands/journey';
 import { useSeeThrough } from '../world/seeThrough';
 import { AnimalModel, createRig } from '../player/AnimalModel';
 import { coatOf } from '../coats';
 import { Sculpt } from '../player/sculpt';
-import { discover, DREAM_COST, useBook } from './book';
+import { discover, DREAM_COST, useBook,type Find } from './book';
 import { goal, homeOf, postman, travel } from './places';
 import { groundHeight } from '../terrain';
 import { hintLayer } from '../views';
@@ -103,7 +105,8 @@ export function PostCat() {
   const cat = useRef<T.Group>(null),
     envelope = useRef<T.Group>(null);
   const state = useRef({ x: -2.2, z: -1.6, target: 0, turn: 0.5, running: false, wait: 0 });
-  const found = useBook((s) => s.found.includes('cat'));
+  const team=useGame(s=>s.players);
+  const found = useBook(s=>team.filter(p=>!p.bot&&!p.asleep).every(k=>s.personal[k.slot].includes('cat')));
   const route = [
     [-1.85, 4.7],
     [-7.5, 8.75],
@@ -120,14 +123,14 @@ export function PostCat() {
     let close = Infinity,
       kid: PlayerRuntime | undefined;
     for (const p of players.values()) {
-      if (!walking(p)) continue;
+      if (!walking(p)||(!found&&useBook.getState().personal[p.slot].includes('cat'))) continue;
       const d = Math.hypot(s.x - p.position.x, s.z - p.position.z, p.position.y - 0.6);
       if (d < close) {
         kid = p;
         close = d;
       }
     }
-    if (!found && kid && close < 1.46 * kid.size) {
+    if (kid && !useBook.getState().personal[kid.slot].includes('cat') && close < (1.46+assistance(kid.slot)*.55)*kid.size) {
       discover('cat', kid.slot);
       playAnimalNoise('cat', kid.position);
       emit('heart', [s.x, 1.8, s.z], { count: 9, color: ['#ff3977', '#ffc4eb'], up: 2.7, speed: 1.55, gravity: 0.45 });
@@ -142,7 +145,7 @@ export function PostCat() {
       s.wait = now + (found ? 2 : 1.1);
     }
     if (moving && d > 0.01) {
-      const step = Math.min(1, (dt * (found ? 1.65 : close < 4 ? 3.7 : 1.5)) / d);
+      const step = Math.min(1, (dt * (found ? 1.65 : close < 4 ? 3.9-1.6*assistance(kid!.slot) : 1.5)) / d);
       s.x += (x - s.x) * step;
       s.z += (z - s.z) * step;
       s.turn = Math.atan2(x - s.x, z - s.z);
@@ -266,26 +269,46 @@ export function WishGate() {
   );
 }
 
-// Only show directions after a child chooses a clue. Each split camera sees its own paw trail.
+// A brief, individual trail only after a long pause. Never redirect a child
+// who is busy, on a ride, or following a chosen photo.
+const ideas:Record<number,Find[]>={
+  [VILLAGE]:['cart','bounce','wake','ducks','mud','ice','button','cat'],
+  [YARD]:['truck','crane','tower'],[DREAM]:['whale','dream','float'],
+  [lands.farm.id]:['farm','harvest'],[lands.dino.id]:['dino','safari'],
+  [lands.beach.id]:['beach','castle'],[lands.carnival.id]:['carnival','prize'],[lands.winter.id]:['winter','sled']
+};
+
 function Trail({ slot }: { slot: number }) {
   const node = useRef<T.Group>(null);
+  const idle=useRef({x:0,z:0,since:0,region:null as number|null,idea:null as Find|null});
   useGameFrame(() => {
     const group = node.current;
     if (!group) return;
-    const target = useBook.getState().target;
-    const p = players.get(slot);
+    const book=useBook.getState();
+    const {owner}=book;
+    let target=book.target;
+    const p=players.get(slot), region=useJourney.getState().island;
+    const s=idle.current, now=gameNow();
+    group.visible=false;
+    if(!p||p.asleep||p.bot||useGame.getState().players.find(a=>a.slot===slot)?.picking){s.since=now;return;}
+    if(target||region!==s.region||Math.hypot(p.position.x-s.x,p.position.z-s.z)>.85||p.isLaunched()||now-p.noiseAt<1200||now-p.jumpedAt<900){
+      s.since=now;s.region=region;s.x=p.position.x;s.z=p.position.z;s.idea=null;
+    }
+    if(!target&&region!==null&&ideas[region]){
+       const wait=11500-5000*assistance(slot);
+       if(now-s.since>wait+4200){s.since=now;s.idea=null;}
+       if(now-s.since>wait){
+         s.idea??=ideas[region].find(id=>!book.personal[slot].includes(id))??null;
+         target=s.idea;
+       }
+    }
     const dest = target && goal(target, slot);
-    group.visible = false;
-    const region = useJourney.getState().island;
+
     const place = target && homeOf(target);
     if (
-      !target ||
+      !target || (book.target&&owner!==null&&owner!==slot)||
       !dest ||
-      !p ||
-      p.asleep ||
-      p.bot ||
-      useGame.getState().players.find((a) => a.slot === slot)?.picking ||
-      (place === 'home' ? region !== VILLAGE : place === 'moon' ? region !== DREAM : region !== null)
+      (place&&place in lands?region!==lands[place as Land].id:place==='yard'?region!==YARD:place === 'home' ? region !== VILLAGE : place === 'moon' ? region !== DREAM : region !== null)
     )
       return;
     const dx = dest[0] - p.position.x,
@@ -321,7 +344,8 @@ function Trail({ slot }: { slot: number }) {
 }
 export function PawTrail() {
   const active = useBook((s) => s.target);
-  return active ? (
+  const local=useJourney(s=>s.island!==null&&s.island<0);
+  return active||local ? (
     <>
       {[0, 1, 2, 3].map((slot) => (
         <Trail key={slot} slot={slot} />

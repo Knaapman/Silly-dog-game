@@ -1,9 +1,11 @@
+import { themeFor } from '../lands/themes';
 import { dreamOpen, forgetPendingPhotos, useBook } from '../village/book';
 import type { Trip } from '../village/trips';
 
 // Nonnegative numbers are the original islands. Null is the big park.
 export const VILLAGE = -1;
 export const DREAM = -2;
+export const YARD = -3;
 import { create } from 'zustand';
 import { loadJson, removeKey, saveJson } from '../storage';
 import { useProgress } from '../progress';
@@ -118,9 +120,9 @@ export const useJourney = create<Journey>((set, get) => ({
   visit: (island,arrival) => {
     if (island===DREAM && !dreamOpen()) return;
     const { passport } = get();
-    if (island !== null && island!==DREAM && island!==VILLAGE && (!ISLANDS[island] || island > passport.cleared)) return;
+    if (island !== null && island!==DREAM && island!==YARD && !themeFor(island) && island!==VILLAGE && (!ISLANDS[island] || island > passport.cleared)) return;
     forgetPendingPhotos();
-    useBook.setState({page:'places',last:null,target:null});
+    useBook.setState({page:'places',last:null,target:null,owner:null});
     set({ island,arrival:island===null ? arrival??null : null, party: false, found: island === passport.cleared ? passport.collected : [], won: false });
   },
   find: (i) => {

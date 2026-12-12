@@ -2,6 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PLAYER_COLORS } from '../config';
+import type { Find } from './book';
 
 type V = [number, number, number];
 const milk = '#fff4d8';
@@ -15,7 +16,7 @@ const sky = '#75d9f0';
 const zero: V = [0, 0, 0];
 
 /** Pieces that move or disappear together are painted into one mesh. */
-class Toys {
+export class Toys {
   private parts: T.BufferGeometry[] = [];
   private place(g: T.BufferGeometry, color: string, pos: V, rot: V) {
     if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i));
@@ -231,13 +232,6 @@ export function backWall() {
   t.block(milk, [-10, 0.77, -17.59], [18, 1.53, 0.18]);
   t.block('#c98353', [-10, 1.55, -17.52], [18, 0.15, 0.25], 0.05);
   t.block(oak, [-10, 3.96, -17.72], [18, 0.18, 0.5], 0.07);
-  // Garland.
-  for (let i = 0; i < 17; i++) {
-    const x = -18 + i,
-      y = 3.45 + 0.22 * Math.cos((i * Math.PI) / 4);
-    t.block(oak, [x, y, -17.48], [1.06, 0.05, 0.05], 0, [0, 0, -0.17 * Math.sin((i * Math.PI) / 4)]);
-    t.egg([coral, mint, honey, sky][i % 4], [x, y - 0.12, -17.44], [0.112, 0.16, 0.1]);
-  }
   return t.finish();
 }
 
@@ -258,7 +252,6 @@ export function bear() {
   for (const d of [-1, 1]) {
     t.egg(fur, [d * 0.54, -0.22, 0.57], [0.31, 0.36, 0.33]);
     t.egg(tan, [d * 0.54, -0.22, 0.81], [0.235, 0.255, 0.108]);
-    t.egg(fur, [d * 0.76, 0.32, 0.25], [0.254, 0.4, 0.32], [0.56, 0, 0.1 * d]);
     t.egg(fur, [d * 0.68, 1.64, 0.06], [0.35, 0.33, 0.23]);
     t.egg(tan, [d * 0.68, 1.64, 0.214], [0.215, 0.216, 0.12]);
   }
@@ -343,13 +336,182 @@ export function bed(slot: number, theme: number) {
   return t.finish();
 }
 
-export function trophyShelf(count: number) {
+export function bearArm() {
   const t = new Toys();
-  t.block(oak, [-10, 2.33, -17.29], [16.36, 0.138, 0.72], 0.06);
-  for (let i = 0; i < count; i++) {
-    const x = -17.4 + (i * 14.8) / Math.max(14, count - 1);
-    t.block(['#4299dd', coral, sea, '#9b69e6'][i % 4], [x, 2.48, -17.25], [0.52, 0.153, 0.44], 0.057);
-    t.star([x, 2.819, -17.235], 0.324);
+  t.egg('#ac6037', [0, -0.23, 0], [0.253, 0.44, 0.275]);
+  t.egg('#c87b43', [0, -0.58, 0], [0.303, 0.316, 0.287]);
+  t.egg('#ffce9c', [0, -0.63, 0.205], [0.17, 0.16, 0.088]);
+  return t.finish();
+}
+
+// Opa sends a heart from his paws to his visitors. Sized to read clearly from a distance.
+export function heart() {
+  const t = new Toys();
+  for (const sign of [-1, 1]) {
+    t.egg('#ff426d', [sign * 0.154, 0, 0], [0.212, 0.373, 0.151], [0, 0, -0.65 * sign]);
   }
+  t.egg('#fff4ec', [-0.22, 0.157, 0.13], [0.069, 0.043, 0.024], [0, 0, 0.45]);
+  return t.finish();
+}
+
+// The whole family's finds gradually light up the string above the four nooks.
+export function trophyShelf(count: number, total: number) {
+  const t = new Toys();
+  const spacing = 16.48 / total;
+  for (let i = 0; i < total; i++) {
+    const u = (i + 0.5) / total;
+    const angle = Math.PI * 8 * u;
+    const x = -18.24 + u * 16.48;
+    const y = 3.78 + Math.cos(angle) * 0.118;
+    t.block(oak, [x, y, -17.35], [spacing + 0.026, 0.038, 0.04], 0, [0, 0, -0.18 * Math.sin(angle)]);
+    if (i < count) t.star([x, y - 0.134, -17.28], Math.min(0.209, spacing * 0.44), i % 3 === 0 ? milk : '#ffce39');
+    else t.egg([coral, mint, honey, sky][i % 4], [x, y - 0.112, -17.324], [0.094, 0.128, 0.091]);
+  }
+  return t.finish();
+}
+
+type Toy = 'bear' | 'whale' | 'duck' | 'melon' | 'egg' | 'ball' | 'blocks' | 'tree' | 'moon';
+const souvenirs: Partial<Record<Find, Toy>> = {
+  cuddle: 'bear',
+  ducks: 'duck',
+  splash: 'duck',
+  beach: 'duck',
+  farm: 'duck',
+  whale: 'whale',
+  dream: 'moon',
+  float: 'moon',
+  dino: 'egg',
+  forest: 'tree',
+  winter: 'tree',
+  bounce: 'ball',
+  carnival: 'ball',
+  taxi: 'melon',
+  crash: 'melon',
+  truck: 'blocks',
+  tower: 'blocks',
+  crane: 'blocks',
+  magic: 'moon'
+};
+
+// Keep the newest souvenir on display beside three other toys. A child
+// can rotate through an older collection by changing the theme of their bed.
+export function displayToys(found: readonly Find[], theme: number) {
+  const toys = new Set<Toy>();
+  for (let i = found.length - 1; i >= 0; i--) {
+    const toy = souvenirs[found[i]];
+    if (toy) toys.add(toy);
+  }
+  const all = [...toys];
+  if (all.length <= 4) return all;
+  const offset = Math.round(((all.length - 4) * theme) / 3);
+  return [all[0], ...all.slice(1 + offset, 4 + offset)];
+}
+
+function toy(t: Toys, kind: Toy, x: number) {
+  const y = 2.39,
+    z = -17.02;
+  const dot = (color: string, dx: number, dy: number, dz: number, r: number) => t.egg(color, [x + dx, y + dy, z + dz], [r, r, r]);
+  const face = (w: number, h: number, depth: number) => {
+    for (const d of [-1, 1]) dot(cocoa, w * d, h, depth, 0.035);
+  };
+  switch (kind) {
+    case 'bear':
+      t.egg('#aa633d', [x, y + 0.203, z], [0.213, 0.216, 0.187]);
+      for (const d of [-1, 1]) {
+        dot('#aa633d', d * 0.206, 0.625, 0, 0.099);
+        dot('#e09b5f', d * 0.161, 0.095, 0.12, 0.095);
+      }
+      dot('#c67c45', 0, 0.475, 0, 0.255);
+      t.egg('#ffe0ad', [x, y + 0.41, z + 0.228], [0.12, 0.08, 0.055]);
+      face(0.103, 0.505, 0.231);
+      dot(cocoa, 0, 0.436, 0.278, 0.035);
+      t.egg('#ff5375', [x, y + 0.227, z], [0.238, 0.05, 0.223]);
+      break;
+    case 'duck':
+      t.egg(honey, [x, y + 0.18, z], [0.308, 0.183, 0.233]);
+      dot('#ffdc45', 0, 0.397, 0.033, 0.224);
+      for (const d of [-1, 1]) t.egg('#ffe88c', [x + d * 0.233, y + 0.214, z + 0.14], [0.133, 0.073, 0.085], [0, 0, d * 0.54]);
+      face(0.093, 0.437, 0.233);
+      t.egg('#f66b2b', [x, y + 0.351, z + 0.255], [0.136, 0.064, 0.097]);
+      break;
+    case 'whale':
+      t.egg('#3997ef', [x, y + 0.288, z], [0.362, 0.276, 0.242]);
+      t.egg('#c3f6ff', [x, y + 0.11, z + 0.049], [0.285, 0.121, 0.192]);
+      face(0.157, 0.283, 0.213);
+      for (const d of [-1, 1]) t.egg('#90e5ff', [x + d * 0.067, y + 0.599, z], [0.064, 0.142, 0.065], [0, 0, -d * 0.7]);
+      break;
+    case 'melon':
+      dot('#149464', 0, 0.305, 0, 0.315);
+      dot('#fff2c2', 0, 0.305, 0.08, 0.286);
+      dot('#ff4c63', 0, 0.305, 0.14, 0.246);
+      for (let i = 0; i < 5; i++) {
+        const a = i * Math.PI * 0.4;
+        dot(cocoa, 0.142 * Math.sin(a), 0.305 + 0.14 * Math.cos(a), 0.344, 0.031);
+      }
+      break;
+    case 'egg':
+      t.egg('#c3f9cb', [x, y + 0.358, z], [0.282, 0.365, 0.262]);
+      for (const [a, b] of [
+        [-0.125, 0.28],
+        [0.084, 0.49],
+        [0.128, 0.158]
+      ])
+        dot(sea, a, b, 0.198, 0.084);
+      break;
+    case 'moon':
+      dot('#ffd432', 0, 0.324, 0, 0.32);
+      face(0.128, 0.309, 0.288);
+      for (const d of [-1, 1]) dot('#f79075', 0.17 * d, 0.234, 0.26, 0.046);
+      t.star([x + 0.17, y + 0.604, z + 0.121], 0.136, milk);
+      break;
+    case 'tree':
+      t.block(oak, [x, y + 0.165, z], [0.21, 0.324, 0.2], 0.03);
+      for (const d of [-1, 0, 1]) dot(d === 0 ? '#84c749' : sea, 0.145 * d, d === 0 ? 0.505 : 0.373, 0, 0.194);
+      dot(coral, 0.105, 0.402, 0.177, 0.071);
+      break;
+    case 'blocks':
+      for (const [i, c] of [sky, honey, coral].entries()) {
+        t.block(c, [x + (i === 2 ? 0 : i === 0 ? -0.17 : 0.17), y + (i === 2 ? 0.479 : 0.16), z], [0.322, 0.322, 0.322], 0.053, [
+          0,
+          i * 0.05,
+          0
+        ]);
+      }
+      t.star([x, y + 0.488, z + 0.157], 0.114, milk);
+      break;
+    case 'ball':
+      dot(coral, 0, 0.315, 0, 0.314);
+      t.ring(milk, [x, y + 0.315, z], 0.267, 0.053, [Math.PI / 2, 0, 0.55]);
+      t.ring(sky, [x, y + 0.315, z], 0.277, 0.051, [0, Math.PI / 2, -0.55]);
+      break;
+  }
+}
+
+// Merged into a single draw per player. Shape/colour on the headboard
+// always stays recognisable, even after changing the room's palette.
+export function nook(theme: number, toys: Toy[]) {
+  const [trim, cover, accent] = THEMES[theme];
+  const t = new Toys();
+  t.block(trim, [0, 2.339, -17.57], [3.77, 2.16, 0.113], 0.055);
+  t.block(cover, [0, 2.329, -17.494], [3.605, 2.035, 0.083], 0.04);
+  for (const d of [-1, 1]) {
+    t.block(milk, [1.788 * d, 2.507, -17.42], [0.09, 1.93, 0.13], 0.045);
+    t.block(accent, [1.512 * d, 2.11, -17.205], [0.24, 0.338, 0.52], 0.07);
+  }
+  t.block(trim, [0, 2.246, -17.147], [3.622, 0.171, 0.754], 0.081);
+  t.block(milk, [0, 2.334, -17.12], [3.695, 0.098, 0.8], 0.045);
+  for (const side of [-1, 1]) {
+    const x = side * 1.217;
+    if (theme === 0) t.star([x, 3.019, -17.43], 0.217, accent);
+    else if (theme === 1) t.ring(accent, [x, 3.018, -17.436], 0.194, 0.036);
+    else if (theme === 2) {
+      for (let i = 0; i < 5; i++) {
+        const a = i * 0.4 * Math.PI;
+        t.egg(milk, [x + Math.sin(a) * 0.147, 3.013 + Math.cos(a) * 0.147, -17.407], [0.078, 0.122, 0.042], [0, 0, -a]);
+      }
+      t.egg(honey, [x, 3.013, -17.377], [0.1, 0.1, 0.04]);
+    } else for (let i = -1; i <= 1; i++) t.block(accent, [x + i * 0.141, 3.006, -17.417], [0.076, 0.463, 0.053], 0.023, [0, 0, -0.32]);
+  }
+  for (const [index, kind] of toys.entries()) toy(t, kind, 0.847 * (index - (toys.length - 1) * 0.5));
   return t.finish();
 }

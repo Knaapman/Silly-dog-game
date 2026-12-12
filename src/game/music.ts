@@ -1,5 +1,6 @@
 import { getBus } from './audio';
-import { DREAM, VILLAGE, useJourney } from './islands/journey';
+import { lands } from './lands/themes';
+import { DREAM, VILLAGE, YARD, useJourney } from './islands/journey';
 
 // A tiny cheerful loop (I–vi–IV–V) played on a marimba-ish synth. Scheduled ahead on the
 // AudioContext clock so it stays in time even when frames drop.
@@ -210,14 +211,167 @@ function dream(at: number, index: number) {
   return 60 / 72 / 2;
 }
 
-type Theme = 'park' | 'village' | 'dream';
+// Each group is one bar. The bass line and tune use scale degrees in the
+// local major key (8 is the upper tonic, 9 is the next D in C). Dots leave
+// space for footsteps, bells and animal sounds. All six tunes have an answer
+// in the second eight bars, with a quiet bar before the start of the loop.
+type Cue = {
+  tonic: number;
+  bpm: number;
+  bass: string;
+  bars: string[];
+};
+const outings: Record<number, Cue> = {
+  [YARD]: {
+    // Toy hammers. The second player replies a beat later.
+    tonic: 60,
+    bpm: 112,
+    bass: '1145152511642451',
+    bars: [
+      ...'3.5..3.. ..5.8... 6..54.3. 2....... 3.5..3.. ..6.8... 6.4..2.. 5.....2.'.split(' '),
+      ...'3..58... ..5.3... 6..58..6 4.....3. 2.4..6.. 8...6.4. 5..32... 1.......'.split(' ')
+    ]
+  },
+  [lands.dino.id]: {
+    // A very large dinosaur and its tiny, higher-pitched companion. 6/8.
+    tonic: 57,
+    bpm: 92,
+    bass: '6614645566412451',
+    bars: [
+      ...'6..3.5 6..... ..35.. 4..1.. 6..3.5 6...4. 2.3.2. 5.....'.split(' '),
+      ...'6....8 9..8.. 6..4.. 5..... 4..2.4 6..8.. 7...5. 1.....'.split(' ')
+    ]
+  },
+  [lands.farm.id]: {
+    // A little porch song in D with alternating thumb bass.
+    tonic: 62,
+    bpm: 102,
+    bass: '1141155114614251',
+    bars: [
+      ...'1.3.5..3 2.3.1... 4..56.4. 3....... 3.5.8..6 5.2...3. 5.4.2... 1.....2.'.split(' '),
+      ...'3...5.8. 6.4..56. 8.6.3... 5....... 6.8..64. 2.4.6... 5...2.3. 1.......'.split(' ')
+    ]
+  },
+  [lands.winter.id]: {
+    // Snowflakes, a descending music-box waltz in E flat.
+    tonic: 63,
+    bpm: 81,
+    bass: '1364152113642451',
+    bars: [
+      ...'8...5. 7.5.3. 6..... 4...6. 5.3... 2...5. 4.2... 1.....'.split(' '),
+      ...'3.5.8. 7..... 6...8. 9.8.6. 4...2. 6..54. 5.2... 1.....'.split(' ')
+    ]
+  },
+  [lands.beach.id]: {
+    // Skipping stones. Syncopated pans above a soft, late bass.
+    tonic: 59,
+    bpm: 96,
+    bass: '1465142514642451',
+    bars: [
+      ...'..3..5.8 ...6.4.. 3..5.6.. ..5..... ..3..5.8 ...9.8.. 6..4..2. 5.......'.split(' '),
+      ...'..8.5..3 ..6.4... 3..6.8.. ..6..... 4..2..4. 6..8.6.. 5...2... 1.......'.split(' ')
+    ]
+  },
+  [lands.carnival.id]: {
+    // Carousel. Two little waltz phrases with a high whistle at the turn.
+    tonic: 61,
+    bpm: 117,
+    bass: '1514145515334251',
+    bars: [
+      ...'5.3.1. 2...5. 3.5.8. 6..... 5.3.1. 4...6. 7.5.2. 5.....'.split(' '),
+      ...'8.5.3. 7...5. 3.5.7. 9..... 8.6.4. 6...4. 5.2.7. 8.....'.split(' ')
+    ]
+  }
+};
+
+const major = [0, 2, 4, 5, 7, 9, 11];
+function degree(cue: Cue, n: number) {
+  return cue.tonic + major[(n - 1) % 7] + 12 * Math.floor((n - 1) / 7);
+}
+
+function outing(at: number, index: number, id: number, cue: Cue) {
+  const eighth = 30 / cue.bpm;
+  const beats = cue.bars[0].length,
+    bar = Math.floor(index / beats),
+    beat = index % beats;
+  const chord = Number(cue.bass[bar]);
+  const root = degree(cue, chord) - 24;
+  const swing = id === YARD ? 0.19 : id === lands.farm.id ? 0.09 : 0;
+  const t = at + (beat % 2) * eighth * swing;
+  const digit = cue.bars[bar][beat];
+  const pitch = digit === '.' ? 0 : degree(cue, Number(digit));
+  const cadence = bar % 8 === 7;
+  const pluck = (key: number, duration: number, level: number, delay = 0) => note(midi(key), t + delay, duration, level, 'triangle');
+  function strum(volume: number, duration: number) {
+    for (let k = 0; k < 3; k++) pluck(degree(cue, chord + k * 2) - 12, duration, volume, k * 0.013);
+  }
+
+  if (id === lands.winter.id) {
+    if (beat === 0) note(midi(root), t, 2.4, 0.046, 'sine', 0.15, 0.85);
+    if (beat === 2 || (beat === 4 && !cadence)) pluck(degree(cue, chord + beat) - 12, 1.3, 0.037);
+    if (pitch) {
+      note(midi(pitch), t, 1.7, 0.048, 'sine', 0.018);
+      note(midi(pitch) * 2.003, t, 1.16, 0.009, 'sine', 0.024);
+    }
+  } else if (id === lands.dino.id) {
+    if (beat === 0 || (beat === 3 && !cadence)) {
+      const f = midi(root + (beat === 3 ? 7 : 0));
+      note(f, t, 0.79, 0.065, 'sine', 0.028, 0.13);
+      note(f * 2, t, 0.23, 0.033, 'triangle', 0.017);
+    }
+    if (beat === 2 && !cadence) strum(0.016, 0.44);
+    if (pitch) {
+      note(midi(pitch), t, 0.82, 0.05, 'sine', 0.057, 0.144);
+      if (bar % 4 === 1) note(midi(pitch + 12), t + eighth, 0.32, 0.021, 'sine', 0.031);
+    }
+  } else if (id === lands.carnival.id) {
+    if (beat === 0) pluck(root, 0.66, 0.077);
+    if ((beat === 2 || beat === 4) && !cadence) strum(0.021, 0.28);
+    if (pitch) {
+      note(midi(pitch), t, 0.56, 0.05, 'triangle', 0.048, 0.153);
+      note(midi(pitch) * 2, t, 0.51, 0.017, 'sine', 0.054, 0.16);
+      if (bar % 8 === 6 && beat === 4) note(midi(pitch + 12), t + eighth, 0.38, 0.016, 'sine', 0.047);
+    }
+  } else if (id === lands.beach.id) {
+    if (beat === 0 || (beat === 5 && !cadence)) note(midi(root + (beat === 5 ? 7 : 0)), t, 0.61, 0.084, 'sine', 0.022, 0.08);
+    if ((beat === 1 || beat === 4 || beat === 7) && !cadence) strum(0.017, 0.22);
+    if (pitch) {
+      note(midi(pitch), t, 0.65, 0.062, 'sine');
+      note(midi(pitch) * 2.02, t, 0.31, 0.017, 'sine');
+      note(midi(pitch) * 3, t, 0.14, 0.006, 'sine');
+    }
+  } else if (id === lands.farm.id) {
+    if (beat === 0 || (beat === 4 && !cadence)) pluck(root + (beat === 4 ? 7 : 0), 0.63, 0.092);
+    if (beat === 2 || (beat === 6 && !cadence)) strum(0.024, 0.39);
+    if (pitch) {
+      pluck(pitch, 0.45, 0.052);
+      note(midi(pitch) * 1.003, t + 0.014, 0.6, 0.029, 'sine', 0.03);
+    }
+  } else {
+    if (beat === 0 || (beat === 4 && !cadence)) pluck(root, 0.42, 0.082);
+    if (beat === 2 || (beat === 6 && !cadence)) pluck(degree(cue, chord + 2) - 12, 0.25, 0.043);
+    if (pitch) {
+      note(midi(pitch), t, 0.42, 0.082, 'sine');
+      note(midi(pitch) * 2.91, t, 0.102, 0.008, 'sine', 0.004);
+    }
+  }
+  return eighth;
+}
+
+type Theme = 'park' | 'village' | 'dream' | number;
 let theme: Theme = 'park';
 function schedule(at: number) {
   const world = useJourney.getState().island;
-  const next = world === DREAM ? 'dream' : world === VILLAGE ? 'village' : 'park';
+  const next = world === DREAM ? 'dream' : world === VILLAGE ? 'village' : world !== null && outings[world] ? world : 'park';
   if (next !== theme) {
     theme = next;
     step = 0;
+  }
+  if (typeof theme === 'number') {
+    const cue = outings[theme];
+    const duration = outing(at, step, theme, cue);
+    step = (step + 1) % (cue.bars.length * cue.bars[0].length);
+    return duration;
   }
   if (theme === 'park') tick(at, step);
   const duration = theme === 'dream' ? dream(at, step) : theme === 'village' ? village(at, step) : STEP;

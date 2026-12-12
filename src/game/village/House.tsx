@@ -1,7 +1,7 @@
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as T from 'three';
-import { playGiggle, playSnore, playSpin, playSplash, playTwinkle } from '../audio';
+import { playGiggle, playSnore, playSpin, playSplash, playTwinkle, playXylo } from '../audio';
 import { gameClock, gameNow, useGameFrame } from '../clock';
 import { PLAYER_COLORS } from '../config';
 import { emit, ring } from '../fx';
@@ -9,7 +9,7 @@ import { canBoard, players, type PlayerRuntime } from '../runtime';
 import { loadJson, saveJson } from '../storage';
 import { useGame } from '../store';
 import { Prop } from '../world/Prop';
-import { discover, useBook } from './book';
+import { discover, finds, useBook } from './book';
 import * as art from './house-art';
 
 const BED_KEY = 'quilt:v1';
@@ -34,9 +34,20 @@ function Bed({ slot, theme }: { slot: number; theme: number }) {
   );
 }
 
+function Shelf({ slot, theme }: { slot: number; theme: number }) {
+  const finds = useBook((s) => s.personal[slot]);
+  const geometry = useMemo(() => art.nook(theme, art.displayToys(finds, theme)), [finds, theme]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <mesh name={'Speelgoed ' + slot} position-x={art.BED_X[slot]} geometry={geometry} castShadow receiveShadow>
+      <meshLambertMaterial vertexColors />
+    </mesh>
+  );
+}
+
 function Trophies() {
   const n = useBook((s) => s.found.length);
-  const geometry = useMemo(() => art.trophyShelf(n), [n]);
+  const geometry = useMemo(() => art.trophyShelf(n, finds.length), [n]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} castShadow receiveShadow>
@@ -88,6 +99,12 @@ function Furniture({ model, x, z, children }: { model: () => T.BufferGeometry; x
 function Grandpa() {
   const model = useMemo(art.bear, []);
   const zzz = useMemo(art.napLetters, []);
+  const arm = useMemo(art.bearArm, []);
+  const heart = useMemo(art.heart, []);
+  const paws = useRef<T.Group>(null);
+  const kiss = useRef<T.Mesh>(null);
+  const visits = useRef(new WeakMap<PlayerRuntime, { near: number; hugged: boolean }>());
+  const hug = useRef(-Infinity);
   const bear = useRef<T.Group>(null);
   const eyes = useRef<T.Group>(null);
   const snore = useRef<T.Mesh>(null);
@@ -95,34 +112,82 @@ function Grandpa() {
   const nextSnore = useRef(0);
 
   useGameFrame((_, dt) => {
-    if (!dt || !bear.current || !snore.current || !eyes.current) return;
+    if (!dt || !bear.current || !snore.current || !eyes.current || !paws.current || !kiss.current) return;
     const game = useGame.getState();
     const t = gameClock.time;
     const age = t - alarm.current;
-    const awake = age < 6;
+    const elapsed = t - hug.current;
+    const awake = age < 6 || elapsed < 1.85;
+    const squeeze = elapsed < 1.85 ? Math.sin((Math.PI * elapsed) / 1.85) : 0;
+    for (const paw of paws.current.children) {
+      paw.rotation.x = -0.5 - (awake ? 0.53 : 0) - 0.48 * squeeze;
+      paw.rotation.z = Math.sign(paw.position.x) * (awake ? 0.68 - 1.38 * squeeze : 0.04);
+    }
+    const love = kiss.current;
+    love.visible = squeeze > 0;
+    if (love.visible) {
+      love.position.y = 2.22 + 1.53 * elapsed;
+      love.rotation.z = Math.sin(elapsed * 6) * 0.16;
+      love.scale.setScalar(1.59 * Math.min(1, squeeze * 2.35));
+    }
     const wobble = Math.sin(t * 2.35);
     const jump = awake ? Math.abs(Math.sin(age * 7.9)) * Math.exp(-2.2 * age) : 0;
     bear.current.position.y = grandpa.y + (awake ? 0.11 + 1.35 * jump : 0.043 * wobble);
     bear.current.rotation.z = awake ? 0.07 * Math.sin(age * 6) : -0.14 - 0.035 * wobble;
-    eyes.current.scale.y = awake ? 1 : 0.155;
+    bear.current.rotation.x = 0.19 * squeeze;
+    eyes.current.scale.y = awake && squeeze < 0.82 ? 1 : 0.155;
     snore.current.visible = !awake;
     snore.current.position.y = 3.12 + 0.18 * wobble;
     snore.current.rotation.z = 0.115 * wobble;
-    if (game.phase !== 'play' || awake) return;
+    if (game.phase !== 'play') return;
+    // Each child gets the same chance to make friends with Grandpa, even if
+    // someone else woke him first. The hug never freezes or grabs an animal.
     for (const p of players.values()) {
-      if (!acting(p) || p.position.y > 3 || p.position.z > -5.3) continue;
       const d = Math.hypot(p.position.x - grandpa.x, p.position.z - grandpa.z);
-      if (d < 6.2 && t > nextSnore.current) {
+      if (!acting(p) || p.position.y > 3 || p.position.z > -5.3 || d > 6.2) {
+        visits.current.delete(p);
+        continue;
+      }
+      const bark = p.noiseAt > 0 && gameNow() - p.noiseAt < 120;
+      const close = d < 2.78;
+      const wake = bark ? d < 4.3 : close;
+      if (!wake && !awake && t > nextSnore.current) {
         nextSnore.current = t + 3.75;
         playSnore(grandpa);
       }
-      const bark = p.noiseAt > 0 && gameNow() - p.noiseAt < 120;
-      if (d > (bark ? 4.3 : 1.94)) continue;
-      alarm.current = t;
-      playGiggle(grandpa, 0.72);
-      emit('heart', [-16, 2.1, -9.6], { count: 9, color: ['#ff648b', '#ffd254'], up: 3, life: 1.9 });
-      discover('wake', p.slot);
-      break;
+      if (!close) visits.current.delete(p);
+      if (!wake) continue;
+      let visitor = visits.current.get(p);
+      if (!visitor || bark) {
+        if (t - alarm.current >= 6 && elapsed >= 1.85) {
+          alarm.current = t;
+          playGiggle(grandpa, 0.72);
+          emit('heart', [-16, 2.1, -9.6], { count: 9, color: ['#ff648b', '#ffd254'], up: 3, life: 1.9 });
+        }
+        discover('wake', p.slot);
+      }
+      if (!close) continue;
+      if (!visitor) {
+        visitor = { near: t, hugged: false };
+        visits.current.set(p, visitor);
+      }
+      if (visitor.hugged || t - visitor.near < 1.45) continue;
+      visitor.hugged = true;
+      if (t - hug.current > 0.85) {
+        hug.current = t;
+        playTwinkle(grandpa, 0.85);
+      }
+      emit('heart', p.position, {
+        count: 12,
+        spread: 0.85,
+        size: 0.22,
+        color: [PLAYER_COLORS[p.slot], '#ff7584', '#fff3d4'],
+        speed: 1.55,
+        gravity: 0.5,
+        up: 2.85,
+        life: 1.9
+      });
+      discover('cuddle', p.slot);
     }
   });
   return (
@@ -131,6 +196,13 @@ function Grandpa() {
         <mesh geometry={model} castShadow receiveShadow>
           <meshLambertMaterial vertexColors />
         </mesh>
+        <group ref={paws}>
+          {[-1, 1].map((side) => (
+            <mesh key={side} geometry={arm} position={[side * 0.738, 0.508, 0.207]} castShadow>
+              <meshLambertMaterial vertexColors />
+            </mesh>
+          ))}
+        </group>
         <group ref={eyes} position={[0, 1.28, 0.884]}>
           {[-1, 1].map((k) => (
             <group key={k} position={[k * 0.416, 0, 0]}>
@@ -146,6 +218,9 @@ function Grandpa() {
           ))}
         </group>
       </group>
+      <mesh ref={kiss} geometry={heart} visible={false} position={[-16, 2.24, -8.65]}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
       <mesh ref={snore} geometry={zzz} position={[-14.99, 3.14, -9.61]}>
         <meshLambertMaterial vertexColors />
       </mesh>
@@ -229,8 +304,8 @@ function Laundry() {
   );
 }
 
-function Bunks() {
-  const [themes, setThemes] = useState(readThemes);
+function Bunks({ themes, setThemes }: { themes: number[]; setThemes: (value: number[]) => void }) {
+  const lastNote = useRef(new WeakMap<PlayerRuntime, number>());
   const choices = useRef(themes);
   const lastChange = useRef([-Infinity, -Infinity, -Infinity, -Infinity]);
   const onBed = useRef([false, false, false, false]);
@@ -238,6 +313,7 @@ function Bunks() {
     if (!dt || useGame.getState().phase !== 'play') return;
     const now = gameNow();
     for (const p of players.values()) {
+      if (!acting(p)) continue;
       const slot = p.slot;
       const x = art.BED_X[slot];
       const dx = Math.abs(p.position.x - x),
@@ -246,7 +322,16 @@ function Bunks() {
       const bark = dx < 2.2 && dz < 2.95 && p.position.y < 2.5 && p.noiseAt > 0 && now - p.noiseAt < 115;
       const landed = touch && !onBed.current[slot];
       onBed.current[slot] = touch;
-      if ((!landed && !bark) || !acting(p) || now - lastChange.current[slot] < 540) continue;
+      // All beds play notes, but nobody can overwrite a sibling's decor.
+      const note = art.BED_X.findIndex((bed) => Math.abs(p.position.x - bed) < 1.69);
+      const played = dz < 1.83 && p.position.y > 1 && p.position.y < 2.15 && p.grounded ? note : -1;
+      if (played >= 0 && played !== lastNote.current.get(p)) {
+        playXylo([0, 2, 4, 7][played], p.position, 0.8);
+        emit('feather', p.position, { count: 9, color: ['#fff', art.THEMES[choices.current[played]][2]], speed: 2, up: 3, life: 1.7 });
+        if (played !== slot) ring([art.BED_X[played], 0.85, -15.5], { color: PLAYER_COLORS[played], radius: 1.75, duration: 0.56 });
+      }
+      lastNote.current.set(p, played);
+      if ((!landed && !bark) || now - lastChange.current[slot] < 540) continue;
       lastChange.current[slot] = now;
       const next = [...choices.current];
       next[slot] = (next[slot] + 1) % art.THEMES.length;
@@ -269,6 +354,7 @@ function Bunks() {
 }
 
 export function House() {
+  const [themes, setThemes] = useState(readThemes);
   const shell = useMemo(art.shell, []);
   const back = useMemo(art.backWall, []);
   const room = useMemo(art.room, []);
@@ -321,11 +407,14 @@ export function House() {
           <meshLambertMaterial vertexColors />
         </mesh>
         <Trophies />
+        {art.BED_X.map((_, slot) => (
+          <Shelf key={slot} slot={slot} theme={themes[slot]} />
+        ))}
       </group>
       <Furniture model={art.chair} x={-16} z={-10}>
         <Grandpa />
       </Furniture>
-      <Bunks />
+      <Bunks themes={themes} setThemes={setThemes} />
       <Prop kind="ball" color="#62cbea" position={[-18.02, 1.04, -6.29]} />
       <Prop kind="duck" color="#ffba40" position={[-17.18, 1.05, -6.29]} />
       <Furniture model={art.washer} x={-4} z={-9}>

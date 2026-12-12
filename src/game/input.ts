@@ -129,6 +129,8 @@ const holdStart = new Map<string, number>();
 const pressedAt = new Map<number, number[]>();
 const holdFired = new Set<string>();
 const prevNav = new Map<number, { dir: string }>();
+const albumListeners=new Set<()=>void>();
+export function onAlbumSwitch(fn:()=>void){albumListeners.add(fn);return ()=>{albumListeners.delete(fn);};}
 const navListeners = new Set<(nav: UiNav) => void>();
 
 export function onUiNav(listener: (nav: UiNav) => void) {
@@ -410,6 +412,7 @@ function readPadNav(gp: Gamepad) {
   emit('down', count(13));
   emit('left', count(14));
   emit('right', count(15));
+  if(count(3)>0)albumListeners.forEach(fn=>fn());
   if (count(2) > 0) emit('map');
   if (count(0) > 0) emit('confirm');
   if (count(1) > 0 || count(9) > 0) {

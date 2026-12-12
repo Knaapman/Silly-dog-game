@@ -51,3 +51,20 @@ test('Six distinct discoveries anywhere unlock the moon. Changing regions does n
   journey().visit(0);
   expect(journey().found).toEqual([1]);
 });
+
+test('each child can collect the same photo, with one shared star and no stolen clue', () => {
+  discover('wash',0);
+  discover('cart',0);
+  useBook.setState({owner:1,target:'ducks'});
+  expect(discover('ducks',0)).toBe(true);
+  expect(useBook.getState().target).toBe('ducks');
+  expect(discover('ducks',1)).toBe(false);
+  expect(useBook.getState().target).toBeNull();
+  expect(useBook.getState().personal[1]).toEqual(['ducks']);
+  expect(useBook.getState().personal[0]).toEqual(['wash','cart','ducks']);
+  expect(useProgress.getState().starsEver).toBe(1);
+  expect(JSON.parse(saved.get('silly-park:village:personal:v1')!)[1]).toEqual(['ducks']);
+  useBook.getState().reset();
+  expect(useBook.getState().personal[0]).toEqual([]);
+  expect(saved.has('silly-park:village:personal:v1')).toBe(false);
+});

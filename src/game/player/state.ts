@@ -16,6 +16,7 @@ export function createState(spawn: THREE.Vector3) {
     airTime: 0,
     coyote: 0,
     jumpBuffer: 0,
+    jumpOrigin: null as THREE.Vector3 | null,
     jumps: 0,
     lastVy: 0,
     groundY: 0,

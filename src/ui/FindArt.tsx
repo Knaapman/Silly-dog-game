@@ -69,6 +69,154 @@ const paw = (
 );
 
 const pictures: Record<Find, ReactElement> = {
+  delivery: (
+    <g>
+      <g transform="translate(-1 16) scale(.74)" strokeWidth="4">
+        {cart}
+      </g>
+      <path d="M17 25Q18 14 31 12" stroke={grape} strokeWidth="4" strokeDasharray="3 7" />
+      <path d="M34 22Q29 10 46 14Q60 8 60 22C60 32 53 39 47 36C41 39 35 33 34 22Z" fill={berry} />
+      <path d="M46 15L44 6" stroke={cocoa} strokeWidth="4" />
+      <path d="M46 12Q46 3 57 4Q57 12 46 12Z" fill="#50df94" strokeWidth="2" />
+      <path d="M39 22Q39 18 42 18" stroke={milk} />
+      <g transform="translate(52 48) scale(.9)">{shine}</g>
+    </g>
+  ),
+  cuddle: (
+    <g fill="#e49952">
+      <path d="M17 30C2 30 3 47 15 44Q10 59 32 57Q54 59 49 44C61 47 62 30 47 30Z" />
+      <circle cx="17" cy="12" r="8" />
+      <circle cx="47" cy="12" r="8" />
+      {dot(17, 12, 4, sand)}
+      {dot(47, 12, 4, sand)}
+      <rect x="12" y="9" width="40" height="28" rx="14" />
+      <ellipse cx="32" cy="27" rx="10" ry="7" stroke="none" fill={sand} />
+      {dot(23, 21, 2.4)}
+      {dot(41, 21, 2.4)}
+      <path d="M29 24Q32 22 35 24L32 27Z" fill={ink} strokeWidth="1.8" />
+      <path d="M29 29Q32 32 35 29" strokeWidth="1.8" fill="none" />
+      <ellipse cx="16" cy="51" rx="8" ry="9" />
+      <ellipse cx="48" cy="51" rx="8" ry="9" />
+      {dot(16, 51, 4, sand)}
+      {dot(48, 51, 4, sand)}
+      <g transform="translate(32 44) scale(.82)">{heart}</g>
+    </g>
+  ),
+  ice: (
+    <g>
+      <path d="M12 16L21 30L29 16Z" fill={gold} />
+      <path d="M10 15C13 0 29 3 31 14Q37 19 29 20Q25 23 21 19Q15 23 12 20Q5 20 10 15Z" fill={rose} />
+      <circle cx="21" cy="6" r="3.6" strokeWidth="2" fill={berry} />
+      <path d="M5 26H47Q52 26 54 32L59 41V51H5Z" fill="#35dbc1" />
+      <path d="M40 26V40H58L54 31Q52 26 48 26Z" fill={sky} />
+      <path d="M45 30L50 35" stroke={foam} />
+      <path d="M10 28H33V41H10Z" fill={grape} />
+      <rect x="4" y="24" width="35" height="9" rx="3" fill={milk} />
+      <path d="M10 26V31M21 26V31M32 26V31" stroke="#fb5892" strokeWidth="6" />
+      <path d="M9 42H34" stroke={milk} strokeWidth="3.5" />
+      <circle cx="17" cy="52" r="7" fill="#535274" />
+      <circle cx="48" cy="52" r="7" fill="#535274" />
+      {dot(17, 52, 3, milk)}
+      {dot(48, 52, 3, milk)}
+      <g transform="translate(47 13)">{shine}</g>
+    </g>
+  ),
+  visitor: (
+    <g fill="#294674">
+      <path d="M15 30C0 34 0 57 13 43M49 30C65 32 65 15 55 21L47 24" />
+      <ellipse cx="22" cy="55" rx="9" ry="5" fill={apricot} />
+      <ellipse cx="42" cy="55" rx="9" ry="5" fill={apricot} />
+      <path d="M13 25C13 -2 51 -2 51 25L53 38C56 60 8 60 11 38Z" />
+      <path d="M32 20Q36 14 42 17C50 21 43 29 47 36C55 56 9 56 17 36C21 29 14 21 22 17Q28 14 32 20Z" fill={milk} stroke="none" />
+      {dot(25, 26, 2.4)}
+      {dot(39, 26, 2.4)}
+      <path d="M27 31Q32 26 37 31L32 35Z" fill={apricot} strokeWidth="1.8" />
+      <path d="M20 31H23M41 31H44" stroke={rose} strokeWidth="3.8" />
+      <path d="M11 23C11 -3 53 -3 53 23" stroke={berry} strokeWidth="5" fill="none" />
+      <rect x="6" y="18" width="10" height="16" rx="5" fill={berry} />
+      <rect x="48" y="18" width="10" height="16" rx="5" fill={berry} />
+    </g>
+  ),
+  circus: (
+    <g>
+      <path d="M13 46V55M51 46V55M32 51V59" strokeWidth="5" />
+      <rect x="6" y="40" width="52" height="14" rx="7" fill={sea} />
+      <ellipse cx="32" cy="41" rx="26" ry="9" fill={berry} />
+      <ellipse cx="32" cy="41" rx="18" ry="5.6" fill="#35518b" strokeWidth="2" />
+      <path d="M26 31L25 37M33 31L34 41M40 28L42 36" stroke={gold} strokeWidth="3.5" />
+      <g transform="translate(31 18) rotate(-8) scale(1.25)" strokeWidth="2.5">
+        {star}
+      </g>
+      <g transform="translate(10 23)">{shine}</g>
+      <g transform="translate(53 14) scale(1.1)">{shine}</g>
+    </g>
+  ),
+  herd: (
+    <g>
+      <path d="M9 52Q10 47 18 47T30 52M35 55H42M50 55H56" fill="none" stroke="#ed941f" strokeWidth="4" />
+      <g transform="translate(20 37) scale(.76)" strokeWidth="3.8">
+        {duck}
+      </g>
+      <g transform="translate(35 43) scale(.53)" strokeWidth="4.8">
+        {duck}
+      </g>
+      <g transform="translate(52 43) scale(.48)" strokeWidth="5.2">
+        {duck}
+      </g>
+      <path d="M8 11L13 14L16 7L20 14L26 11L23 22Q16 18 10 22Z" fill={gold} strokeWidth="2.5" />
+      {dot(16, 17, 1.8, sea)}
+      <g transform="translate(45 18) scale(.9) rotate(12)">{heart}</g>
+    </g>
+  ),
+  crane: (
+    <g>
+      <path d="M7 17L21 5L54 17M47 22V31" />
+      <rect x="14" y="16" width="13" height="40" fill={gold} />
+      <path d="M16 32L25 40L16 48L24 54" stroke="#ca6a2a" strokeWidth="3.5" />
+      <rect x="4" y="15" width="55" height="8" rx="3" fill={gold} />
+      <rect x="11" y="18" width="19" height="14" rx="4" fill={sky} />
+      <path d="M17 27L21 23" stroke={foam} />
+      <rect x="7" y="52" width="26" height="7" rx="3" fill={apricot} />
+      <path d="M37 39L40 31H54L57 39Z" fill={berry} />
+      <rect x="37" y="43" width="21" height="16" rx="3" fill={sea} />
+      <g transform="translate(47.5 50) scale(.55)" strokeWidth="4">
+        {happy}
+      </g>
+    </g>
+  ),
+  tower: (
+    <g>
+      {[sky, berry, gold].map((color, i) => (
+        <g key={color} transform={'translate(' + [29, 35, 30][i] + ' ' + (51 - i * 17) + ')'}>
+          <rect x="-12" y="-13" width="8" height="7" rx="2" fill={color} />
+          <rect x="4" y="-13" width="8" height="7" rx="2" fill={color} />
+          <rect x="-17" y="-9" width="34" height="17" rx="3" fill={color} />
+          <g transform="scale(.8)">{happy}</g>
+        </g>
+      ))}
+      <g transform="translate(7 34) scale(.8)">{shine}</g>
+      <g transform="translate(56 14) scale(.9)">{shine}</g>
+    </g>
+  ),
+  truck: (
+    <g>
+      <rect x="42" y="12" width="9" height="12" rx="4" fill={berry} />
+      <path d="M46 7V4M37 11L33 8M55 11L59 8" stroke={apricot} strokeWidth="3.6" />
+      <path d="M9 35H34V20H52L59 36V49H9Z" fill={gold} />
+      <path d="M35 21H52L58 35H35Z" fill="#9ef7ed" strokeWidth="2.6" />
+      {dot(40, 28, 2)}
+      {dot(51, 28, 2)}
+      <path d="M43 31Q45 33 48 31" strokeWidth="1.7" />
+      <path d="M4 13L32 17L29 37L10 34Z" fill={sea} />
+      <path d="M11 20L14 29M19 21L21 30M26 22V31" stroke={foam} strokeWidth="3.4" />
+      <path d="M4 13L32 17" stroke={ink} strokeWidth="5.6" />
+      <path d="M4 13L32 17" stroke="#71fff1" strokeWidth="2" />
+      <circle cx="18" cy="49" r="10" fill="#545377" />
+      <circle cx="47" cy="49" r="10" fill="#545377" />
+      {dot(18, 49, 5, berry)}
+      {dot(47, 49, 5, berry)}
+    </g>
+  ),
   cat: (
     <g transform="rotate(-7 32 32)">
       <g transform="translate(32 28)">{kitten}</g>
@@ -358,6 +506,11 @@ const pictures: Record<Find, ReactElement> = {
       <path d="M22 17V6H41V17M16 17H47" fill={grape} />
     </g>
   ),
+  castle:<g><path fill={gold} d="M7 56L9 25H21L22 14H40L43 25H55L58 56Z"/><path fill={apricot} d="M5 19H11V23H15V19H21V29H5ZM41 19H47V23H51V19H57V29H41Z"/><path fill={berry} d="M30 14V3L46 8L30 11"/><path d="M25 56V44A7 7 0 0 1 39 44V56Z" fill={cocoa}/>{dot(25,27,2)}{dot(38,27,2)}</g>,
+  sled:<g transform="rotate(-14 32 32)"><path d="M12 38V52M42 38V52M5 52H51Q62 52 59 42" strokeWidth="5" stroke={ink}/><rect x="4" y="28" width="48" height="11" rx="5" fill={berry}/><path d="M16 28V18Q29 -3 44 18V28Z" fill={gold}/>{dot(25,20,2)}{dot(35,20,2)}<path d="M48 32Q53 22 58 22" /></g>,
+  harvest:<g transform="rotate(32 32 32)"><path d="M26 21Q4 6 24 11Q30 -4 36 10Q57 3 39 23" fill={leaf}/><path d="M17 25Q18 10 46 20Q51 26 34 58Q27 64 17 25Z" fill={apricot}/>{dot(26,28,2)}{dot(37,28,2)}<path d="M22 38H29M39 44H34" stroke={cocoa}/></g>,
+  safari:<g><path d="M32 29V57L17 44Q30 42 32 53Q36 38 51 41L32 57" fill={leaf}/>{Array.from({length:6},(_,i)=><ellipse key={i} cx="32" cy="12" rx="8" ry="10" transform={'rotate('+i*60+' 32 25)'} fill={rose}/>)}<circle cx="32" cy="25" r="13" fill={gold}/>{dot(27,24,2)}{dot(37,24,2)}<path d="M29 29q3 4 6 0" /></g>,
+  prize:<g><path fill={gold} d="M12 11H52Q49 37 36 39V48H44V55H19V48H28V39Q15 36 12 11Z"/><path d="M12 16H4Q4 33 17 32M52 16H60Q60 33 47 32"/><g transform="translate(32 23) scale(.8)">{star}</g><rect x="16" y="51" width="32" height="7" rx="3" fill={grape}/></g>,
   dino: (
     <g>
       <path d="M20 25Q8 17 19 14 12 4 25 10 30 0 37 9L40 19" fill={apricot} />

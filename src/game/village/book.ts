@@ -27,11 +27,25 @@ export const keepsakes = {
   float: ['Ik zweef!', 'Spring tussen de sterren.'],
   whale: ['Op een walvis!', 'Klim op de grote walvis.'],
   dream: ['Sterrenfeest!', 'Maak de maan wakker met geluid.'],
-  farm: ['Kippenvel!', 'Jaag de kippen terug naar hun hok.'],
+  farm: ['Kippenvel!', 'Breng de kuikens naar hun hok.'],
   forest: ['Springveer!', 'Spring op een grote paddenstoel.'],
   beach: ['Plons!', 'Zoek de grote waterglijbaan.'],
-  carnival: ['Botsauto!', 'Bots tegen een andere auto.'],
-  winter: ['Sneeuwpret!', 'Maak een sneeuwpop.'],
+  carnival: ['Raak!', 'Gooi een bal naar de eendjes.'],
+  winter: ['Sneeuwpret!', 'Verzamel sneeuwballen of maak geluid bij de sneeuwpop.'],
+  crane: ['Aan de haak!', 'Stap op de gele knop bij de hijskraan.'],
+  truck: ['Kiepwagen!', 'Stap in de kiepwagen.'],
+  tower: ['Wolkenkrabber!', 'Bouw met de kraan of truck een toren van drie blokken.'],
+  delivery: ['Picknick!', 'Gooi vanuit de kar appels in drie manden.'],
+  cuddle: ['Knuffel van opa!', 'Blijf even bij opa als hij wakker is.'],
+  ice: ['IJspret!', 'Haal een ijsje bij de ijscowagen.'],
+  visitor: ['Poolvriendje!', 'Knuffel de pinguïn op straat.'],
+  circus: ['Sterrenstunt!', 'Spring vanaf de trampoline door een sterrenring.'],
+  herd: ['Optocht!', 'Neem de eendjes mee naar de regenboog.'],
+  harvest:['Wortelfeest!', 'Laat alle wortels tegelijk bloeien.'],
+  sled:['Bellenrit!', 'Raak op de slee drie bellen. Stuur naar links en rechts.'],
+  safari:['Bloemensafari!', 'Pak op de dino drie grote bloemen.'],
+  castle:['Zandpaleis!', 'Breng een emmertje naar het zandkasteel.'],
+  prize:['Hoofdprijs!', 'Raak alle vijf de eendjes.'],
   dino: ['Een baby!', 'Laat een dinosaurus uit het ei komen.']
 } as const;
 export type Find = keyof typeof keepsakes;
@@ -42,9 +56,16 @@ export function readFinds(value: unknown): Find[] {
   return Array.isArray(value) ? [...new Set(value.filter((x): x is Find => typeof x === 'string' && finds.includes(x as Find)))] : [];
 }
 
-type Moment = { id: Find; slot: number; at: number; unlocked: boolean };
+const albumKey='village:personal:v1';
+export function readAlbums(raw:unknown): Record<number,Find[]> {
+  const source = raw && typeof raw==='object' ? raw as Record<number,unknown> : {};
+  return Object.fromEntries([0,1,2,3].map(i=>[i,readFinds(source[i])]));
+}
+type Moment = { id: Find; slot: number; at: number; unlocked: boolean; shared: boolean };
 type Book = {
   found: Find[];
+  personal: Record<number, Find[]>;
+  owner: number | null;
   last: Moment | null;
   target: Find | null;
   page: 'places' | 'photos';
@@ -52,15 +73,18 @@ type Book = {
 };
 export const useBook = create<Book>((set) => ({
   found: readFinds(loadJson(key)),
+  personal:readAlbums(loadJson(albumKey)), owner:null,
   last: null,
   target: null,
   page: 'places',
   reset: () => {
     removeKey(key);
+    removeKey(albumKey);
+    for(let i=0;i<4;i++) for(const id of finds) removeKey('memory:'+i+':'+id);
     removeKey('quilt:v1');
     for (const id of finds) removeKey('memory:' + id);
     pending.length = 0;
-    set({ found: [], last: null, target: null, page: 'places' });
+    set({ personal:readAlbums(null), owner:null, found: [], last: null, target: null, page: 'places' });
   }
 }));
 
@@ -68,19 +92,27 @@ export const dreamOpen = () => useBook.getState().found.length >= DREAM_COST;
 const pending: Moment[] = [];
 export function discover(id: Find, slot: number) {
   const b = useBook.getState();
-  if (b.found.includes(id)) {
-    if (b.target === id) useBook.setState({ target: null });
+  const album=b.personal[slot];
+  if(!album)return false;
+  const clear=b.target===id&&(b.owner===null||b.owner===slot);
+  const shared=!b.found.includes(id);
+  if (!shared && album.includes(id)) {
+    if(clear) useBook.setState({target:null,owner:null});
     return false;
   }
-  const found = [...b.found, id];
-  const last = { id, slot, at: gameNow(), unlocked: found.length === DREAM_COST };
-  useBook.setState({ found, last, target: b.target === id ? null : b.target });
-  saveJson(key, found);
-  if (found.length % 3 === 0) useProgress.getState().addStar();
-  if (last.unlocked) playFanfare();
+  const found=shared?[...b.found,id]:b.found;
+  const personal={...b.personal,[slot]:[...album,id]};
+  const last={ id, slot, at: gameNow(), unlocked:shared&&found.length===DREAM_COST, shared };
+  useBook.setState({ found,personal,last, ...(clear?{target:null,owner:null}:{}) });
+  saveJson(albumKey,personal);
+  if(shared){
+    saveJson(key,found);
+    if(found.length%3===0) useProgress.getState().addStar();
+  }
+  if(last.unlocked) playFanfare();
   else playCollect();
   pending.push(last);
-  return true;
+  return shared;
 }
 
 // Small local postcards from the actual game frame, without UI or player data.
@@ -105,7 +137,10 @@ export function captureMemory(
     const ctx = card.getContext('2d');
     if (!ctx) return;
     ctx.drawImage(src, src.width * rect.x + (cropW - w) / 2, src.height * rect.y + (cropH - h) / 2, w, h, 0, 0, 270, 200);
-    saveJson('memory:' + m.id, card.toDataURL('image/jpeg', 0.77));
+    const image=card.toDataURL('image/jpeg', 0.73);
+    // Keep a single copy of the first child's photo. Others get their own shot.
+    const dest='memory:'+m.slot+':'+m.id;
+    if(saveJson(dest,image)&&m.shared) saveJson('memory:'+m.id,m.slot);
   } catch {
     /* a printed illustration is used when canvas export is unavailable */
   }

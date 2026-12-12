@@ -1,3 +1,6 @@
+import { simpleControls,setSimpleControls,resetSimpleControls,resetAssistance } from '../game/assist';
+import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
+import { PlayerShapeIcon } from './PlayerShapeIcon';
 import { useBook } from '../game/village/book';
 import { useJourney } from '../game/islands/journey';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -296,6 +299,7 @@ function ProgressRow() {
   const starsEver = useProgress((s) => s.starsEver);
   const stickers = useStickers((s) => s.got.length);
   const reset = () => {
+    resetSimpleControls(); resetAssistance();
     useBook.getState().reset();
     useJourney.getState().reset();
     useProgress.getState().reset();
@@ -346,7 +350,10 @@ export function GrownUpMenu() {
   const SLIDER_ROW = 1;
   const ZOOM_ROW = 2;
   const FIRST_SETTING = 3;
-  const ROWS = FIRST_SETTING + rows.length;
+  const SIMPLE_ROW=FIRST_SETTING+rows.length;
+  const ROWS = SIMPLE_ROW+1;
+  const [,refresh]=useState(0);
+  const toggleSimple=(slot:number)=>{setSimpleControls(slot,!simpleControls(slot));refresh(n=>n+1);};
   const [focus, setFocus] = useState({ row: 0, col: BUTTONS - 1 });
   const focusRef = useRef(focus);
   focusRef.current = focus;
@@ -365,12 +372,14 @@ export function GrownUpMenu() {
         else if (nav === 'up' || nav === 'down') setFocus({ row: Math.max(0, Math.min(ROWS - 1, row + (nav === 'down' ? 1 : -1))), col });
         else if (nav === 'confirm') {
           if (row === 0) buttons.current[col]?.click();
+          else if(row===SIMPLE_ROW) toggleSimple(col%4);
           else if (setting) stepSetting(setting, 1);
         } else {
           const dir = nav === 'right' ? 1 : -1;
           if (row === 0) setFocus({ row, col: (col + dir + BUTTONS) % BUTTONS });
           else if (row === SLIDER_ROW) setVolume(volumeRef.current + dir * 0.1);
           else if (row === ZOOM_ROW) useSettings.getState().set({ zoom: useSettings.getState().zoom + dir * 0.1 });
+          else if(row===SIMPLE_ROW) setFocus({row,col:(col+4+dir)%4});
           else if (setting) stepSetting(setting, dir);
         }
       }),
@@ -471,6 +480,15 @@ export function GrownUpMenu() {
               <Choice row={row} focused={focus.row === FIRST_SETTING + i} />
             </div>
           ))}
+        </div>
+        <div className="mt-3 rounded-2xl bg-white/10 p-3" data-menu-row={SIMPLE_ROW}>
+          <div className="font-bold">Eenvoudige besturing per speler</div>
+          <div className="mb-2 text-sm">Met de gele knop maak je geluid en kun je ook speelgoed pakken en gooien. Kies de kleur van je dier.</div>
+          <div className="flex flex-wrap gap-3">
+          {PLAYER_COLORS.map((color,i)=><button key={i} data-testid={'simple-'+i} aria-pressed={simpleControls(i)} onClick={()=>toggleSimple(i)}
+            className={'flex gap-2 items-center rounded-full py-1 px-3 font-bold '+(focus.row===SIMPLE_ROW&&focus.col%4===i?'ring-4 ring-yellow-300 ':'')+(simpleControls(i)?'bg-white text-slate-800':'bg-slate-700')}>
+            <PlayerShapeIcon shape={PLAYER_SHAPES[i]} color={color} size={22}/> {i+1} · {simpleControls(i)?'Aan':'Uit'}
+          </button>)}</div>
         </div>
         {gpu && (
           <p className="mt-1 text-center text-xs text-white/50" title={gpu}>

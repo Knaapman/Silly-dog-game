@@ -1,3 +1,4 @@
+import { assistance, grabScore, practice, simpleControls } from '../assist';
 import { inAdventure } from '../islands/journey';
 import type * as THREE from 'three';
 import {
@@ -21,7 +22,7 @@ import { bonkStars, emit, ring } from '../fx';
 import { rumble, type ActionName } from '../input';
 import { distXZ, isOnGrass } from '../layout';
 import { groundHeight, isInWater, waterLevelAt } from '../terrain';
-import { foods, noises, players, propPosition, props, pushNoise, shakeCamera, spawners, statics, type FoodEntry, type PlayerRuntime, type PropEntry } from '../runtime';
+import { foods, noises, players, propPosition, props, pushNoise, shakeCamera, spawners, statics, type FoodEntry, type PlayerRuntime, type PropEntry, type PropKind } from '../runtime';
 import { useGame } from '../store';
 import { BONK_PITCH, MODEL_SCALE, RADIUS } from './constants';
 import { releaseFriend, releaseHeld, type FrameCtx } from './frame';
@@ -30,6 +31,11 @@ import { mightyMoo, sniff, TRICK } from './tricks';
 import { randomStream } from '../rng';
 
 const random = randomStream('player.actions');
+
+// Never pull a friend, animal, tool or stationary attraction into a voice interaction.
+const quickToys = new Set<PropKind>([
+  'ball', 'beachball', 'soccer', 'bowling', 'melon', 'apple', 'snowball', 'throwball', 'pitball', 'block', 'kite'
+]);
 
 /** How long a tongue can hang on to a friend (seconds). */
 const FRIEND_HOLD_MAX = 4;
@@ -63,24 +69,33 @@ export function tongue(f: FrameCtx) {
   tmp.mouth.copy(s.pos).addScaledVector(tmp.fwd, mouthOffsetZ);
   tmp.mouth.y += mouthOffsetY;
 
-  if (input.pressed.lick && !s.flopped) {
+  // Yellow can also play fetch. Preserve the noise event for talents, the bus
+  // and co-op duets. A deliberate lick still works exactly as before.
+  const quick = source !== 'bot' && !input.pressed.lick && input.pressed.noise && simpleControls(slot)
+    && s.heldFriend == null && !s.holdAt && !f.riding && s.launched <= 0;
+  if ((input.pressed.lick || quick) && !s.flopped) {
     if (s.heldFriend != null) throwFriend(f);
     else if (s.held != null) releaseHeld(f, true);
     else {
       // Lower is better: close to the mouth and in front of it. -1 = out of reach.
-      const tongueScore = (position: THREE.Vector3, radius: number) => {
+      const human = source !== 'bot';
+      const help = human ? assistance(slot) : 0;
+      let nearMiss = false;
+      const tongueScore = (position: THREE.Vector3, radius: number, friend = false) => {
         tmp.d.copy(position).sub(tmp.mouth);
         const dist = tmp.d.length() - radius;
-        if (dist > 2.6 * Math.max(1, s.size * 0.8)) return -1;
+        if (dist > 2.6 * Math.max(1, s.size * 0.8) + 1.15) return -1;
         const flat = Math.hypot(tmp.d.x, tmp.d.z) || 1;
         const facing = (tmp.d.x * tmp.fwd.x + tmp.d.z * tmp.fwd.z) / flat;
-        if (facing < 0.15 && dist > 0.8) return -1;
-        return dist - facing + 1;
+        const score = grabScore(dist, facing, s.size, friend ? 0 : help);
+        if (!friend && score < 0 && grabScore(dist, facing, s.size, 1) >= 0) nearMiss = true;
+        return score;
       };
       let best: PropEntry | null = null;
       let bestScore = Infinity;
       props.forEach((prop) => {
         if (!prop.grabbable || !prop.enabled || prop.heldBy != null) return;
+        if (quick && (prop.heavy || !quickToys.has(prop.kind))) return;
         if (!propPosition(prop, tmp.p)) return;
         const score = tongueScore(tmp.p, prop.radius);
         if (score >= 0 && score < bestScore) {
@@ -99,10 +114,10 @@ export function tongue(f: FrameCtx) {
       });
       // Friends can be licked too (and then dragged around, or thrown!)
       let bestFriend: PlayerRuntime | null = null;
-      players.forEach((p) => {
+      if (!quick) players.forEach((p) => {
         if (p.slot === slot || p.grabbedBy != null || p.isLaunched() || p.ridingOn === slot || s.ridingOn === p.slot) return;
         if (players.get(slot)?.grabbedBy === p.slot) return; // no licking back the one who's got you
-        const score = tongueScore(p.position, RADIUS * p.size);
+        const score = tongueScore(p.position, RADIUS * p.size, true);
         if (score >= 0 && score < bestScore) {
           bestScore = score;
           bestFriend = p;
@@ -111,6 +126,8 @@ export function tongue(f: FrameCtx) {
       const friend = bestFriend as PlayerRuntime | null;
       const target = friend ? null : (best as PropEntry | null);
       const food = friend ? null : (bestFood as FoodEntry | null);
+      if (human && (food || target)) practice(slot, 'success');
+      else if (human && !friend && !quick && nearMiss) practice(slot, 'retry');
       if (friend) {
         friend.grabbedBy = slot;
         friend.tug.copy(friend.position);
@@ -132,19 +149,19 @@ export function tongue(f: FrameCtx) {
         }
         playSlurp(s.pos);
         rumble(source, 0.1, 0.3, 60);
-      } else if (lickingWater(f)) {
+      } else if (!quick && lickingWater(f)) {
         // into the water: sometimes a fish leaps out (the fishing decides)
         s.lickMiss = 0.32;
         playSlurp(s.pos, true);
         spawners.fishLick(slot, tmp.c, tmp.fwd);
-      } else if (s.grounded && s.groundY - groundHeight(t.x, t.z) < 0.5 && isOnGrass(t.x, t.z)) {
+      } else if (!quick && s.grounded && s.groundY - groundHeight(t.x, t.z) < 0.5 && isOnGrass(t.x, t.z)) {
         // Nothing to lick, but there's always grass: munch!
         s.lickMiss = 0.32;
         playChomp(s.pos);
         emit('chunk', [tmp.mouth.x, s.groundY + 0.15, tmp.mouth.z], { count: 8, color: ['#5fbf4a', '#8bd96b', '#3f9b3a'], speed: 2, up: 2.5, size: 0.07 });
         f.rt?.feed();
         useGame.getState().addParty(PARTY_POINTS.eat * 0.5);
-      } else {
+      } else if (!quick) {
         s.lickMiss = 0.32;
         playSlurp(s.pos, true);
       }
@@ -433,6 +450,9 @@ export function choosing(f: FrameCtx): boolean {
     if (Math.abs(step) === 2) game.cycleCoat(slot, step / 2);
     else game.cycleSpecies(slot, step);
     s.pickIdle = 0;
+  }
+  if(s.pickAge>PICK_GRACE&&input.pressed.flop&&game.players.filter(p=>!p.bot).length<4) {
+    game.changeProfile(slot);playTap();return true;
   }
   const go = s.pickAge > PICK_GRACE && PICK_GO.some((a) => input.pressed[a]);
   if (go || s.pickIdle > PICK_IDLE) game.setPicking(slot, false);

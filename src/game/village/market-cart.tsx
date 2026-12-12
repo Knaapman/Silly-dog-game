@@ -9,6 +9,8 @@ import { getInput, rumble, type SourceId } from '../input';
 import { canBoard, debugInfo, players, pushNoise, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { discover } from './book';
+import { assistance } from '../assist';
+import { Picnic, picnicState } from './market-picnic';
 import { bunnyModel, trolleyModel } from './market-models';
 
 const HOME = { x: 6, z: -3, yaw: -0.75 };
@@ -27,6 +29,8 @@ export function ShoppingCart() {
   const cart = useMemo(
     () => ({
       ...HOME,
+      picnic: picnicState(),
+      steering: 0,
       riders: [] as PlayerRuntime[],
       vx: 0,
       vz: 0,
@@ -92,6 +96,7 @@ export function ShoppingCart() {
         }
         p.launchTo(seat, p.position.y + 2);
       }
+      if (i === 0) s.steering = 0;
       s.riders.splice(i, 1);
       s.cooling.set(p.slot, now + 1800);
     }
@@ -100,7 +105,8 @@ export function ShoppingCart() {
       if (Math.hypot(p.position.x - s.x, p.position.z - s.z) > 1.65 || p.position.y > 2.65) continue;
       s.riders.push(p);
       if (s.riders.length === 2) s.bunnyAt = 0;
-      discover(s.riders.length === 1 ? 'cart' : 'taxi', p.slot);
+      discover('cart', p.slot);
+      if (s.riders.length === 2) for (const child of s.riders) discover('taxi', child.slot);
       playBell(p.position);
       rumble(p.source as SourceId, 0.2, 0.4, 130);
     }
@@ -110,8 +116,14 @@ export function ShoppingCart() {
     const dx = input?.x ?? 0,
       dz = input?.z ?? 0;
     const mag = Math.hypot(dx, dz);
-    const speed = mag > 0.16 ? 12 / Math.max(1, mag) : 0;
-    const ease = 1 - Math.exp(-dt * (driver ? 5.8 : 12));
+    // Slow down near solid obstacles, but never steer against a child's
+    // input. Repeated bumps add a little extra braking just for this driver.
+    const help = driver ? Math.min(1, assistance(driver.slot) + s.steering) : 0;
+    const approach = driver && help > 0 && mag > 0.16 && blocked(s.x + (dx * 1.65) / mag, s.z + (dz * 1.65) / mag);
+    const speed = mag > 0.16 ? (12 - (approach ? 7 : 0) * help) / Math.max(1, mag) : 0;
+    const brake = mag < 0.16 || approach || dx * s.vx + dz * s.vz < 0;
+    const ease = 1 - Math.exp(-dt * (driver ? 5.8 + (brake ? 12 : 1.5) * help : 12));
+    s.steering = Math.max(0, s.steering - dt * 0.025);
     s.vx += (dx * speed - s.vx) * ease;
     s.vz += (dz * speed - s.vz) * ease;
     if (driver) {
@@ -157,6 +169,11 @@ export function ShoppingCart() {
       playBonk([s.x, 1, s.z]);
       emit('star', [s.x + Math.sin(s.yaw), 1, s.z + Math.cos(s.yaw)], { count: 9, color: ['#ffc244', '#ff802e', '#ffebc4'] });
       s.bumpAt = now + 440;
+      if (driver) {
+        s.steering = Math.min(0.7, s.steering + 0.23);
+        // The basket sneezes popcorn, even a collision gets a payoff.
+        emit('chunk', [s.x, 1.12, s.z], { count: 16, color: ['#fff4d2', '#ffda7c', '#fffcee'], speed: 3.2, up: 7, size: 0.16 });
+      }
       if (driver) rumble(driver.source as SourceId, 0.4, 0.6, 160);
     }
     body.current.setNextKinematicTranslation({ x: s.x, y: 0, z: s.z });
@@ -194,6 +211,7 @@ export function ShoppingCart() {
 
   return (
     <>
+      <Picnic cart={cart} />
       <RigidBody ref={body} type="kinematicPosition" colliders={false} position={[HOME.x, 0, HOME.z]}>
         <CylinderCollider args={[0.53, 1.08]} position={[0, 0.65, 0]} collisionGroups={HAMSTER_GROUPS} />
         <mesh geometry={trolley} ref={model} rotation={[0, HOME.yaw, 0]} castShadow receiveShadow>

@@ -1,0 +1,353 @@
+import { CuboidCollider, RigidBody } from '@react-three/rapier';
+import { useMemo, useRef } from 'react';
+import * as T from 'three';
+import { assistance } from '../assist';
+import { playBoing, playCheer, playChomp, playPop, playSpin, playSplash, playWhoosh, playXylo } from '../audio';
+import { gameNow, useGameFrame } from '../clock';
+import { burstConfetti, emit, ring } from '../fx';
+import { getInput, rumble, type SourceId } from '../input';
+import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
+import { useGame } from '../store';
+import { discover } from '../village/book';
+import { picnicCue } from '../village/market-models';
+import { mallard } from '../village/playtime-models';
+import { useSeeThrough } from '../world/seeThrough';
+import { booth, boothBall, carousel, colours, drum, fairCup, fairground, fairWheel } from './fair-art';
+
+const tau = Math.PI * 2;
+const active = (p: PlayerRuntime) => !p.bot && !p.asleep && !useGame.getState().players.find((q) => q.slot === p.slot)?.picking;
+const input = (p: PlayerRuntime) => getInput(p.source as SourceId);
+
+type Toss = { by: PlayerRuntime; start: number; from: T.Vector3; landing: T.Vector3; target: number; bonus: boolean };
+const lanes = [0, 1, 2, 3, 4];
+const seats = [0, 1, 2, 3];
+
+// Five ducks take a dive. Each one patiently waits for the others to be
+// found. Keep the yellow button down and walk sideways to bowl along the row.
+function DuckPond() {
+  const game = useMemo(
+    () => ({
+      hit: new Set<number>(),
+      helped: new Set<PlayerRuntime>(),
+      next: new WeakMap<PlayerRuntime, number>(),
+      flights: new Map<number, Toss>(),
+      tries: new WeakMap<PlayerRuntime, number>(),
+      cheer: 0
+    }),
+    []
+  );
+  const stand = useMemo(booth, []);
+  const duck = useMemo(() => mallard(), []);
+  const king = useMemo(() => mallard(true), []);
+  const toys = useMemo(() => colours.map(boothBall), []);
+  const key = useMemo(picnicCue, []);
+  const pond = useRef<T.Mesh>(null);
+  const row = useRef<T.Group>(null);
+  const buttons = useRef<T.Group>(null);
+  const balls = useRef<T.Group>(null);
+  const crown = useRef<T.Mesh>(null);
+  useSeeThrough(pond, 0, -10.39, 5.5, 0.18);
+  useGameFrame((_, dt) => {
+    if (!dt || !row.current || !balls.current || !buttons.current || !crown.current) return;
+    const now = gameNow(),
+      s = game;
+    if (s.cheer && now - s.cheer >= 5100) {
+      s.hit.clear();
+      s.helped.clear();
+      s.cheer = 0;
+    }
+    crown.current.visible = !!s.cheer;
+    if (s.cheer) {
+      const t = (now - s.cheer) / 1000;
+      crown.current.scale.setScalar(Math.max(0.01, Math.min(1, t * 3.25, (5.1 - t) * 2.8)) * 2.43);
+      crown.current.position.set(0, 1.58 + 0.47 * Math.abs(Math.sin(t * 5)), -9.76);
+      crown.current.rotation.y = 0.56 * Math.sin(t * 4);
+    }
+    row.current.children.forEach((obj, i) => {
+      obj.position.set((i - 2) * 1.8 + 0.41 * Math.sin(now * 0.00196 + i), 1.53 + 0.081 * Math.cos(now * 0.004 + i), -9.88);
+      obj.rotation.y = 0.234 * Math.sin(now * 0.0035 + i);
+      obj.visible = !s.hit.has(i);
+    });
+    // Each ball reserves its own duck mid-flight. Players helping one another
+    // have wider aim, even if they don't push their buttons at the same time.
+    const linedUp = [...players.values()].filter(
+      (p) => active(p) && canBoard(p) && Math.abs(p.position.x) < 5.9 && p.position.z >= -9 && p.position.z <= -2.27 && p.position.y < 3
+    );
+    buttons.current.children.forEach((item) => (item.visible = false));
+    for (const p of linedUp) {
+      if (s.cheer || s.flights.has(p.slot) || now < (s.next.get(p) ?? 0)) continue;
+      const tries = s.tries.get(p) ?? 0;
+      let nearest = -1,
+        distance = Infinity;
+      for (const i of lanes) {
+        if (s.hit.has(i) || [...s.flights.values()].some((t) => t.target === i)) continue;
+        const d = Math.abs(row.current.children[i].position.x - p.position.x);
+        if (d < distance) {
+          nearest = i;
+          distance = d;
+        }
+      }
+      if (nearest < 0) continue;
+      const cooperative = linedUp.length >= 2;
+      const aim = 1.12 + assistance(p.slot) * 2.18 + tries * 1.6 + (cooperative ? 2.45 : 0);
+      const target = distance <= aim ? nearest : -1;
+      const candidate = row.current.children[nearest].position;
+      const marker = buttons.current.children[nearest];
+      marker.visible = true;
+      marker.position.set(candidate.x, 2.3 + 0.08 * Math.sin(now * 0.006), candidate.z + 2.048);
+      marker.rotation.x = -0.58;
+      const { pressed, held } = input(p);
+      if (!(pressed.noise || pressed.lick || pressed.bonk || held.noise)) continue;
+      const landing = target >= 0 ? candidate.clone().add(new T.Vector3(0, 0.61, 0.12)) : new T.Vector3(p.position.x, 1.56, -9.45);
+      s.flights.set(p.slot, {
+        by: p,
+        start: now,
+        from: p.position.clone().add(new T.Vector3(0, 0.89, 0)),
+        landing,
+        target,
+        bonus: cooperative
+      });
+      playWhoosh(p.position);
+      s.next.set(p, now + 730);
+    }
+    balls.current.children.forEach((obj, slot) => {
+      const f = s.flights.get(slot);
+      obj.visible = !!f;
+      if (!f) return;
+      const t = Math.min(1, (now - f.start) / 515);
+      obj.position.copy(f.from).lerp(f.landing, t);
+      obj.position.y += t * (1 - t) * 6.12;
+      obj.rotation.z = t * tau;
+      if (t < 1) return;
+      s.flights.delete(slot);
+      obj.visible = false;
+      emit('drop', f.landing, { count: 15, up: 5, speed: 3.64, color: ['#65eaff', '#f0ffff', '#23add3'] });
+      if (f.target < 0) {
+        playSplash(f.landing, false);
+        s.tries.set(f.by, Math.min(7, (s.tries.get(f.by) ?? 0) + 1));
+        return;
+      }
+      s.tries.set(f.by, 0);
+      s.hit.add(f.target);
+      playXylo(s.hit.size + 1, f.landing);
+      if (players.get(slot) === f.by) {
+        s.helped.add(f.by);
+        discover('carnival', slot);
+        rumble(f.by.source as SourceId, 0.35, 0.42, 110);
+      }
+      emit(f.bonus ? 'heart' : 'star', f.landing, { count: 12, color: f.bonus ? '#ff3d61' : '#ffce17', speed: 2.9, up: 5 });
+      if (s.hit.size === 5) {
+        s.cheer = now;
+        playCheer();
+        burstConfetti(f.landing);
+        for (const helper of s.helped) if (players.get(helper.slot) === helper) discover('prize', helper.slot);
+      }
+    });
+  });
+  return (
+    <>
+      <mesh ref={pond} geometry={stand} receiveShadow castShadow>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <RigidBody type="fixed" colliders={false}>
+        <CuboidCollider position={[0, 1.24, -10.34]} args={[5.34, 1.24, 1.56]} />
+      </RigidBody>
+      <group ref={row}>
+        {lanes.map((i) => (
+          <mesh key={i} geometry={duck} scale={1.13} castShadow>
+            <meshLambertMaterial vertexColors />
+          </mesh>
+        ))}
+      </group>
+      <group ref={balls}>
+        {seats.map((i) => (
+          <mesh key={i} geometry={toys[i]} visible={false} castShadow>
+            <meshLambertMaterial vertexColors />
+          </mesh>
+        ))}
+      </group>
+      <group ref={buttons}>
+        {lanes.map((i) => (
+          <mesh key={i} geometry={key} scale={0.85} visible={false}>
+            <meshBasicMaterial vertexColors />
+          </mesh>
+        ))}
+      </group>
+      <mesh ref={crown} geometry={king} visible={false} castShadow>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+    </>
+  );
+}
+
+// A teacup carousel. Each new arrival takes a free cup. Honking together
+// spins the cups faster for a little while. Jumping puts you back on the path.
+function TeaCups() {
+  const base = useMemo(carousel, []);
+  const cups = useMemo(() => colours.map(fairCup), []);
+  const hub = useRef<T.Mesh>(null);
+  const tray = useRef<T.Group>(null);
+  const state = useMemo(
+    () => ({
+      aboard: new Map<PlayerRuntime, number>(),
+      cool: new WeakMap<PlayerRuntime, number>(),
+      angle: 0,
+      boost: 0,
+      last: 0,
+      seat: new T.Vector3()
+    }),
+    []
+  );
+  useSeeThrough(hub, 12, 1.3, 4.12, 0.148);
+  useGameFrame((_, dt) => {
+    if (!dt || !hub.current || !tray.current) return;
+    const s = state,
+      now = gameNow();
+    for (const [p] of s.aboard) {
+      const valid = rider(p.slot) === p && active(p) && Math.hypot(p.position.x - 12, p.position.z) < 6;
+      if (!valid || input(p).pressed.jump) {
+        p.hold(null);
+        s.aboard.delete(p);
+        if (valid) p.launchTo(new T.Vector3(7, 0, 2.52), 3.7);
+        s.cool.set(p, now + 2000);
+      } else if (input(p).pressed.noise) {
+        s.boost = now + 2700;
+        playSpin(p.position);
+        burstConfetti(p.position, 16, 3);
+      }
+    }
+    for (const p of players.values()) {
+      const d = Math.hypot(p.position.x - 12, p.position.z);
+      if (d > 3.78 || p.position.y > 2.95 || !active(p) || !canBoard(p) || s.aboard.has(p) || (s.cool.get(p) ?? 0) > now) continue;
+      let best = Infinity,
+        free = -1;
+      for (const i of seats) {
+        if ([...s.aboard.values()].includes(i)) continue;
+        const dist = tray.current.children[i].position.distanceToSquared(p.position);
+        if (dist < best) {
+          best = dist;
+          free = i;
+        }
+      }
+      if (free < 0) continue;
+      s.aboard.set(p, free);
+      playPop(p.position);
+      emit('heart', p.position, { count: 6, color: '#ff5e81', speed: 1, up: 3 });
+    }
+    s.angle += dt * (s.aboard.size ? 0.8 : 0.33) * (now < s.boost ? 1.67 : 1);
+    hub.current.rotation.y = s.angle;
+    tray.current.children.forEach((cup, i) => {
+      const a = s.angle + (i * tau) / 4;
+      cup.position.set(12 + Math.sin(a) * 2.24, 0.586 + 0.115 * Math.sin(3 * a), Math.cos(a) * 2.24);
+      cup.rotation.y = a + Math.sin(a * 2.35);
+    });
+    for (const [p, i] of s.aboard) {
+      const cup = tray.current.children[i];
+      s.seat.copy(cup.position);
+      s.seat.y += 0.728 + 0.5 * p.size;
+      p.hold(s.seat, false, cup.rotation.y);
+      if (now > s.last) {
+        s.last = now + 440;
+        emit('star', p.position, { count: 3, up: 3, gravity: 1.75, life: 0.84, speed: 1, color: colours[i] });
+      }
+    }
+  });
+  return (
+    <>
+      <mesh ref={hub} position-x={12} geometry={base} castShadow receiveShadow>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <group ref={tray}>
+        {seats.map((i) => (
+          <mesh key={i} geometry={cups[i]} castShadow receiveShadow>
+            <meshLambertMaterial vertexColors />
+          </mesh>
+        ))}
+      </group>
+    </>
+  );
+}
+
+function BigDrum() {
+  const frame = useMemo(drum, []);
+  const skin = useRef<T.Mesh>(null);
+  const game = useMemo(() => ({ cool: new WeakMap<PlayerRuntime, number>(), last: -3000, note: 0 }), []);
+  useGameFrame((_, dt) => {
+    if (!dt || !skin.current) return;
+    const now = gameNow();
+    for (const p of players.values()) {
+      if (!active(p) || !canBoard(p) || p.position.y > 1.3 || p.velocity.y > 2 || (game.cool.get(p) ?? 0) > now) continue;
+      const r = Math.hypot(p.position.x + 12, p.position.z);
+      if (r > 3.18) continue;
+      const together = now - game.last < 550;
+      game.last = now;
+      game.cool.set(p, now + 600);
+      p.hop(together ? 19 : 16 - r);
+      playBoing(p.position, 1.01 + r * 0.1);
+      playXylo([0, 2, 4, 5, 7, 5, 4, 2][game.note++ % 8], p.position);
+      ring([-12, 0.74, 0], { radius: 3.5, color: '#fff5af' });
+      burstConfetti(p.position, together ? 50 : 16, together ? 7 : 4);
+    }
+    skin.current.scale.y = 1 - 0.422 * Math.sin((now - game.last) * 0.029) * Math.exp(-(now - game.last) * 0.006);
+  });
+  return (
+    <mesh ref={skin} position-x={-12} geometry={frame} castShadow receiveShadow>
+      <meshLambertMaterial vertexColors />
+    </mesh>
+  );
+}
+
+export function Fairland() {
+  const art = useMemo(fairground, []);
+  const wheel = useMemo(fairWheel, []);
+  const spin = useRef<T.Mesh>(null);
+  const snacking = useMemo(() => new WeakSet<PlayerRuntime>(), []);
+  useGameFrame((_, dt) => {
+    if (!dt) return;
+    if (spin.current) spin.current.rotation.z += dt * 0.15;
+    // Each child gets a sample by walking up to the counter. Back away
+    // and return for another, without any time limit or coins.
+    for (const p of players.values()) {
+      if (!active(p) || !canBoard(p)) continue;
+      const { x, y, z } = p.position;
+      const dx = Math.abs(Math.abs(x) - 14),
+        dz = Math.abs(z + 10.98);
+      if (dx > 3.1 || dz > 2.65) snacking.delete(p);
+      if (dx > 2.76 || dz > 1.31 || y > 2.25 || snacking.has(p)) continue;
+      snacking.add(p);
+      p.feed();
+      playChomp(p.position);
+      emit('chunk', [x, 1.66, z], {
+        count: 24,
+        color: x < 0 ? ['#ffe25a', '#fff2c2', '#ffffff'] : colours,
+        up: 5,
+        speed: 3.64,
+        size: 0.131
+      });
+      if (x < 0) {
+        playPop(p.position);
+        p.hop(9.8);
+      } else {
+        emit('heart', p.position, { count: 10, up: 3, gravity: 0.5, speed: 1.75, color: '#ff438a' });
+      }
+    }
+  });
+  return (
+    <>
+      <mesh geometry={art} receiveShadow>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <mesh position={[-14, 6, -21.42]} ref={spin} geometry={wheel}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <RigidBody type="fixed" colliders={false}>
+        {[-14, 14].map((x) => (
+          <CuboidCollider key={x} position={[x, 1.06, -12.66]} args={[2.41, 1.06, 1.25]} />
+        ))}
+      </RigidBody>
+      <DuckPond />
+      <TeaCups />
+      <BigDrum />
+    </>
+  );
+}

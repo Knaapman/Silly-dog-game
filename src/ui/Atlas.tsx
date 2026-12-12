@@ -1,3 +1,6 @@
+import {PLAYER_COLORS,PLAYER_SHAPES} from '../game/config';
+import {PlayerShapeIcon} from './PlayerShapeIcon';
+import {onAlbumSwitch} from '../game/input';
 import { useEffect, useRef, useState } from 'react';
 import { playTap } from '../game/audio';
 import { gameNow } from '../game/clock';
@@ -66,9 +69,13 @@ function Mark() {
     </svg>
   );
 }
-function Memory({ id, full = false }: { id: Find; full?: boolean }) {
-  const found = useBook((s) => s.found.includes(id));
-  const [image] = useState(() => (found ? loadJson<string>('memory:' + id) : null));
+function Memory({ id, owner, full = false }: { id: Find; owner:number|null; full?: boolean }) {
+  const found = useBook((s) => (owner===null?s.found:s.personal[owner]).includes(id));
+  const [image] = useState(() => {
+    if(!found)return null;
+    const source=owner??loadJson<unknown>('memory:'+id);
+    return typeof source==='number'?loadJson<string>('memory:'+source+':'+id):source;
+  });
   const c = found && typeof image === 'string' && image.startsWith('data:image/jpeg;base64,') ? image : null;
   return (
     <span className={'snapshot' + (full ? ' zoomed' : '')}>
@@ -79,18 +86,23 @@ function Memory({ id, full = false }: { id: Find; full?: boolean }) {
 }
 
 export function Atlas() {
-  const { found, page } = useBook();
+  const { found:shared, personal, page } = useBook();
+  const kids=useGame(s=>s.players).filter(p=>!p.bot&&!p.asleep);
+  const [owner,pickOwner]=useState<number|null>(null);
+  const found=owner===null||page==='places'?shared:personal[owner];
+  const options=[null,...[0,1,2,3].filter(slot=>kids.some(p=>p.slot===slot)||personal[slot].length>0)];
   const home = page === 'places';
   const [sheet, setSheet] = useState(0);
   const [selected, setSelected] = useState<Find | null>(null);
   const [focus, setFocus] = useState(0);
   const cursor = useRef(0);
+  const moved = useRef(false);
   const tabs = home ? places.length : Math.min(PER_PAGE, finds.length - sheet * PER_PAGE);
   const sequence = [...found.slice().reverse(), ...finds.filter((id) => !found.includes(id))];
   const cards = sequence.slice(sheet * PER_PAGE, (sheet + 1) * PER_PAGE);
-  const columns = window.matchMedia('(max-aspect-ratio:4/5)').matches ? 2 : home ? 5 : 4;
+  const columns = window.matchMedia('(max-aspect-ratio:4/5)').matches ? 2 : home ? 6 : 4;
   const set = (n: number) => {
-    cursor.current = n;
+    moved.current=true;cursor.current = n;
     setFocus(n);
   };
   const flip = (n: number) => {
@@ -98,6 +110,11 @@ export function Atlas() {
     set(0);
     playTap();
   };
+  const pick=(slot:number|null)=>{
+    setSelected(null);set(0);setSheet(0);pickOwner(slot);playTap();
+    narrate(slot===null?'Onze foto’s':['Rood','Blauw','Groen','Geel'][slot]);
+  };
+  const cycle=()=>{if(!home)pick(options[(options.indexOf(owner)+1)%options.length]);};
   const change = () => {
     setSelected(null);
     set(0);
@@ -114,9 +131,15 @@ export function Atlas() {
       useBook.setState({ page: 'places' });
     }
   };
+  const spoken=home?places[focus]&&placeName(places[focus]):cards[focus]&&keepsakes[cards[focus]][found.includes(cards[focus])?0:1];
+  useEffect(()=>{
+    if(!spoken||selected||!moved.current)return;
+    const token=window.setTimeout(()=>narrate(spoken),680);
+    return ()=>window.clearTimeout(token);
+  },[spoken,selected]);
   const playable = (id: Find) => homeOf(id) !== 'moon' || dreamOpen();
   const go = (id: Find) => {
-    if (playable(id)) travel(homeOf(id), id);
+    if (playable(id)) travel(homeOf(id), id,kids.some(k=>k.slot===owner)?owner:null);
     else narrate('Ontdek zes dingen om naar Dromenland te gaan.');
   };
   const choose = (i: number) => {
@@ -160,6 +183,7 @@ export function Atlas() {
       set((j + tabs) % tabs);
     }
     const off = onUiNav(navigate);
+    const offAlbum=onAlbumSwitch(cycle);
     function press(e: KeyboardEvent) {
       if (e.repeat) return;
       if (e.code === 'Escape' && selected) {
@@ -167,6 +191,7 @@ export function Atlas() {
         close();
         return;
       }
+      if(e.code==='KeyY') {cycle();return;}
       if (e.code === 'KeyB' || e.code === 'Tab') {
         e.preventDefault();
         return change();
@@ -178,7 +203,7 @@ export function Atlas() {
     }
     window.addEventListener('keydown', press, true);
     return () => {
-      off();
+      off();offAlbum();
       window.removeEventListener('keydown', press, true);
     };
   });
@@ -190,14 +215,20 @@ export function Atlas() {
             {home ? <BookIcon /> : <MapIcon />}
             {home ? 'Foto’s' : 'Kaart'}
           </button>
-          <h2>{selected ? keepsakes[selected][0] : home ? 'Waar gaan we heen?' : 'Onze foto’s'}</h2>
+          {home||selected?<h2>{selected?keepsakes[selected][0]:'Waar gaan we heen?'}</h2>:
+          <div className="album-owners" aria-label="Kies een fotoboek">
+            {options.map(slot=><button key={slot??'all'} data-owner={slot??'all'} onClick={()=>pick(slot)} aria-pressed={slot===owner}
+             aria-label={slot===null?'Onze foto’s':'Foto’s van speler '+(slot+1)} title="Wisselen met Y of de bovenste actieknop">
+             {slot===null?<BookIcon/>:<PlayerShapeIcon shape={PLAYER_SHAPES[slot]} color={PLAYER_COLORS[slot]} size={23}/>}
+            </button>)}
+          </div>}
           <button className="atlas-close" aria-label="Sluiten" onClick={close}>
             <CloseIcon size={28} />
           </button>
         </header>
         {selected ? (
           <div className="photo-detail">
-            <Memory key={selected} id={selected} full />
+            <Memory key={selected} owner={owner} id={selected} full />
             <button onClick={() => go(selected)}>
               <PlayIcon size={22} />
               Nog een keer
@@ -253,7 +284,7 @@ export function Atlas() {
                 onClick={() => choose(i)}
                 title={keepsakes[id][1]}
               >
-                <Memory id={id} />
+                <Memory key={String(owner)+id} owner={owner} id={id} />
                 <b>{found.includes(id) ? keepsakes[id][0] : keepsakes[id][1]}</b>
               </button>
             ))}
@@ -289,6 +320,7 @@ function nearby(slot: number) {
   if (!p || p.isLaunched()) return '';
   const { x, z } = p.position;
   const stage = useJourney.getState().island;
+  if(stage!==null&&stage<=-4&&Math.hypot(x,z-16)<2.6)return 'Roep om naar huis te gaan!';
   if (stage === VILLAGE && Math.hypot(x - 1.9, z + 14.25) < 3) return 'Toeter voor de bus!';
   if (stage === VILLAGE && Math.hypot(x, z - 18) < 2.65) return dreamOpen() ? 'Roep om te dromen!' : 'Vind zes sterren!';
   if (stage === DREAM && Math.hypot(x, z - 10) < 2.7) return 'Roep om naar huis te gaan!';
@@ -308,20 +340,23 @@ export function DiscoveryBadge() {
   const picking = kids.some((p) => p.picking);
   const alert = last && gameNow() - last.at < 3200 ? last : null;
   const at = lead ? nearby(lead.slot) : '';
-  const hint = target ? keepsakes[target][1] : at;
+  const hint = at || (target ? keepsakes[target][1] : '');
   const rejoin = split && kids.length >= 2;
   const story = alert?.unlocked ? 'Dromenland is open!' : alert ? keepsakes[alert.id][0] : hint;
-  const pet = alert && friends[alert.id];
+  const pet = alert?.shared && friends[alert.id];
   const book = () => {
     useBook.setState({ page: 'photos' });
     useGame.getState().setMapOpen(true);
     playTap();
   };
   const key = lead?.source === 'kb1' ? 'R' : lead?.source === 'kb2' ? '/' : lead?.source === 'touch' ? '' : 'Y';
-  const cue = <span className="noise-key">{key || ACTION_UI.noise.icon}</span>;
-  const showNoise = target && ['wake', 'splash', 'dig', 'magic', 'combo', 'dream'].includes(target);
+  const cue=key==='Y'?<svg width="35" height="35" viewBox="0 0 42 42" aria-label="Bovenste knop" className="pad-cue">
+   <circle cx="21" cy="21" r="20" fill="#284665"/><circle cx="21" cy="10" r="8" fill="#ffce31" stroke="#fff" strokeWidth="2"/>
+   <circle cx="10" cy="22" r="5" fill="#54b2ff"/><circle cx="32" cy="22" r="5" fill="#ff6678"/><circle cx="21" cy="32" r="5" fill="#50d680"/>
+  </svg>:<span className="noise-key">{key || ACTION_UI.noise.icon}</span>;
+  const showNoise = target && ['wake', 'splash', 'dig', 'magic', 'combo', 'dream','delivery','prize','carnival','safari'].includes(target);
   const cancel = () => {
-    useBook.setState({ target: null });
+    useBook.setState({ target: null,owner:null });
     playTap();
   };
   if (picking) return null;
@@ -362,18 +397,19 @@ export function DiscoveryBadge() {
           key={alert?.at ?? story}
           onClick={alert ? book : target ? cancel : () => narrate(story)}
         >
+          {alert&&kids.length>1&&<PlayerShapeIcon shape={PLAYER_SHAPES[alert.slot]} color={PLAYER_COLORS[alert.slot]} size={23}/>}
           {pet ? (
             <SpeciesIcon species={pet} />
           ) : alert ? (
             <FindArt id={alert.id} />
-          ) : target ? (
+          ) : target && !at ? (
             <FindArt id={target} />
           ) : at === 'Vind zes sterren!' ? (
             <StarIcon />
           ) : (
             cue
           )}
-          {showNoise && !alert && cue}
+          {showNoise && !alert && !at && cue}
           <span>{story}</span>
           {target && !alert && <CloseIcon size={19} />}
         </button>

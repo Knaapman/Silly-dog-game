@@ -13,7 +13,7 @@ const ivory = '#fff2ce',
 const halfPI = Math.PI / 2;
 
 // Keep the building, stock and outdoor fittings in one draw even on a split screen.
-class Model {
+export class Model {
   private parts: T.BufferGeometry[] = [];
 
   add(color: string, geo: T.BufferGeometry, position: Vec3, tilt: Vec3) {
@@ -255,5 +255,55 @@ export function trolleyModel() {
   m.oval('#e44533', [0, 0.87, 1.269], [0.195, 0.17, 0.054]);
   m.oval(teal, [0.071, 1.055, 1.272], [0.114, 0.061, 0.041], [0, 0, 0.31]);
   m.oval('#ffffff', [-0.085, 0.915, 1.305], [0.032, 0.046, 0.017], [0, 0, -halfPI * 0.2]);
+  return m.finish();
+}
+
+// A short wicker hamper on a gingham blanket. A low silhouette and no solid
+// collider let a child drive straight over it even when the cart is turning.
+export function picnicBasket() {
+  const m = new Model();
+  m.box('#d54e44', [0, 0.043, 0], [2.28, 0.061, 1.9], 0.03);
+  for (let i = -2; i <= 2; i++)
+    for (let j = -2; j <= 2; j++) {
+      const c = (i % 2 === 0 ? 1 : 0) + (j % 2 === 0 ? 1 : 0);
+      m.box([coral, '#ffb0a7', ivory][c], [i * 0.429, 0.08, j * 0.348], [0.43, 0.017, 0.349]);
+    }
+  m.oval('#9c532d', [0, 0.29, 0], [0.83, 0.21, 0.6]);
+  for (let i = 0; i < 3; i++) {
+    const y = 0.26 + i * 0.17;
+    m.box(i === 2 ? '#fbb134' : '#e68c39', [0, y, 0], [1.41 + i * 0.09, 0.18, 1.03 + i * 0.05], 0.08);
+  }
+  m.oval('#9b5327', [0, 0.67, 0], [0.714, 0.054, 0.486]);
+  for (const k of [-1, 1]) {
+    m.box('#ffca68', [k * 0.48, 0.402, 0.542], [0.12, 0.523, 0.1], 0.047, [0.08, 0, -0.08 * k]);
+    m.rod('#a55b27', [k * 0.706, 0.64, -0.15], [k * 0.54, 1.29, -0.16], 0.068);
+    m.rod('#ca7935', [k * 0.54, 1.29, -0.16], [k * 0.28, 1.45, -0.16], 0.069);
+  }
+  m.rod('#af6425', [-0.31, 1.45, -0.16], [0.31, 1.45, -0.16], 0.076);
+  m.oval(ivory, [0, 0.423, 0.556], [0.218, 0.218, 0.048]);
+  for (const k of [-1, 1]) m.oval(coral, [k * 0.05, 0.405, 0.61], [0.088, 0.103, 0.036]);
+  m.oval(teal, [0.035, 0.535, 0.606], [0.086, 0.034, 0.024], [0, 0, 0.38]);
+  return m.finish();
+}
+
+export function picnicApple() {
+  const m = new Model();
+  for (const k of [-1, 1]) m.oval('#fd393b', [k * 0.128, 0, 0], [0.284, 0.363, 0.353], [0, 0, -k * 0.226], 16);
+  m.rod(ink, [0, 0.24, 0], [-0.045, 0.515, 0], 0.038);
+  m.oval('#81dd4b', [0.15, 0.473, 0], [0.19, 0.079, 0.086], [0, 0, 0.47]);
+  m.oval('#fff3bc', [-0.188, 0.192, 0.295], [0.039, 0.091, 0.032], [0, 0, -0.338]);
+  return m.finish();
+}
+
+// The same yellow speaker as the touch control, drawn in 3D over a basket in range.
+export function picnicCue() {
+  const m = new Model();
+  m.oval(ivory, [0, 0, 0], [0.598, 0.598, 0.09], [0, 0, 0], 24);
+  m.oval('#ffb220', [0, 0, 0.054], [0.525, 0.525, 0.082], [0, 0, 0], 24);
+  m.rod('#256c96', [-0.2, 0, 0.14], [-0.102, -0.26, 0.15], 0.073);
+  m.rod('#1c8bbb', [-0.345, 0.055, 0.148], [-0.095, 0.055, 0.15], 0.138);
+  m.add(ivory, new T.CylinderGeometry(0.225, 0.091, 0.276, 14), [0.018, 0.055, 0.153], [0, 0, -Math.PI / 2]);
+  m.rod(coral, [0.162, 0.055, 0.162], [0.229, 0.055, 0.162], 0.248);
+  for (let j = -1; j <= 1; j++) m.rod(ink, [0.287, 0.048 + j * 0.098, 0.145], [0.39, 0.05 + j * 0.153, 0.145], 0.026);
   return m.finish();
 }

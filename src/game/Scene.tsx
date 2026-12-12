@@ -1,3 +1,12 @@
+import {themeFor} from './lands/themes';
+import {LandFrame} from './lands/LandFrame';
+import {Yard} from './yard/Yard';
+import {Surprises} from './village/Surprises';
+import {Dinoland} from './lands/Dinoland';
+import {Farmland} from './lands/Farmland';
+import {Beachland} from './lands/Beachland';
+import {Winterland} from './lands/Winterland';
+import {Fairland} from './lands/Fairland';
 import { Souvenir } from './village/Souvenir';
 import { useBook } from './village/book';
 import { Streets } from './village/Streets';
@@ -8,7 +17,7 @@ import { Talents } from './village/Talents';
 import { Dreamland } from './village/Dreamland';
 import { Station, WishGate, PostCat, PawTrail } from './village/Station';
 import { PORTRAIT_LAYER } from './player/closeup';
-import { inAdventure, VILLAGE, DREAM, useJourney } from './islands/journey';
+import { inAdventure, VILLAGE, DREAM, YARD, useJourney } from './islands/journey';
 import { Island } from './islands/Island';
 import { Birds } from './world/Birds';
 import { Landmarks } from './world/Landmarks';
@@ -222,7 +231,7 @@ function CameraRig() {
     const rects = layoutRects(kids.length);
     const zoom = useSettings.getState().zoom;
     const region = useJourney.getState().island;
-    const local = region === VILLAGE || region === DREAM;
+    const local = region !== null && region < 0;
     views.list = kids.map((p, i) => {
       let v = viewOf.get(p.slot);
       if (!v) {
@@ -291,7 +300,7 @@ function CameraRig() {
       // a jump barely moves the camera; up the mountain (or the ferris wheel) it follows properly
       const up = Math.max(0, desiredFocus.y - 0.5);
       const region = useJourney.getState().island;
-      const local = region === VILLAGE || region === DREAM;
+      const local = region !== null && region < 0;
       let lead = 0;
       desiredFocus.y = up * 0.5 + Math.max(0, up - 3) * 0.5;
       subjects.forEach((p) => {
@@ -301,14 +310,14 @@ function CameraRig() {
       if (local) desiredFocus.y += lead + Math.min(up, 3) * 0.2;
       const aspect = size.width / Math.max(1, size.height);
       const portraitBoost = aspect < 1.3 ? Math.min(1.7, 1.3 / aspect) : 1;
-      const base = region === VILLAGE ? 10.1 : region === DREAM ? 10.5 : inAdventure() ? 8.6 : 11.5;
+      const base = region!==null&&region<=YARD?13:region === VILLAGE ? 10.1 : region === DREAM ? 10.5 : inAdventure() ? 8.6 : 11.5;
       const near = base + (local ? Math.min(4, up * 0.33 + lead * 0.92) : 0);
       const normal = (THREE.MathUtils.clamp(near + spread * 1.6, near, 50) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * useSettings.getState().zoom;
       const dist = THREE.MathUtils.lerp(normal, 4.75 * portraitBoost * (kids[0]?.size ?? 1), choosing.current);
       camState.dist = dist;
       focus.lerp(desiredFocus, 1 - Math.exp(-(5 + lead) * dt));
       const adventure = inAdventure() ? 1 - choosing.current : 0;
-      desiredPos.set(focus.x, focus.y + dist * (0.74 - 0.36 * choosing.current - (region===VILLAGE ? .073 : region===DREAM ? .22 : .245) * adventure),
+      desiredPos.set(focus.x, focus.y + dist * (0.74 - 0.36 * choosing.current - (region===VILLAGE || (region!==null&&region<=YARD) ? .073 : region===DREAM ? .22 : .245) * adventure),
         focus.z + dist * (0.84 + 0.14 * choosing.current + 0.14 * adventure));
     }
     camera.position.lerp(desiredPos, 1 - Math.exp(-5 * dt));
@@ -533,6 +542,8 @@ function Players() {
 export function Scene() {
   const island = useJourney(s => s.island);
   const arrival = useJourney(s=>s.arrival);
+  const theme=themeFor(island);
+  const Toy=theme&&{Dinoland,Farmland,Beachland,Winterland,Fairland}[theme.scene];
   const reset = useGame(s => s.resetToken);
   const gl = useThree(s => s.gl);
   useEffect(() => {
@@ -546,7 +557,7 @@ export function Scene() {
       <Precompile />
       <DevHook />
       {island!==DREAM && <SkyDome />}
-      <fog attach="fog" args={island === null ? ['#d6f1ff', 100, 260] : island===DREAM ? ['#c5bfff',23,55] : island===VILLAGE ? ['#b2e8fc',20,60] : ['#aeeaff', 18, 46]} />
+      <fog attach="fog" args={island === null ? ['#d6f1ff', 100, 260] : theme?[theme.sky,23,56]:island===DREAM ? ['#c5bfff',23,55] : island===VILLAGE ? ['#b2e8fc',20,60] : ['#aeeaff', 18, 46]} />
       <Lighting />
       <CameraRig />
       <InputSystem />
@@ -560,9 +571,11 @@ export function Scene() {
         {island===VILLAGE ? (
           <Contained key={'village'+reset}>
             <Streets /><House /><Market /><Playtime /><Talents />
-            <Station /><PostCat /><WishGate /><Souvenir />
+            <Station /><Surprises/><PostCat /><WishGate /><Souvenir />
           </Contained>
-        ) : island===DREAM ? <Dreamland key={'dream'+reset} /> : island !== null ? (
+        ) : theme ? <Contained key={theme.scene+reset}><LandFrame theme={theme}/>{Toy&&<Toy/>}</Contained>
+        : island===YARD ? <Contained key={'yard'+reset}><Yard/></Contained>
+        : island===DREAM ? <Dreamland key={'dream'+reset} /> : island !== null ? (
           <Island key={island + '-' + reset} index={island} />
         ) : <Contained>
           <Terrain />

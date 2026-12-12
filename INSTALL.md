@@ -46,14 +46,14 @@ Kies **A** of **B**. Met Git (A) is bijwerken later één dubbelklik.
 2. Open Opdrachtprompt en typ (de map mag je zelf kiezen; zet de naam tussen aanhalingstekens als er een spatie in zit):
 
    ```
-   git clone --branch remaster/buurt https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
+   git clone --branch remaster/samenspelen https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
    ```
 
    Is de repository privé, dan vraagt Git om in te loggen bij GitHub. Er opent een venster, log daar in.
 
 ### B. Als ZIP-bestand
 
-1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game/tree/remaster/buurt), klik op de groene knop
+1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game/tree/remaster/samenspelen), klik op de groene knop
    **Code** en dan op **Download ZIP**.
 2. Klik met de rechtermuisknop op het ZIP-bestand, kies **Alles uitpakken...** en kies een map, bijvoorbeeld
    `C:\games\silly dogs`.
@@ -94,17 +94,42 @@ z’n tweeën op de trampoline staan. Als jullie elkaar kwijt zijn, druk je de l
 je **H** voor speler 1 en **N** voor speler 2. Zo kom je weer bij een vriendje op vaste grond.
 
 Tik op het boek of druk op **B** voor het gezamenlijke fotoboek. Kies een plaatje voor een hint.
-Als er een Nederlandse stem op het apparaat staat, kan het spel de hint voorlezen. Er zijn 26 dingen
+Als er een Nederlandse stem op het apparaat staat, kan het spel de hint voorlezen. Er zijn 40 dingen
 te ontdekken. Na zes verschillende vondsten gaat **Dromenland** open. Je kunt daar samen op een walvis vliegen.
 De browser bewaart je vondsten en foto’s. Gebruik de volgende keer dezelfde browser en hetzelfde adres.
 
 Open de kaart met **V** of druk de rechter stick in. Je kunt ook bij de bus gaan staan en geluid maken.
-Zes uitjes brengen je rechtstreeks naar een attractie in het park. Via **Eilanden** kom je bij de
+Kies de Bouwplaats, Dinovallei, Boerderij, Sneeuwberg, Spetterbaai of Kermis voor een eigen speelwereld.
+Springbos brengt je naar het bos in het grote park. Via **Eilanden** kom je bij de
 Appelweide, Eendenbaai en Sneeuwtop. Je eerdere voortgang op die eilanden blijft bewaard.
 Met **Naar het park** op het startscherm open je meteen het hele pretpark.
 
 Wil je terug naar de buurt? Open in het park of op een eiland de kaart en kies het huisje.
 Met de kaart open werkt **H** ook, of de linker actieknop op de controller.
+
+## Samen spelen met verschillende niveaus
+
+Een **kleur en een vorm** horen bij één speler. Kies vóór je een dier kiest het vormpje links in de balk.
+Druk op een schouderknop of klik op het vormpje om naar de volgende vrije kleur te gaan.
+Op het toetsenbord werkt **F** of voor speler twee de **punt**. Zo kan een kind ook alleen verder met de eigen kleur.
+De kleur van de vacht mag je vrij veranderen.
+
+- Elk kind kan dezelfde vondst doen. In het fotoboek zie je met het rode boek alle vondsten samen.
+  Kies een vorm voor de eigen foto's. Met de bovenste actieknop of **Y** wissel je tussen boeken.
+  Kies een ontbrekende foto in je eigen boek voor een spoor dat bij jouw kleur hoort.
+- Het spel geeft ieder kind apart wat extra ruimte bij springen, mikken en grijpen. Na een pauze kun je
+  vanzelf een kort spoor zien. De hulp past zich tijdens het spelen aan en begint bij een nieuwe sessie opnieuw.
+- Open met **Esc** of door Start ingedrukt te houden het oudermenu. Onder de instellingen staat
+  **Eenvoudige besturing per speler**. Zet dit aan voor de gewenste kleur. Met de gele knop kun je dan ook
+  speelgoed pakken en weer weggooien. De gewone knoppen blijven op de controller werken.
+- Bij de winkelwagen rijdt het eerste dier. Het tweede dier kan met de gele knop appels in de manden gooien.
+  Op de bouwplaats kan het ene kind de kraan bedienen terwijl het andere meerijdt. Op de boerderij
+  kun je samen de kuikens ophalen. Je houdt de ontdekkingen ook als je een volgende poging mist.
+
+## Terug naar huis
+
+Op de kaart kun je altijd **De buurt** kiezen. Vanuit de vijf uitjes met een klein huisje kun je ook
+bij het huisje gaan staan en geluid maken. Op de eilanden en in het grote park kies je het huisje op de kaart.
 
 ## Controllers en de tv
 
@@ -191,7 +216,7 @@ Alles wordt in de **browser** op deze pc bewaard, bij het adres `http://localhos
 Installeer Node.js LTS (en Git) en gebruik de Terminal:
 
 ```
-git clone --branch remaster/buurt https://github.com/Knaapman/Silly-dog-game.git silly-park
+git clone --branch remaster/samenspelen https://github.com/Knaapman/Silly-dog-game.git silly-park
 cd silly-park
 npm install
 npm run play

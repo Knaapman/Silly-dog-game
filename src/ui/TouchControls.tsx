@@ -1,3 +1,4 @@
+import {simpleControls} from '../game/assist';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { setTouchButton, setTouchStick, type ActionName } from '../game/input';
 import { useGame } from '../game/store';
@@ -104,6 +105,7 @@ function ActionButton({ action, size, className, style }: { action: ActionName; 
 }
 
 export function TouchControls() {
+  const simple=useGame(s=>simpleControls(s.players.find(p=>p.source==='touch')?.slot??-1));
   const picking = useGame((s) => s.players.some((p) => p.source === 'touch' && p.picking));
   const measure = () => Math.max(50, Math.min(84, Math.floor(Math.min(innerWidth * 0.17, innerHeight * 0.16))));
   const [big, setBig] = useState(measure);
@@ -120,15 +122,15 @@ export function TouchControls() {
       <Joystick />
       <div className="absolute bottom-6 right-6" style={{ width: span, height: span }}>
         <ActionButton action="noise" size={big} style={{ left: (span - big) / 2, top: -gap }} />
-        <ActionButton action="lick" size={big} style={{ left: -gap, top: (span - big) / 2 }} />
-        <ActionButton action="bonk" size={big} style={{ right: -gap, top: (span - big) / 2 }} />
+        {!simple && <ActionButton action="lick" size={big} style={{ left: -gap, top: (span - big) / 2 }} />}
+        {!simple&&<ActionButton action="bonk" size={big} style={{ right: -gap, top: (span - big) / 2 }} />}
         <ActionButton action="jump" size={big + 8} style={{ left: (span - big - 8) / 2, bottom: -gap }} />
       </div>
-      <div className="absolute right-5 flex gap-2" style={{ bottom: span + 44 }}>
+      {!simple&&<div className="absolute right-5 flex gap-2" style={{ bottom: span + 44 }}>
         <ActionButton action="hat" size={Math.max(44, big * 0.65)} className="!relative" />
         <ActionButton action="flop" size={Math.max(44, big * 0.65)} className="!relative" />
         <ActionButton action="poop" size={Math.max(46, big * 0.77)} className="!relative" />
-      </div>
+      </div>}
     </div>
   );
 }

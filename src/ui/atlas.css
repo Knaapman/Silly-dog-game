@@ -97,7 +97,7 @@
 .destinations,
 .snap-list {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 0.76em 0.62em;
   align-items: stretch;
 }
@@ -433,4 +433,22 @@
   .adventure .player-row .emoji:first-child {
     font-size: 21px;
   }
+}
+.album-owners{display:flex;align-items:center;gap:.22em;}
+.album-owners button{border-radius:50%;display:grid;place-items:center;width:1.88em;height:1.88em;background:#fff;box-shadow:0 .12em #bad7d9;}
+.album-owners button[aria-pressed=true]{outline:.14em solid #ffac19; background:#fff1b8;transform:translateY(-.1em)}
+.album-owners button svg{width:1.22em;height:1.22em}
+@media (max-aspect-ratio:4/5){
+.atlas .album-owners button{width:1.67em;height:1.67em;min-height:0;padding:0}
+.atlas .destinations{gap:.47em}
+.atlas .postmark{aspect-ratio:2.22}
+.atlas .destinations b{font-size:.92em}
+}
+.profile-picker{display:grid;place-items:center;min-height:32px;min-width:28px;cursor:pointer}
+.profile-picker:enabled{background:#e2eef5;border-radius:20px;padding:2px 3px}
+.profile-picker:active{transform:scale(.9)}
+.pad-cue{flex-shrink:0;height:1.9em;width:1.9em}
+@media (prefers-reduced-motion:no-preference){
+ .pad-cue circle:nth-child(2),.noise-key {animation:ask-button 1.25s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+ @keyframes ask-button{50%{transform:scale(.8);filter:brightness(1.23)}}
 }

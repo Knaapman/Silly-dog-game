@@ -11,15 +11,31 @@ wake up Grandpa or try to get a friend onto the trampoline with you. There is no
   Bark by a buried bone or jump in the pond as a sheep and shake the water off. Try two sounds together.
 - Press **B** for the shared photo book. Pick a picture to get a hint, or open a photo to revisit that moment.
   Hints can be spoken if a local Dutch voice is available and sound is on.
-- Discover any **six** of the **26** surprises to open **Dromenland**. Try the low gravity and take
+- Discover any **six** of the **40** surprises to open **Dromenland**. Try the low gravity and take
   everyone for a ride on the flying whale. Every three discoveries add one star towards hats.
   The cat, duck, cow and unicorn can also be earned through discoveries.
-- Open the map with **V**, press the right stick, or honk by the bus. Six trips take you directly to
-  toys in the original park. **Eilanden** resumes the three co-op islands with their own passport.
+- Open the map with **V**, press the right stick, or honk by the bus. Visit the construction site, farm, beach, fair,
+  dinosaur valley and snow mountain as separate playgrounds. The forest takes you to the original park. **Eilanden** resumes the three co-op islands with their own passport.
   **Naar het park** on the title screen opens the full park. From the park or islands, open the map
   and select the house, press **H** or use the left face button to go home.
 - When the screen splits, click the left stick or press **H** / **N** to join a friend on solid ground.
   Progress and small gameplay photos stay in the current browser. Use the same address for the next visit.
+
+## Playing together
+
+The left badge in the animal picker cycles through available profiles (shoulder button, **F** or **.**).
+Each colour has a shape, a bedroom nook, an album and a saved control preference. Switch albums with
+the top face button or keyboard **Y**. Every child can earn the same photo. Only the first copy advances
+the shared unlocks. Pick an outline in an individual album for a trail for just that child.
+
+Under **Eenvoudige besturing per speler** in the grown-ups menu, enable the yellow button to also
+pick up and throw toys. On touch screens that leaves two big buttons. Adaptive help is separate from
+this preference. A missed jump or a near miss with a toy briefly widens the timing window or reach.
+Successful attempts gently return it to baseline. This is tracked in memory per active player.
+
+Try steering the supermarket trolley while a passenger tosses apples, bringing three chicks home,
+collecting flowers on the dinosaur, or building a rocket out of blocks. Every new outing can be played
+solo. The six-discovery gate to Dreamland accepts any six different photos.
 
 ## The original park
 
@@ -287,7 +303,7 @@ badge, so colour-blind kids can tell who is who.
 
 **Choosing your animal.** Joining with a button brings up a row of animal faces in your colour at the bottom of the
 screen: push the stick (or D-pad, or `A`/`D`, or the arrow keys) left or right and your animal changes as you go,
-then press any button to go and play (on a touch screen, tap a face). Animals still to be earned through play are dark
+then press the bottom face button to play (on a touch screen, tap a face). Animals still to be earned through play are dark
 shadows at the end of the row. Under the faces are five blobs of paint: every animal comes in five **coats** (its usual
 one, two more from real life, and two silly ones: a blue dog, a black sheep, a purple cow, a night-sky unicorn...).
 Push the stick up or down (or `W`/`S`) to try them on, or tap a blob. The row goes away by itself after 10 seconds

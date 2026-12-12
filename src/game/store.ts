@@ -1,3 +1,4 @@
+import { resetAssistance } from './assist';
 import { useBook } from './village/book';
 import { useJourney } from './islands/journey';
 import { create } from 'zustand';
@@ -61,6 +62,7 @@ interface GameStore {
   start: (source: SourceId, pick?: boolean, island?: number | null) => void;
   join: (source: SourceId, pick?: boolean) => number | null;
   leave: (slot: number) => void;
+  changeProfile:(slot:number)=>void;
   /** Bring in / send off the computer buddy. */
   addBuddy: () => void;
   removeBuddy: () => void;
@@ -140,6 +142,7 @@ export const useGame = create<GameStore>((set, get) => {
       const used = new Set(state.players.map((p) => p.slot));
       let slot = 0;
       while (used.has(slot)) slot += 1;
+      resetAssistance(slot);
       const species = favouriteSpecies(slot);
       const player: PlayerInfo = {
         slot,
@@ -157,7 +160,22 @@ export const useGame = create<GameStore>((set, get) => {
       return slot;
     },
 
-    leave: (slot) => set((state) => ({ players: state.players.filter((p) => p.slot !== slot) })),
+    changeProfile: (slot)=>{
+      const me=get().players.find(p=>p.slot===slot);
+      if(!me?.picking||me.bot)return;
+      const used=get().players.filter(p=>!p.bot).map(p=>p.slot);
+      const next=[1,2,3].map(d=>(slot+d)%4).find(i=>!used.includes(i));
+      if(next===undefined)return;
+      const species=favouriteSpecies(next);
+      resetAssistance(next);
+      if(useBook.getState().owner===slot)useBook.setState({owner:null,target:null});
+      set(s=>({players:s.players.filter(k=>!k.bot).map(k=>k===me?
+        {...k,slot:next,color:PLAYER_COLORS[next],species,coat:favouriteCoat(next,species),hat:'none' as const}:k).sort((a,b)=>a.slot-b.slot)}));
+    },
+    leave: (slot) => {
+      if(useBook.getState().owner===slot)useBook.setState({owner:null,target:null});
+      set((state) => ({ players: state.players.filter((p) => p.slot !== slot) }));
+    },
 
     addBuddy: () => {
       const state = get();

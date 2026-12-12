@@ -100,11 +100,12 @@ test('An egg from Dinovallei hatches at home and the baby stays with the child',
   await page.keyboard.press('v');
   await page.locator('[data-place=dino]').click();
   await game.seconds(1.3);
-  await game.teleport(0, 52.1, 1, -1);
+  expect(await zone(game)).toBe(-4);
+  await game.teleport(0, -6, 1, -5);
   await game.seconds(0.8);
   expect(await found(game)).toContain('dino');
   await page.keyboard.press('v');
-  await page.getByTestId('home').click();
+  await page.locator('[data-place=home]').click();
   await game.seconds(1);
   const babies = () =>
     page.evaluate(() => Array.from((window as any).__silly.runtime.props.values()).filter((item: any) => item.kind === 'dino').length);

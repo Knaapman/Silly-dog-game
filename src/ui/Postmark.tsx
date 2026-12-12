@@ -100,6 +100,46 @@ function Home() {
   );
 }
 
+function Yard() {
+  return (
+    <>
+      <Pine x={18} y={65} r={1.16} />
+      <Pine x={137} y={66} r={0.92} />
+      <path d="M0 68Q30 53 89 60Q153 57 156 71V91H0Z" fill="#efb15e" />
+      <path d="M-5 80Q57 48 164 72V91H-5" fill="#ffda88" />
+      <ellipse cx="76" cy="74" rx="60" ry="7" fill="#d48647" />
+      <path d="M28 22L57 7L114 21M101 26V37" fill="none" stroke={ink} strokeWidth="2.8" />
+      <path d="M49 66L63 57L50 48L64 39" stroke="#df7023" strokeWidth="5" fill="none" />
+      <path d="M49 68V24M65 68V24" stroke={accent} strokeWidth="6" />
+      <rect x="36" y="64" width="42" height="9" rx="3" fill="#43517c" />
+      <path d="M41 69H71" stroke="#839cc4" strokeDasharray="2 6" strokeWidth="3.5" />
+      <rect x="26" y="20" width="90" height="9" rx="3" fill="#ed752e" />
+      <rect x="26" y="18" width="90" height="7" rx="3" fill="#ffcd33" />
+      <path d="M44 21H106" stroke={cream} strokeWidth="2.4" strokeDasharray="12 6" />
+      <rect x="25" y="22" width="15" height="12" rx="3" fill="#51456e" />
+      <rect x="43" y="16" width="29" height="25" rx="5" fill="#fff19e" />
+      <rect x="46" y="19" width="23" height="18" rx="4" fill="#2587a1" />
+      <path d="M50 29L56 23M57 32L65 24" strokeWidth="3.5" stroke="#64e6ff" />
+      <path d="M89 41L94 35H108L113 41V44H89Z" fill="#fb4250" />
+      <path d="M92 44H110" stroke={ink} strokeWidth="2.7" />
+      <g transform="rotate(5 101 55)">
+        <rect x="89" y="47" width="24" height="16" rx="3" fill="#04bdae" />
+        <path d="M93 50H108" stroke="#78fff3" strokeWidth="2" />
+        <path d="M95 55h.1m11 0h.1" stroke={ink} strokeWidth="3.1" />
+        <path d="M99 57Q101 60 103 57" fill="none" stroke={ink} strokeWidth="1.7" />
+      </g>
+      <rect x="86" y="67" width="28" height="10" rx="2" fill="#3089e2" />
+      <rect x="111" y="62" width="23" height="14" rx="2" fill="#ed4250" />
+      <rect x="111" y="62" width="23" height="4" rx="2" fill="#ff9881" />
+      <path d="M16 77L23 55Q25 51 27 55L34 77Z" fill="#ff5734" />
+      <path d="M22 63H28L30 69H20Z" fill={cream} />
+      <path d="M14 78H36" stroke={ink} strokeWidth="4" />
+      <Star x={120} y={48} />
+      <Star x={81} y={49} r={0.76} />
+    </>
+  );
+}
+
 function Farm() {
   return (
     <>
@@ -403,6 +443,7 @@ function Photo() {
 const cards: Record<string, () => React.JSX.Element> = {
   home: Home,
   farm: Farm,
+  yard: Yard,
   forest: Forest,
   beach: Beach,
   carnival: Carnival,
@@ -415,6 +456,7 @@ const cards: Record<string, () => React.JSX.Element> = {
 };
 const palettes: Record<string, [string, string]> = {
   home: ['#5ccefb', '#c6fdfa'],
+  yard: ['#34bff4', '#b9efff'],
   farm: ['#52c9fb', '#fff9bd'],
   forest: ['#54ceba', '#ffc467'],
   beach: ['#13adee', '#9dfbef'],

@@ -195,7 +195,7 @@ function MoonGravity() {
       const bounceStarted = (bounced.current.get(p) ?? 0) - 1200;
       if (p.grounded && p.velocity.y < 1 && now - Math.max(p.jumpedAt, bounceStarted) > 180) jumped.current.delete(p);
       if (jumped.current.has(p) && y > 2.8) {
-        if (!useBook.getState().found.includes('float')) discover('float', p.slot);
+        discover('float', p.slot);
         if (trail) emit('star', [x, y - 0.35, z], { count: 1, color: glitter, speed: 0.28, up: -1, gravity: 3, size: 0.16 });
       }
     }

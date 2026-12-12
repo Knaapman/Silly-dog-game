@@ -1,3 +1,6 @@
+import {parade} from './places';
+import {assistance,practice} from '../assist';
+import {Sculpt} from '../player/sculpt';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -22,7 +25,7 @@ import { RADIUS } from '../player/constants';
 import { canBoard, players, props, rider, shakeCamera, type PlayerRuntime, type PropEntry } from '../runtime';
 import { useGame } from '../store';
 import { Prop } from '../world/Prop';
-import { discover } from './book';
+import { discover, useBook } from './book';
 import { inPond } from './talent-ground';
 import { bounceModel, buttonBase, buttonCap, mallard, reedsAndPads, slideModel, slidePoint } from './playtime-models';
 
@@ -37,12 +40,42 @@ function playing(p: PlayerRuntime) {
 function Trampoline() {
   const mesh = useRef<T.Mesh>(null);
   const model = useMemo(bounceModel, []);
+  const flying=useRef(new Set<PlayerRuntime>());
+  const hoop=useRef<T.Group>(null);
+  const gold=useMemo(()=>{
+    const s=new Sculpt();
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5;
+      s.star([Math.cos(a)*1.48,0,Math.sin(a)*1.48],i%2?.135:.235);
+    }
+    return s.finish();
+  },[]);
   const playersAt = useRef(new WeakMap<PlayerRuntime, number>());
   const toysAt = useRef(new WeakMap<PropEntry, number>());
   const last = useRef(-10);
   useGameFrame((_, dt) => {
     if (!dt) return;
     const time = gameClock.time;
+    if(hoop.current) {
+      hoop.current.visible=time-last.current<2.8||useBook.getState().target==='circus';
+      hoop.current.rotation.y=time*1.25;
+      hoop.current.position.y=4.05+.14*Math.sin(3*time);
+    }
+    for(const kid of flying.current){
+      if(players.get(kid.slot)!==kid||!playing(kid)){flying.current.delete(kid);continue;}
+      const {x,y,z}=kid.position;
+      if(Math.abs(y-4.05)<.66&&Math.hypot(x-9,z-1)<1.42+assistance(kid.slot)){
+        discover('circus',kid.slot);
+        practice(kid.slot,'success');
+        emit('star',kid.position,{count:32,color:[foam,yellow,'#fc579a'],speed:6,up:6});
+        playXylo(7,kid.position);
+        flying.current.delete(kid);
+      }else if(y<1.6&&kid.velocity.y<0){
+        flying.current.delete(kid);
+        if(useBook.getState().target==='circus')practice(kid.slot,'retry');
+        emit('puff',kid.position,{count:8,speed:2.4,color:['#ffc6eb',foam],up:3});
+      }
+    }
     // Friends can arrive at different times. Their combined weight boosts the next take-off.
     players.forEach((p) => {
       if (!playing(p) || !canBoard(p) || (playersAt.current.get(p) ?? 0) > time) return;
@@ -53,6 +86,7 @@ function Trampoline() {
           friend !== p && playing(friend) && canBoard(friend) && Math.hypot(friend.position.x - 12, friend.position.z - 1) < 2.78
       );
       playersAt.current.set(p, time + 0.65);
+      flying.current.add(p);
       p.hop(tandem ? 21 : 15.5);
       playBoing(p.position, tandem ? 1.32 : 1);
       emit(tandem ? 'heart' : 'star', [x, 0.54, z], {
@@ -86,6 +120,10 @@ function Trampoline() {
       <mesh ref={mesh} position={[12, 0, 1]} geometry={model} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
+      <group ref={hoop} position={[9,4.05,1]} visible={false}>
+        <mesh rotation-x={Math.PI/2}><torusGeometry args={[1.46,.092,8,36]}/><meshBasicMaterial color="#ff922d"/></mesh>
+        <mesh geometry={gold}><meshBasicMaterial vertexColors/></mesh>
+      </group>
       <Prop kind="beachball" position={[15, 1, 3.8]} />
       <Prop kind="ball" color="#fb5649" position={[10.2, 0.46, -1.65]} />
     </>
@@ -160,7 +198,7 @@ function Slide() {
   );
 }
 
-type Family = { wetUntil: number; nextRipple: number; lastShake: number; followUntil: number; inWater: boolean; movingUntil: number };
+type Family = { arrived?:boolean;wetUntil: number; nextRipple: number; lastShake: number; followUntil: number; inWater: boolean; movingUntil: number };
 function Pond({ duck }: { duck: T.BufferGeometry }) {
   const pond = useMemo(reedsAndPads, []);
   const family = useRef(new WeakMap<PlayerRuntime, Family>());
@@ -183,11 +221,13 @@ function Pond({ duck }: { duck: T.BufferGeometry }) {
       }
       if (wet) {
         if (!state.inWater) {
+          state.arrived=false;
           playAnimalNoise('duck', p.position);
           emit('heart', [x, y + 1, z], { color: '#ff6e79', count: 5 });
           discover('ducks', p.slot);
         }
-        state.followUntil = time + 18;
+        state.followUntil=time+26;
+        parade.set(p,state.followUntil);
         state.wetUntil = time + 8;
         if (state.nextRipple < time) {
           ring([x, 0.17, z], { color: '#c6fbff', radius: 1.04, duration: 0.75 });
@@ -197,6 +237,13 @@ function Pond({ duck }: { duck: T.BufferGeometry }) {
       state.inWater = wet;
       if (state.followUntil > time) {
         keepers.push(p);
+        if(Math.hypot(x,z-18)<2.9 && y<2.8 && !state.arrived){
+          state.arrived=true;
+          discover('herd',p.slot);
+          state.lastShake=time;
+          playAnimalNoise('duck',p.position);
+          emit('heart',p.position,{count:18,up:5,speed:3,color:['#fe7099','#ffe16f']});
+        }
         if (Math.hypot(p.velocity.x, p.velocity.z) > 0.65) state.movingUntil = time + 0.35;
       }
       if (time > state.wetUntil || !canBoard(p)) return;

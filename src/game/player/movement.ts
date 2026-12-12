@@ -1,3 +1,4 @@
+import { assistance, bufferSeconds, ledgeSeconds, practice } from '../assist';
 import { playBoing, playJump, playSlideWhistle, playSplash } from '../audio';
 import { gameNow } from '../clock';
 import { MOVE, PARTY_POINTS } from '../config';
@@ -20,6 +21,7 @@ export function movement(f: FrameCtx) {
   const { s, rb, col, t, lv, tmp, input, slot, source, surface, dt } = f;
   const v = f.v;
   if (s.flopped || s.holdAt || f.riding) {
+    s.jumpOrigin = null;
     if (s.grip) {
       s.grip = false;
       if (!s.flopped) col?.setFriction(0); // flopping sets its own friction
@@ -45,9 +47,24 @@ export function movement(f: FrameCtx) {
   const controlling = s.launched <= 0 && s.stunned <= 0 && !grabbed;
   const mag = Math.hypot(input.x, input.z);
   const pv = s.platformVel;
+  const human = source !== 'bot' && !f.napping;
+  const help = human ? assistance(slot) : 0;
+
+  // Only count voluntary, steered jumps. A fall from a ride, a bounce or
+  // getting thrown by a friend says nothing about a child's coordination.
+  if (!controlling || !human || s.swimming || surface?.bounce) s.jumpOrigin = null;
+  if (s.jumpOrigin && s.grounded && !f.wasGrounded) {
+    const dy = t.y - s.jumpOrigin.y;
+    if (dy < -0.9) practice(slot, 'retry');
+    else if (dy > 0.35 || distXZ(t.x, t.z, s.jumpOrigin.x, s.jumpOrigin.z) > 3) practice(slot, 'success');
+    s.jumpOrigin = null;
+  }
   if (controlling) {
     const accel = s.grounded || s.swimming ? (surface?.slippery ?? MOVE.groundAccel) : s.gliding ? TRICK.glideAccel : MOVE.airAccel;
-    const k = 1 - Math.exp(-accel * dt);
+    // Letting go above a landing spot is an attempt to stop. Ease out drift
+    // without steering away from held input, changing top speed or fighting a glide.
+    const braking = !s.grounded && !s.swimming && !s.gliding && lv.y < 0 && mag < 0.1 && s.jumpOrigin;
+    const k = 1 - Math.exp(-(accel + (braking ? help * 9 : 0)) * dt);
     v.x += (input.x * speed + pv.x - v.x) * k;
     v.z += (input.z * speed + pv.z - v.z) * k;
     if (mag > 0.15 && s.bonkTime <= 0) s.targetFacing = Math.atan2(input.x, input.z);
@@ -93,9 +110,13 @@ export function movement(f: FrameCtx) {
   }
 
   // Jump / double jump (with a flip!)
-  if (input.pressed.jump) s.jumpBuffer = 0.19;
+  // The press expired before the next landing. Count it once, not once per frame.
+  if (human && controlling && dt > 0 && s.jumpBuffer <= 0 && s.jumpBuffer + dt > 0 && lv.y < 0) {
+    practice(slot, 'retry');
+  }
+  if (input.pressed.jump) s.jumpBuffer = bufferSeconds(help);
   if (s.grounded || s.swimming) {
-    s.coyote = 0.14;
+    s.coyote = ledgeSeconds(help);
     s.jumps = 0;
   }
 
@@ -122,6 +143,7 @@ export function movement(f: FrameCtx) {
 
   if (s.jumpBuffer > 0 && s.stunned <= 0) {
     if (s.coyote > 0) {
+      if (human && controlling && !s.swimming && mag > 0.15) s.jumpOrigin = s.pos.clone();
       v.y = (s.swimming ? 8 : MOVE.jumpVelocity * (s.power === 'giant' ? 1.3 : 1)) + Math.max(0, pv.y);
       s.jumps = 1;
       s.coyote = 0;

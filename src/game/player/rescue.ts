@@ -1,3 +1,4 @@
+import { practice } from '../assist';
 import { useJourney, VILLAGE, DREAM } from '../islands/journey';
 import { pickSpawn } from './physics';
 import type * as RAPIER from '@dimforge/rapier3d-compat';
@@ -55,6 +56,7 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 function roomAt(world: RAPIER.World, rapier: Rapier, ball: RAPIER.Ball, x: number, z: number, near?: number) {
   const scene=useJourney.getState().island;
   if(scene===VILLAGE && (Math.abs(x)>28 || Math.abs(z)>22)) return false;
+  if(scene!==null&&scene<=-3&&(Math.abs(x)>20.4||Math.abs(z)>20.4))return false;
   if(scene===DREAM && Math.hypot(x,z)>19) return false;
   if(scene!=null && scene>=0 && Math.hypot(x+8.5,z)>12) return false;
   if (Math.abs(x) > WORLD_HALF_X - 3 || Math.abs(z) > WORLD_HALF_Z - 3 || (scene===null && isInWater(x, z))) return false;
@@ -168,6 +170,7 @@ export function autoUnstick(f: FrameCtx, world: RAPIER.World, rapier: Rapier) {
   const before = s.stuckFor;
   s.stuckFor += f.dt;
   if (before < STUCK_HOP_AFTER && s.stuckFor >= STUCK_HOP_AFTER) {
+    if (f.source !== 'bot') practice(f.slot, 'retry');
     s.pendingHop = 9;
     s.ghostFor = STUCK_HOP_GHOST;
     f.col?.setSolverGroups(GHOST_SOLVER);
