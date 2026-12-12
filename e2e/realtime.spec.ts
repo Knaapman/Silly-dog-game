@@ -34,6 +34,8 @@ test('real-time play: the animal walks, and the grown-ups menu pauses the game',
 test('auto graphics steps down by itself when the frame rate is low', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => (window as any).__silly?.runtime?.props.size > 50, null, { timeout: 60_000 });
+  // The illustrated title screen doesn't render the park. Measure actual play.
+  await page.evaluate(() => (window as any).__silly.useGame.getState().start('kb1'));
   // pretend the graphics card looked strong: this software-rendered browser can't keep up
   await page.evaluate(() => (window as any).__silly.useSettings.getState().setDetected('ultra', 'test'));
   await page.waitForFunction(() => (window as any).__silly.useSettings.getState().autoLevel === 'low', null, { timeout: 90_000 });
@@ -61,6 +63,7 @@ test('the graphics card dropping out: the picture comes back, or the game starts
   await ready(page);
   await page.evaluate(() => {
     const w = window as any;
+    w.__silly.useGame.getState().start('kb1');
     w.__lose = w.__silly.gl.getContext().getExtension('WEBGL_lose_context');
     w.__marker = 'still the same page';
   });

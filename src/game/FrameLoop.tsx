@@ -7,7 +7,7 @@ import { adaptQuality, newAdaptState } from './adaptive';
 import { reportFault } from './faults';
 import { perf, recordFrame } from './perf';
 import { useSettings } from './settings';
-import { isPaused } from './store';
+import { isPaused, useGame } from './store';
 import { TEST_MODE } from './testMode';
 import { renderViews } from './views';
 
@@ -26,7 +26,10 @@ function GameClockTick() {
 /** Normal play: one frame per animation frame, never stepping more than MAX_STEP. */
 function RealtimeDriver() {
   // (drawing is ours, so split screen can draw a view per child)
-  useFrame(({ gl, scene, camera }) => renderViews(gl, scene, camera), 1);
+  useFrame(({ gl, scene, camera }) => {
+    // The full-screen illustration covers the canvas. Keep input polling and shader warmup.
+    if (useGame.getState().phase === 'play') renderViews(gl, scene, camera);
+  }, 1);
   useEffect(() => {
     let raf = 0;
     let last = performance.now();
@@ -42,7 +45,7 @@ function RealtimeDriver() {
       } catch (e) {
         reportFault('frame', e);
       }
-      if (recordFrame(now) && !document.hidden) {
+      if (useGame.getState().phase === 'play' && recordFrame(now) && !document.hidden) {
         // Auto graphics: follow the frame rate (see adaptive.ts)
         const s = useSettings.getState();
         if (s.quality === 'auto') {

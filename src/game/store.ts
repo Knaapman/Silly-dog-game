@@ -50,6 +50,8 @@ interface GameStore {
   menuOpen: boolean;
   /** The sticker album is open (the game waits, like with the grown-ups menu). */
   albumOpen: boolean;
+  mapOpen: boolean;
+  setMapOpen: (open: boolean) => void;
   resetToken: number;
   touchUi: boolean;
 
@@ -117,6 +119,7 @@ export const useGame = create<GameStore>((set, get) => {
     lastStarAt: 0,
     menuOpen: false,
     albumOpen: false,
+    mapOpen: false,
     resetToken: 0,
     touchUi: false,
 
@@ -173,7 +176,7 @@ export const useGame = create<GameStore>((set, get) => {
     reattach: (slot, source) =>
       set((state) => ({ players: state.players.map((p) => (p.slot === slot ? { ...p, source, asleep: false, padId: padIdOf(source) ?? p.padId } : p)) })),
 
-    backToTitle: () => set({ phase: 'title', players: [], menuOpen: false, albumOpen: false }),
+    backToTitle: () => set({ phase: 'title', players: [], menuOpen: false, albumOpen: false, mapOpen: false }),
 
     cycleSpecies: (slot, dir = 1) => {
       const p = get().players.find((x) => x.slot === slot);
@@ -257,12 +260,17 @@ export const useGame = create<GameStore>((set, get) => {
     // key that picks a sticker is also player two's jump / join key).
     setMenuOpen: (open) => {
       if (!open && get().menuOpen) discardPendingPresses();
-      set(open ? { menuOpen: true, albumOpen: false } : { menuOpen: false });
+      set(open ? { menuOpen: true, albumOpen: false, mapOpen: false } : { menuOpen: false });
     },
 
     setAlbumOpen: (open) => {
       if (!open && get().albumOpen) discardPendingPresses();
-      set(open ? { albumOpen: true, menuOpen: false } : { albumOpen: false });
+      set(open ? { albumOpen: true, menuOpen: false, mapOpen: false } : { albumOpen: false });
+    },
+
+    setMapOpen: (open) => {
+      if (!open && get().mapOpen) discardPendingPresses();
+      set(open ? { mapOpen: true, albumOpen: false, menuOpen: false } : { mapOpen: false });
     },
 
     setTouchUi: (enabled) => set({ touchUi: enabled })
@@ -274,7 +282,7 @@ export function isPartyTime() {
 }
 
 /** The game waits while a grown-up menu or the sticker album is open. */
-export function isPaused(state: { menuOpen: boolean; albumOpen: boolean } = useGame.getState()) {
+export function isPaused(state: { menuOpen: boolean; albumOpen: boolean; mapOpen: boolean } = useGame.getState()) {
   // (and the finale's night screen: the park sleeps until "play again")
-  return state.menuOpen || state.albumOpen || finaleAsleep();
+  return state.menuOpen || state.albumOpen || state.mapOpen || finaleAsleep();
 }

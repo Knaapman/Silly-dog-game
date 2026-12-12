@@ -202,7 +202,12 @@ function Eye({ spec, side, rig }: { spec: SpeciesSpec; side: 0 | 1; rig: Mutable
           </Mesh>
         ) : (
           <Mesh color="#111111">
-            <sphereGeometry args={[r * 0.52, 10, 8]} />
+            <sphereGeometry args={[r * 0.64, 12, 8]} />
+          </Mesh>
+        )}
+        {pupil === 'round' && (
+          <Mesh color="#ffffff" position={[-r * 0.2, r * 0.28, r * 0.52]}>
+            <sphereGeometry args={[r * 0.18, 8, 6]} />
           </Mesh>
         )}
       </group>
@@ -290,6 +295,7 @@ function HeadExtras({ spec, hat, rig, children }: { spec: SpeciesSpec; hat: HatI
   return (
     <group
       position={spec.head}
+      scale={spec === SPECIES_SPECS.dog ? 1.26 : 1.1}
       ref={(g) => {
         rig.current.head = g;
       }}
@@ -337,14 +343,20 @@ function Dog({ rig, hat, color, coat }: Omit<ModelProps, 'species'>) {
           <Mesh color={fur}>
             <sphereGeometry args={[0.27, 16, 12]} />
           </Mesh>
-          <Mesh color={light} position={[0, -0.07, 0.24]}>
-            <boxGeometry args={[0.2, 0.15, 0.24]} />
+          <Mesh color={dark} position={[-0.105, 0.07, 0.165]} scale={[1, 1.08, 0.75]}>
+            <sphereGeometry args={[0.124, 16, 10]} />
           </Mesh>
-          <Mesh color="#1a1a1a" position={[0, -0.01, 0.37]}>
-            <sphereGeometry args={[0.065, 10, 8]} />
+          <Mesh color="#582b35" position={[0, -0.133, 0.226]} scale={[1.1, 1, 0.7]}>
+            <sphereGeometry args={[0.098, 12, 10]} />
           </Mesh>
-          <Mesh color="#ff7aa2" position={[0.03, -0.16, 0.32]} rotation={[0.5, 0, 0]}>
-            <boxGeometry args={[0.08, 0.02, 0.12]} />
+          <Mesh color="#ff6087" position={[0.013, -0.19, 0.284]} rotation={[0.64, 0, -0.12]} scale={[1, 1.4, 0.5]}>
+            <sphereGeometry args={[0.067, 14, 10]} />
+          </Mesh>
+          <Mesh color={light} position={[0, -0.073, 0.254]} scale={[1.46, 0.84, 1.1]}>
+            <sphereGeometry args={[0.1, 18, 12]} />
+          </Mesh>
+          <Mesh color="#271c27" position={[0, -0.015, 0.35]} scale={[1.19, 0.88, 0.95]}>
+            <sphereGeometry args={[0.074, 14, 10]} />
           </Mesh>
           {[-1, 1].map((sx, i) => (
             <group
@@ -355,15 +367,18 @@ function Dog({ rig, hat, color, coat }: Omit<ModelProps, 'species'>) {
                 rig.current.ears[i] = g;
               }}
             >
-              <Mesh color={dark} position={[0, -0.15, 0]}>
-                <boxGeometry args={[0.07, 0.3, 0.17]} />
+              <Mesh color={dark} position={[sx * 0.045, -0.122, 0]} scale={[0.72, 1.6, 1]}>
+                <sphereGeometry args={[0.13, 14, 10]} />
               </Mesh>
             </group>
           ))}
         </HeadExtras>
         <group position={[0, 0.72, -0.52]} ref={(g) => { rig.current.tail = g; }}>
           <Mesh color={fur} position={[0, 0.17, -0.06]} rotation={[-0.4, 0, 0]}>
-            <cylinderGeometry args={[0.03, 0.05, 0.36, 8]} />
+            <capsuleGeometry args={[0.066, 0.27, 4, 10]} />
+          </Mesh>
+          <Mesh color={light} position={[0, 0.32, -0.123]}>
+            <sphereGeometry args={[0.071, 10, 8]} />
           </Mesh>
         </group>
         <MudSplotches rig={rig} spots={[[0.2, 0.7, 0.1, 0.1], [-0.2, 0.62, -0.2, 0.12], [0, 0.88, -0.3, 0.09], [0.15, 0.55, 0.35, 0.08], [-0.12, 1.1, 0.55, 0.07]]} />

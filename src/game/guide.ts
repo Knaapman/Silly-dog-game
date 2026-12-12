@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { create } from 'zustand';
+import { trailFrom, type Trail } from './trails';
 import { gameNow } from './clock';
 import {
   BALLOONS,
@@ -24,6 +25,7 @@ import {
   SNOWMAN_BUILD,
   SOCCER,
   TOILET,
+  TRAIN,
   TRAMPOLINES,
   TREX,
   VOLCANO,
@@ -54,8 +56,8 @@ import {
   TUBE_RIDE,
   WATER_SLIDE
 } from './layout';
-import { nearestTreasure } from './hunt';
-import { flocks, parkCats } from './chase';
+import { nearestTreasure, useHunt } from './hunt';
+import { flocks, parkCats, useChase } from './chase';
 import { players } from './runtime';
 import { useStickers, type StickerId } from './stickers';
 import { useGame } from './store';
@@ -208,6 +210,10 @@ export function guideTarget(id: StickerId, from: THREE.Vector3, fromSlot: number
   if (TREASURE_STICKERS.includes(id)) return nearestTreasure(from, out);
   if (CAT_STICKERS.includes(id)) {
     // a cat up a tree for that one, if there is one; any cat will do otherwise
+    if (id === 'allcats') {
+      const { tagged } = useChase.getState();
+      return nearest(from, parkCats.filter((c) => !tagged[c.index]).map((c): P => [c.position.x, c.position.z]), out);
+    }
     const inTree = parkCats.filter((c) => c.mode === 'tree');
     const list = id === 'cattree' && inTree.length ? inTree : parkCats.filter((c) => c.mode !== 'tree');
     return nearest(from, (list.length ? list : parkCats).map((c) => [c.position.x, c.position.z] as P), out);
@@ -223,6 +229,10 @@ export function guideTarget(id: StickerId, from: THREE.Vector3, fromSlot: number
       if (stars[i] || s === 'train' || !STAR_APPROACH[i]) return;
       open.push(STAR_APPROACH[i]!);
     });
+    // With only the moving star left, lead the children to the station.
+    if (!open.length && !stars[GOLDEN_STARS.indexOf('train')]) {
+      open.push([TRAIN.center[0] + TRAIN.halfX - 1.8, (TRAIN.station.from + TRAIN.station.to) / 2]);
+    }
     return nearest(from, open, out);
   }
   const places = PLACES[id];
@@ -235,15 +245,41 @@ export const guideDebug = { arrows: [] as { visible: boolean; yaw: number }[], b
 /** How long a guide stays up without being followed (seconds). */
 export const GUIDE_TIME = 120;
 
-export const useGuide = create<{ sticker: StickerId | null; since: number; start: (id: StickerId) => void; stop: () => void }>((set) => ({
+interface Guide {
+  sticker: StickerId | null;
+  trail: Trail | null;
+  since: number;
+  start: (id: StickerId) => void;
+  explore: (start: number) => void;
+  stop: () => void;
+}
+
+export const useGuide = create<Guide>((set) => ({
   sticker: null,
+  trail: null,
   since: 0,
-  start: (id) => set({ sticker: id, since: gameNow() }),
-  stop: () => set({ sticker: null })
+  start: (id) => set({ sticker: id, trail: null, since: gameNow() }),
+  explore: (start) => set({ sticker: null, trail: trailFrom(start) }),
+  stop: () => set({ sticker: null, trail: null })
 }));
 
+useGame.subscribe((s, prev) => {
+  if (s.phase !== prev.phase || s.resetToken !== prev.resetToken) useGuide.getState().stop();
+});
+
 // The guide ends when its sticker is earned.
-useStickers.subscribe((s) => {
+useStickers.subscribe((s, prev) => {
   const g = useGuide.getState();
-  if (g.sticker && s.got.includes(g.sticker)) g.stop();
+  if (g.sticker && !prev.got.includes(g.sticker) && s.got.includes(g.sticker)) g.stop();
+});
+
+// The three counters can guide another round even after their stickers were earned.
+function finishRound(id: StickerId, slots: boolean[]) {
+  const guide = useGuide.getState();
+  if (guide.sticker === id && slots.every(Boolean)) guide.stop();
+}
+useChase.subscribe((s) => finishRound('allcats', s.tagged));
+useHunt.subscribe((s) => finishRound('hunt', s.found));
+useGame.subscribe((s, prev) => {
+  if (s.stars !== prev.stars) finishRound('allstars', s.stars);
 });

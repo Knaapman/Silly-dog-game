@@ -27,6 +27,10 @@ test('grown-ups settings: a controller changes them in the menu, and they change
   expect((await settings(game)).speed).toBe(2);
   await game.screenshot('test-results/settings-menu.png');
   await game.pad(0, 1); // B closes
+  // Closing a menu shouldn't choose an animal with that same button.
+  await expect(page.getByTestId('animal-picker-0')).toBeVisible();
+  await game.pad(0, 0);
+  await expect(page.getByTestId('animal-picker-0')).toBeHidden();
   await game.seconds(0.2);
 
   // zoomy vs calm: the same run covers clearly different ground

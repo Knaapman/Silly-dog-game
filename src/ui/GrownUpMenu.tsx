@@ -353,7 +353,7 @@ export function GrownUpMenu() {
   useEffect(
     () =>
       onUiNav((nav) => {
-        if (testerRef.current) return; // the controller tester uses every button itself
+        if (testerRef.current || nav === 'map') return; // the controller tester uses every button itself
         const { row, col } = focusRef.current;
         const setting = rowsRef.current[row - FIRST_SETTING];
         if (nav === 'back') setMenuOpen(false);

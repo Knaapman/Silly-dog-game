@@ -32,7 +32,7 @@ export type InputFrame = {
 };
 
 /** Directional / confirm / back events for navigating menus with a controller. */
-export type UiNav = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back';
+export type UiNav = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'map';
 
 type KeyMap = { up: string[]; down: string[]; left: string[]; right: string[]; actions: Record<ActionName, string[]>; photo: string[]; album: string[] };
 
@@ -410,6 +410,7 @@ function readPadNav(gp: Gamepad) {
   emit('down', count(13));
   emit('left', count(14));
   emit('right', count(15));
+  if (count(2) > 0) emit('map');
   if (count(0) > 0) emit('confirm');
   if (count(1) > 0 || count(9) > 0) {
     // Closing the menu with Start must not also count as a "change hat" tap.

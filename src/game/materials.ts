@@ -282,3 +282,47 @@ export function emojiSignTexture(emoji: string, background = '#fff8e1') {
   }
   return t;
 }
+
+/** Inlaid paving around the fountain. One texture for the whole plaza, no extra geometry. */
+export const plazaTexture = () => memo('plaza-medallion', () =>
+  canvasTexture(1024, (ctx, size) => {
+    ctx.translate(size / 2, size / 2);
+    ctx.fillStyle = '#dba875';
+    ctx.fillRect(-512, -512, size, size);
+    for (let r = 0; r < 520; r += 38) {
+      const tiles = Math.max(12, Math.round(r / 7));
+      for (let i = 0; i < tiles; i++) {
+        const a = i * 2 * Math.PI / tiles;
+        const b = (i + 1) * 2 * Math.PI / tiles;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 37, a, b);
+        ctx.arc(0, 0, r, b, a, true);
+        ctx.closePath();
+        ctx.fillStyle = (i + r / 38) % 2 ? '#f6d79e' : '#ffe9bb';
+        ctx.fill();
+        ctx.strokeStyle = '#eaba79';
+        ctx.stroke();
+      }
+    }
+    const band = (radius: number, width: number, color: string) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    };
+    band(452, 49, '#fff3d4');
+    band(452, 36, '#28bdba');
+    band(487, 10, '#f58647');
+    for (let i = 0; i < 64; i++) {
+      ctx.rotate(Math.PI / 32);
+      ctx.fillStyle = i % 2 ? '#ffde4f' : '#fffcec';
+      ctx.beginPath();
+      ctx.moveTo(-12, 452);
+      ctx.lineTo(0, 440);
+      ctx.lineTo(12, 452);
+      ctx.lineTo(0, 464);
+      ctx.fill();
+    }
+  })
+);

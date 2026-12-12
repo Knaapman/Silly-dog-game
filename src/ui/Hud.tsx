@@ -1,3 +1,4 @@
+import { useGuide } from '../game/guide';
 import { useChase } from '../game/chase';
 import { CAT_COLORS } from '../game/world/Cats';
 import { useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ import { useStickers } from '../game/stickers';
 import { TREASURE_COLORS, useHunt } from '../game/hunt';
 import { EVENT_ICON, RAINBOW_TIME, useEvents } from '../game/world/Events';
 import { AlbumIcon, GuideBadge, StickerPop } from './Stickers';
+import { MapIcon, TrailBadge } from './ParkMap';
 import { AnimalPickers } from './AnimalPicker';
 
 const HAT_EMOJI: Partial<Record<HatId, string>> = {
@@ -55,11 +57,12 @@ function PlayerBadges() {
   const waitingPads = Math.max(0, padCount - joinedPads);
 
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2">
+    <div className="player-row flex items-center gap-1.5 sm:gap-2">
       {Array.from({ length: MAX_PLAYERS }, (_, slot) => {
         const p = players.find((x) => x.slot === slot);
         if (!p) {
           const inviting = slot === players.length && waitingPads > 0;
+          if (!inviting) return null;
           return (
             <div
               key={slot}
@@ -105,7 +108,7 @@ function PartyMeter() {
   const fill = active ? 1 : party;
   return (
     <div className={`flex items-center gap-2 ${active ? 'animate-wiggle' : ''}`}>
-      <div className="relative h-7 w-[min(52vw,300px)] overflow-hidden rounded-full border-4 border-white bg-slate-900/35 shadow-lg">
+      <div className="relative h-7 w-[min(40vw,260px)] overflow-hidden rounded-full border-4 border-white bg-[#193868]/70 shadow-lg">
         <div
           className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out"
           style={{
@@ -121,6 +124,13 @@ function PartyMeter() {
   );
 }
 
+function pointTo(id: 'allstars' | 'allcats' | 'hunt') {
+  const guide = useGuide.getState();
+  if (guide.sticker === id) guide.stop();
+  else guide.start(id);
+  playTap();
+}
+
 function StarSlots() {
   const stars = useGame((s) => s.stars);
   const lastStarAt = useGame((s) => s.lastStarAt);
@@ -128,11 +138,11 @@ function StarSlots() {
   const fresh = now - lastStarAt < 1200;
   const newest = stars.lastIndexOf(true);
   return (
-    <div className="flex flex-wrap justify-center gap-0.5 rounded-full bg-slate-900/25 px-2 py-1 sm:gap-1">
+    <button title="Zoek de sterren" disabled={stars.every(Boolean)} onClick={() => pointTo('allstars')} className="flex flex-wrap justify-center gap-0.5 rounded-full bg-[#193868]/80 px-2 py-1 sm:gap-1">
       {stars.map((got, i) => (
-        <StarIcon key={i} size={22} filled={got} className={fresh && got && i === newest ? 'animate-pop' : ''} />
+        <StarIcon key={i} size={17} filled={got} className={fresh && got && i === newest ? 'animate-pop' : ''} />
       ))}
-    </div>
+    </button>
   );
 }
 
@@ -145,18 +155,18 @@ function CatSlots() {
   const fresh = now - lastTagAt < 1200;
   const cheering = now - roundDoneAt < 3500;
   return (
-    <div className="flex gap-1 rounded-full bg-slate-900/25 px-2 py-1" data-testid="cat-slots">
+    <button title="Zoek de katten" disabled={tagged.every(Boolean)} onClick={() => pointTo('allcats')} className="flex gap-1 rounded-full bg-[#193868]/80 px-2 py-1" data-testid="cat-slots">
       {tagged.map((got, i) => (
         <span
           key={i}
-          className={`emoji flex h-7 w-7 items-center justify-center rounded-full border-2 text-lg leading-none ${got ? 'border-white' : 'border-white/30'} ${cheering ? 'animate-wiggle' : fresh && got ? 'animate-pop' : ''}`}
-          style={{ background: got ? CAT_COLORS[i] : 'rgba(255,255,255,0.12)', filter: got ? undefined : 'grayscale(1)', opacity: got ? 1 : 0.55 }}
+          className={`emoji flex h-5 w-5 items-center justify-center rounded-full border-2 text-lg leading-none ${got ? 'border-white' : 'border-white/30'} ${cheering ? 'animate-wiggle' : fresh && got ? 'animate-pop' : ''}`}
+          style={{ background: got ? CAT_COLORS[i] : 'rgba(255,255,255,0.12)', filter: got ? undefined : 'grayscale(1)', opacity: got ? 1 : 0.74 }}
           data-got={got}
         >
           🐈
         </span>
       ))}
-    </div>
+    </button>
   );
 }
 
@@ -169,18 +179,18 @@ function TreasureSlots() {
   const fresh = now - lastFoundAt < 1200;
   const cheering = now - roundDoneAt < 4000;
   return (
-    <div className="flex gap-1 rounded-full bg-slate-900/25 px-2 py-1" data-testid="treasure-slots">
+    <button title="Zoek de schatten" disabled={found.every(Boolean)} onClick={() => pointTo('hunt')} className="flex gap-1 rounded-full bg-[#193868]/80 px-2 py-1" data-testid="treasure-slots">
       {found.map((got, i) => (
         <span
           key={i}
-          className={`emoji flex h-7 w-7 items-center justify-center rounded-full border-2 text-base leading-none ${got ? 'border-white' : 'border-white/30'} ${cheering ? 'animate-wiggle' : fresh && got ? 'animate-pop' : ''}`}
-          style={{ background: got ? TREASURE_COLORS[i] : 'rgba(255,255,255,0.12)', filter: got ? undefined : 'grayscale(1)', opacity: got ? 1 : 0.55 }}
+          className={`emoji flex h-5 w-5 items-center justify-center rounded-full border-2 text-base leading-none ${got ? 'border-white' : 'border-white/30'} ${cheering ? 'animate-wiggle' : fresh && got ? 'animate-pop' : ''}`}
+          style={{ background: got ? TREASURE_COLORS[i] : 'rgba(255,255,255,0.12)', filter: got ? undefined : 'grayscale(1)', opacity: got ? 1 : 0.74 }}
           data-got={got}
         >
           💎
         </span>
       ))}
-    </div>
+    </button>
   );
 }
 
@@ -188,20 +198,21 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
   const audio = useAudioState();
   return (
     <>
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-start justify-between gap-2 p-3 md:flex-nowrap sm:p-4">
+      <div className="park-hud pointer-events-none absolute inset-x-0 top-0 z-20">
         <div className="pointer-events-auto order-1">
           <PlayerBadges />
         </div>
-        <div className="order-3 flex w-full flex-col items-center gap-2 md:order-2 md:w-auto">
+        <div className="park-score flex flex-col items-center gap-1">
           <PartyMeter />
-          <StarSlots />
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="park-loot pointer-events-auto flex items-center justify-center">
+            <StarSlots />
             <CatSlots />
             <TreasureSlots />
           </div>
           <div className="flex items-center gap-3">
             <EventBadge />
             <GuideBadge />
+            <TrailBadge />
           </div>
           {!audio.running && (
             <button
@@ -213,7 +224,15 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
             </button>
           )}
         </div>
-        <div className="pointer-events-auto order-2 flex gap-2 md:order-3">
+        <div className="park-tools pointer-events-auto flex">
+          <button
+            className="flex items-center justify-center rounded-full border-4 border-white bg-teal-500 text-white shadow-lg active:scale-90"
+            title="Parkkaart (V)"
+            data-testid="map-button"
+            onClick={() => useGame.getState().setMapOpen(true)}
+          >
+            <MapIcon />
+          </button>
           <button
             className="flex h-11 w-11 items-center justify-center rounded-full border-4 border-white bg-pink-500/85 text-white shadow-lg active:scale-90 sm:h-12 sm:w-12"
             onClick={() => {
@@ -261,8 +280,8 @@ function PartyFlash() {
   const now = useNow(200);
   if (!isPartyTime() || now - startedAt > 1800) return null;
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-      <span className="emoji animate-party text-[22vmin] drop-shadow-2xl">🎉</span>
+    <div className="pointer-events-none absolute inset-x-0 top-[22%] z-10 flex items-center justify-center">
+      <span className="emoji animate-party text-[14vmin] drop-shadow-2xl">🎉</span>
     </div>
   );
 }
@@ -273,8 +292,8 @@ function UnlockFlash() {
   const now = useNow(200);
   if (!unlock || now - unlock.at > 2200 || !HAT_EMOJI[unlock.hat]) return null;
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" data-testid="hat-unlock">
-      <span className="emoji animate-party text-[26vmin] drop-shadow-2xl">{HAT_EMOJI[unlock.hat]}</span>
+    <div className="pointer-events-none absolute inset-x-0 top-[22%] z-10 flex items-center justify-center" data-testid="hat-unlock">
+      <span className="emoji animate-party text-[16vmin] drop-shadow-2xl">{HAT_EMOJI[unlock.hat]}</span>
     </div>
   );
 }
@@ -343,8 +362,8 @@ function AnimalFlash() {
   const age = joined ? now - joined.at : Infinity;
   if (!joined || age < 1800 || age > 4400) return null;
   return (
-    <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center" data-testid="animal-unlock">
-      <span className="emoji animate-party text-[30vmin] drop-shadow-2xl"><SpeciesIcon species={joined.species} /></span>
+    <div className="pointer-events-none absolute inset-x-0 top-[22%] z-30 flex items-center justify-center" data-testid="animal-unlock">
+      <span className="emoji animate-party text-[18vmin] drop-shadow-2xl"><SpeciesIcon species={joined.species} /></span>
     </div>
   );
 }

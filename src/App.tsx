@@ -10,6 +10,7 @@ import { detectQuality, effectiveQuality, qualityDpr, useSettings } from './game
 import { useGame } from './game/store';
 import { TEST_MODE } from './game/testMode';
 import { GrownUpMenu } from './ui/GrownUpMenu';
+import { ParkMap } from './ui/ParkMap';
 import { Hud } from './ui/Hud';
 import { TitleScreen } from './ui/TitleScreen';
 import { SplitFrames } from './ui/SplitFrames';
@@ -23,6 +24,7 @@ const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 export default function App() {
   const phase = useGame((s) => s.phase);
   const menuOpen = useGame((s) => s.menuOpen);
+  const mapOpen = useGame((s) => s.mapOpen);
   const albumOpen = useGame((s) => s.albumOpen);
   const touchUi = useGame((s) => s.touchUi);
   const setMenuOpen = useGame((s) => s.setMenuOpen);
@@ -40,7 +42,10 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       unlock();
       const game = useGame.getState();
-      if (e.code === 'Escape' && game.phase === 'play') {
+      if (e.repeat || game.phase !== 'play') return;
+      if (e.code === 'KeyV' && !game.menuOpen && !e.ctrlKey && !e.metaKey) game.setMapOpen(!game.mapOpen);
+      if (e.code === 'Escape') {
+        if (game.mapOpen) return game.setMapOpen(false);
         if (game.albumOpen) game.setAlbumOpen(false);
         else game.setMenuOpen(!game.menuOpen);
       }
@@ -124,9 +129,14 @@ export default function App() {
           <FinaleOverlay />
         </Safe>
       )}
-      {phase === 'play' && touchUi && !menuOpen && !albumOpen && (
+      {phase === 'play' && touchUi && !menuOpen && !albumOpen && !mapOpen && (
         <Safe name="touch controls">
           <TouchControls />
+        </Safe>
+      )}
+      {mapOpen && (
+        <Safe name="park map" onFail={() => useGame.getState().setMapOpen(false)}>
+          <ParkMap />
         </Safe>
       )}
       {menuOpen && (

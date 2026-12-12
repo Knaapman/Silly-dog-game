@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { WORLD_HALF_X, WORLD_HALF_Z } from '../config';
 import { buildHeightGrid, groundHeight, mountainWeight, riverAt, TERRAIN, trackDist } from '../terrain';
 import { BOULDERS, distXZ, FLOOR_PATCHES, FOOTBRIDGE, HILLS, MAZE, MESA, MOUNTAIN_PATHS, PATH_WIDTH, PATHS, PLAZA, SEA, SIGNS, SNOW, ZONES, type Vec2 } from '../layout';
-import { emojiSignTexture, grassTexture, lambert, speckleTexture, stripeTexture, tileTexture } from '../materials';
+import { emojiSignTexture, grassTexture, lambert, plazaTexture, speckleTexture, stripeTexture, tileTexture } from '../materials';
 import { HedgeSegment } from './common';
 import { Water } from './Water';
 import { gameClock, useGameFrame } from '../clock';
@@ -295,7 +295,7 @@ export function groundRibbonGeometry(a: Vec2, b: Vec2, width: number, lift: numb
 function ZoneFloors() {
   const mats = useMemo(
     () => ({
-      plaza: offsetMaterial(tileTexture('plaza', ['#f3e3c3', '#ead3a8'], '#d8bf8f', 6)),
+      plaza: offsetMaterial(plazaTexture()),
       carnival: offsetMaterial(tileTexture('carnival', ['#ff8fb5', '#ffe07a', '#8fd3ff', '#b9f0a8'], '#ffffff', 7)),
       snow: offsetMaterial(speckleTexture('snow', '#f7fbff', ['#dcecff', '#ffffff', '#cfe3fa'], 8)),
       sand: offsetMaterial(speckleTexture('sand', '#f2dc9b', ['#e2c67d', '#fff0c2'], 10)),

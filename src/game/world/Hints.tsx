@@ -1,3 +1,4 @@
+import { useGame } from '../store';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -79,11 +80,12 @@ export function Hints() {
 
   useGameFrame((_, delta) => {
     const t = gameClock.time;
+    const roster = useGame.getState().players;
     // Which hints have a player nearby?
     hints.forEach((h) => {
       let near = false;
       players.forEach((p) => {
-        if (near || p.bot || p.isLaunched() || (h.slot != null && p.slot !== h.slot)) return;
+        if (near || p.bot || roster.some((kid) => kid.picking && kid.slot === p.slot) || p.isLaunched() || (h.slot != null && p.slot !== h.slot)) return;
         if (p.position.distanceTo(h.position) < h.radius && (!h.wants || h.wants(p))) near = true;
       });
       const f = fades.get(h.id) ?? 0;

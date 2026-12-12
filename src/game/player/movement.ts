@@ -93,9 +93,9 @@ export function movement(f: FrameCtx) {
   }
 
   // Jump / double jump (with a flip!)
-  if (input.pressed.jump) s.jumpBuffer = 0.14;
+  if (input.pressed.jump) s.jumpBuffer = 0.19;
   if (s.grounded || s.swimming) {
-    s.coyote = 0.1;
+    s.coyote = 0.14;
     s.jumps = 0;
   }
 

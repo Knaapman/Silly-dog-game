@@ -189,7 +189,7 @@ export function Player({ info }: { info: PlayerInfo }) {
       hat,
       species,
       spec: SPECIES_SPECS[species],
-      input: game.phase === 'play' && !isPaused(game) && !napping ? getInput(sourceRef.current) : NO_INPUT,
+      input: delta > 0 && game.phase === 'play' && !isPaused(game) && !napping ? getInput(sourceRef.current) : NO_INPUT,
       napping,
       dt: Math.min(delta, 1 / 20),
       time: gameClock.time,

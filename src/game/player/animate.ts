@@ -144,10 +144,11 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
     s.idleTime = hSpeed < 0.3 && s.grounded ? s.idleTime + dt : 0;
     const lookAround = s.idleTime > 2 ? Math.sin(time * 0.9) * 0.5 : 0;
     const chewing = s.chew > 0 ? Math.sin(time * 30) * 0.12 : 0;
-    const targetX = (napping ? 0.7 : bonking ? 0.55 : s.noiseTime > 0 ? -0.5 + Math.sin(time * 40) * 0.05 : s.held != null ? 0.15 : 0) + chewing;
+    const curious = s.picking || s.idleTime > 2;
+    const targetX = (napping ? 0.7 : bonking ? 0.55 : s.noiseTime > 0 ? -0.5 + Math.sin(time * 40) * 0.05 : s.held != null ? 0.15 : curious ? -0.25 : -0.1) + chewing;
     r.head.rotation.x = THREE.MathUtils.lerp(r.head.rotation.x, targetX, 1 - Math.exp(-18 * dt));
     r.head.rotation.y = THREE.MathUtils.lerp(r.head.rotation.y, lookAround, 1 - Math.exp(-4 * dt));
-    r.head.rotation.z = s.flopped ? Math.sin(time * 9) * 0.3 : THREE.MathUtils.lerp(r.head.rotation.z, 0, 0.2);
+    r.head.rotation.z = s.flopped ? Math.sin(time * 9) * 0.3 : THREE.MathUtils.lerp(r.head.rotation.z, curious ? Math.sin(time * 2.4) * 0.19 : 0, 1 - Math.exp(-7 * dt));
   }
 
   const legAmp = Math.min(1, hSpeed / 5) * 0.75;
@@ -175,6 +176,10 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
   r.ears.forEach((ear, i) => {
     if (!ear) return;
     const flop = THREE.MathUtils.clamp(-lv.y * 0.05, -0.5, 0.5) + Math.sin(s.walkPhase * 2 + i) * 0.12 * Math.min(1, hSpeed / 5);
+    if (species === 'dog') {
+      const lift = airborne ? 1.3 : Math.min(1, hSpeed / 8) * (0.5 + 0.28 * Math.sin(s.walkPhase * 2));
+      ear.rotation.z = THREE.MathUtils.lerp(ear.rotation.z, (i ? 1 : -1) * (0.35 + lift), 1 - Math.exp(-10 * dt));
+    }
     ear.rotation.x = THREE.MathUtils.lerp(ear.rotation.x, flop + (s.flopped ? Math.sin(time * 20 + i) : 0), 0.3);
   });
 
@@ -273,7 +278,7 @@ function worldHelpers(f: FrameCtx, vis: PlayerVisuals) {
   if (vis.beam) {
     const age = (gameNow() - vis.bornAt) / 1000;
     const b = vis.beam;
-    b.visible = age < 2.5;
+    b.visible = !s.picking && age < 2.5;
     if (b.visible) {
       b.position.set(t.x, t.y + 6, t.z);
       (b.material as THREE.MeshBasicMaterial).opacity = 0.35 * (1 - age / 2.5);

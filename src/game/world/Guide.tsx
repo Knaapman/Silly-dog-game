@@ -3,7 +3,11 @@ import * as THREE from 'three';
 import { gameClock, gameNow, useGameFrame } from '../clock';
 import { GUIDE_TIME, guideDebug, guideTarget, useGuide } from '../guide';
 import { players } from '../runtime';
-import { stickerById } from '../stickers';
+import { locationOf, reached, type Trail } from '../trails';
+import { playBell, playCheer } from '../audio';
+import { emit, ring } from '../fx';
+import { useGame } from '../store';
+import { rumbleAll } from '../input';
 import { groundHeight } from '../terrain';
 
 // The sticker guide in the park: a big arrow over every animal pointing the way, and a beam of
@@ -30,6 +34,25 @@ function arrowGeometry(grow = 0) {
   return g;
 }
 
+// Shared checkpoints. Even when two children land at once only one stamp is given.
+function checkTrail(trail: Trail) {
+  for (const p of players.values()) {
+    if (!reached(trail.stops[trail.index], p)) continue;
+    const index = trail.index + 1;
+    const done = index === trail.stops.length;
+    const game = useGame.getState();
+    useGuide.setState({ trail: done ? null : { ...trail, index } });
+    emit('confetti', p.position, { count: done ? 96 : 36 });
+    ring(p.position, { color: '#ffcb2e', radius: 5, duration: 0.7 });
+    rumbleAll(game.players.map((kid) => kid.source), 0.35, 0.6, 220);
+    if (done) {
+      playCheer();
+      game.addParty(1);
+    } else playBell(p.position);
+    break;
+  }
+}
+
 export function StickerGuide() {
   const arrows = useRef<(THREE.Group | null)[]>([]);
   const beams = useRef<(THREE.Group | null)[]>([]);
@@ -44,20 +67,25 @@ export function StickerGuide() {
   const target = useMemo(() => new THREE.Vector3(), []);
   const slots = useMemo(() => Array.from({ length: SLOTS }, (_, i) => i), []);
 
-  useGameFrame(() => {
-    const { sticker, since, stop } = useGuide.getState();
+  useGameFrame((_, dt) => {
+    const route = useGuide.getState().trail;
+    if (route && dt > 0) checkTrail(route);
+    const { sticker, since, stop, trail } = useGuide.getState();
     const t = gameClock.time;
     if (sticker && (gameNow() - since) / 1000 > GUIDE_TIME) stop();
-    const s = sticker ? stickerById(sticker) : undefined;
-    if (s) beamMat.opacity = 0.24 + Math.sin(t * 4) * 0.08;
-    const all = [...players.values()].filter((p) => !p.asleep);
+    if (trail) {
+      const [x, z] = locationOf(trail.stops[trail.index]);
+      target.set(x, 0, z);
+    }
+    if (trail || sticker) beamMat.opacity = 0.24 + Math.sin(t * 4) * 0.08;
+    const all = [...players.values()].filter((p) => !p.asleep && !p.bot);
     for (let i = 0; i < SLOTS; i += 1) {
       const arrow = arrows.current[i];
       const beam = beams.current[i];
       const p = all[i];
-      const has = !!s && !!p && !!sticker && guideTarget(sticker, p.position, p.slot, target);
+      const has = !!p && (!!trail || (!!sticker && guideTarget(sticker, p.position, p.slot, target)));
       if (beam) {
-        beam.visible = has;
+        beam.visible = has && (!trail || i === 0);
         if (has) {
           beam.position.set(target.x, groundHeight(target.x, target.z), target.z);
           beam.rotation.y = t * 0.8;

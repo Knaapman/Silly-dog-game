@@ -21,7 +21,7 @@ export function AnimalPickers() {
   if (choosing.length === 0) return null;
   const open = unlockedSpecies(stickers);
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,5vh)] z-30 flex flex-col items-center gap-3 px-2">
+    <div className="animal-rows pointer-events-none absolute inset-x-0 bottom-[max(1rem,5vh)] z-30 flex flex-col items-center gap-3 px-2" data-count={choosing.length}>
       {choosing.map((p) => (
         <PickerRow key={p.slot} player={p} open={open} />
       ))}
@@ -39,7 +39,7 @@ function PickerRow({ player, open }: { player: PlayerInfo; open: Species[] }) {
   return (
     <div className="flex flex-col items-center" data-testid={`animal-picker-${player.slot}`}>
       <div
-        className="pointer-events-auto flex animate-pop items-center gap-0.5 rounded-full border-4 bg-white/90 px-2 py-1.5 shadow-xl sm:gap-1.5 sm:px-3"
+        className="animal-faces pointer-events-auto flex animate-pop items-center gap-0.5 rounded-full border-4 bg-white/90 px-2 py-1.5 shadow-xl sm:gap-1.5 sm:px-3"
         style={{ borderColor: player.color, boxShadow: `0 5px 0 ${player.color}` }}
       >
         <span className="mr-0.5 shrink-0 sm:mr-1">
@@ -108,6 +108,7 @@ function PickerRow({ player, open }: { player: PlayerInfo; open: Species[] }) {
                 background: `radial-gradient(circle at 68% 30%, ${c.mane ? c.mane[1] : c.mark} 0 24%, transparent 26%), radial-gradient(circle at 30% 72%, ${c.mane ? c.mane[4] : c.light} 0 16%, transparent 18%), ${c.fur}`,
                 outline: on ? `3px solid ${player.color}` : undefined
               }}
+              aria-label={`Kleur ${i + 1}`}
               data-coat={i}
               data-selected={on}
             />

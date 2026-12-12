@@ -162,7 +162,7 @@ function CameraRig() {
   const desiredFocus = useMemo(() => new THREE.Vector3(), []);
   const desiredPos = useMemo(() => new THREE.Vector3(), []);
   const lookAt = useMemo(() => new THREE.Vector3(0, 0, 4), []);
-  const orbit = useRef(0);
+  const choosing = useRef(0);
   const viewOf = useMemo(() => new Map<number, View>(), []);
   /** How long (s) the children have been close enough to join up again, with nobody flying. */
   const joinFor = useRef(0);
@@ -247,40 +247,38 @@ function CameraRig() {
       return;
     }
     if (game.phase === 'title' || players.size === 0) {
-      orbit.current += dt * 0.04;
+      choosing.current = 0;
       desiredFocus.set(0, 0, 0);
       focus.lerp(desiredFocus, 1 - Math.exp(-1.5 * dt));
-      desiredPos.set(Math.sin(orbit.current) * 70, 48, Math.cos(orbit.current) * 70);
+      desiredPos.set(-6, 18, 22);
     } else {
       desiredFocus.set(0, 0, 0);
-      const anyAwake = [...players.values()].some((p) => !p.asleep);
-      let framed = 0;
-      players.forEach((p) => {
-        if (anyAwake && p.asleep) return;
-        desiredFocus.add(p.position);
-        framed += 1;
-      });
-      desiredFocus.divideScalar(Math.max(1, framed));
+      // A wandering computer buddy should never pull the camera off a child.
+      const kids = [...players.values()].filter((p) => !p.asleep && !p.bot);
+      const subjects = kids.length ? kids : [...players.values()];
+      const preview = kids.length === 1 && game.players.find((p) => p.slot === kids[0].slot)?.picking;
+      choosing.current = THREE.MathUtils.lerp(choosing.current, preview ? 1 : 0, 1 - Math.exp(-8 * dt));
+      subjects.forEach((p) => desiredFocus.add(p.position));
+      desiredFocus.divideScalar(subjects.length);
       let spread = 0;
-      players.forEach((p) => {
-        if (anyAwake && p.asleep) return;
+      subjects.forEach((p) => {
         spread = Math.max(spread, Math.abs(p.position.x - desiredFocus.x) * 0.85, Math.abs(p.position.z - desiredFocus.z) * 1.35);
       });
       // a jump barely moves the camera; up the mountain (or the ferris wheel) it follows properly
       const up = Math.max(0, desiredFocus.y - 0.5);
       desiredFocus.y = up * 0.5 + Math.max(0, up - 3) * 0.5;
-      players.forEach((p) => {
-        if (anyAwake && p.asleep) return;
+      subjects.forEach((p) => {
         spread = Math.max(spread, Math.abs(p.position.y - desiredFocus.y) * 0.9);
       });
       const aspect = size.width / Math.max(1, size.height);
       const portraitBoost = aspect < 1.3 ? Math.min(1.7, 1.3 / aspect) : 1;
-      const dist = (THREE.MathUtils.clamp(13 + spread * 1.4, 13, 50) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * useSettings.getState().zoom;
+      const normal = (THREE.MathUtils.clamp(11.5 + spread * 1.6, 11.5, 50) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * useSettings.getState().zoom;
+      const dist = THREE.MathUtils.lerp(normal, 5.3 * portraitBoost * (kids[0]?.size ?? 1), choosing.current);
       camState.dist = dist;
       focus.lerp(desiredFocus, 1 - Math.exp(-5 * dt));
-      desiredPos.set(focus.x, focus.y + dist * 0.8, focus.z + dist * 0.78);
+      desiredPos.set(focus.x, focus.y + dist * (0.74 - 0.36 * choosing.current), focus.z + dist * (0.84 + 0.14 * choosing.current));
     }
-    camera.position.lerp(desiredPos, 1 - Math.exp(-3.5 * dt));
+    camera.position.lerp(desiredPos, 1 - Math.exp(-5 * dt));
     camState.shake = Math.max(0, camState.shake - dt * 2.5);
     if (camState.shake > 0) {
       const s = camState.shake * camState.shake;
@@ -300,9 +298,11 @@ function CameraRig() {
 function InputSystem() {
   const missingSince = useRef(new Map<number, number>());
   useSafeFrame(() => {
+    // A controller callback can close a menu during polling. Consume that press here.
+    const wasPaused = isPaused();
     const pressed = pollInputs();
     const game = useGame.getState();
-    if (isPaused(game)) return;
+    if (wasPaused || isPaused(game)) return;
     if (game.phase === 'play' && photoPressed()) usePhotos.getState().request();
     if (game.phase === 'play' && albumPressed()) {
       game.setAlbumOpen(true);

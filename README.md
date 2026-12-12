@@ -242,6 +242,17 @@ losing, no game over.
 
 ## Playing
 
+**Park map and team trails.** Tap the folded map or press **V**. On a controller, open the sticker album
+with Home, then press the left face button (X on Xbox). The game waits while you choose. Pick any of
+nine starting points to follow three pictures together. Move with the stick or arrows and confirm with
+the bottom button or Enter. Follow the yellow arrow and light. Any awake human player can reach the next
+stop, even in split screen. There is no timer. Finish all three for a party. Tap the strip of pictures to
+stop, or choose **Stop tocht** below the bottom row on the map. Closing the map with Esc or the right face
+button keeps your current route. Trails last for the current park session.
+
+**Quick guides.** Tap the star, cat or gem counter to track the nearest remaining target, including on
+repeat rounds. Tap it again to stop. A counter, a sticker or a new trail replaces your previous guide.
+
 Press **any button** on a controller (or any key, or tap ▶) to start. Every extra controller joins by pressing any button,
 so friends can drop in and out at any time. All players share one camera that zooms out to keep everyone on screen.
 **Split screen:** when the children wander so far apart that the camera would have to zoom right out, the screen

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { MapIcon } from './ParkMap';
 import { onUiNav } from '../game/input';
 import { STICKERS, stickerById, useStickers, type Sticker } from '../game/stickers';
 import { FRIEND_STICKERS, hasGuide, useGuide } from '../game/guide';
@@ -56,9 +57,9 @@ export function StickerPop({ now }: { now: number }) {
   const sticker = last ? stickerById(last.id) : undefined;
   if (!last || !sticker || now - last.at > 2600) return null;
   return (
-    <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center" data-testid="sticker-pop">
+    <div className="pointer-events-none absolute inset-x-0 top-[24%] z-30 flex items-center justify-center" data-testid="sticker-pop">
       <div key={`${last.id}-${last.at}`} className="animate-sticker">
-        <StickerFace sticker={sticker} size={180} />
+        <StickerFace sticker={sticker} size={90} />
       </div>
     </div>
   );
@@ -121,7 +122,8 @@ export function StickerAlbum() {
         return next < 0 || next >= STICKERS.length ? f : next;
       });
     const offNav = onUiNav((nav) => {
-      if (nav === 'back') setAlbumOpen(false);
+      if (nav === 'map') useGame.getState().setMapOpen(true);
+      else if (nav === 'back') setAlbumOpen(false);
       else if (nav === 'confirm') pick(focusRef.current);
       else move(nav === 'left' ? -1 : nav === 'right' ? 1 : 0, nav === 'up' ? -1 : nav === 'down' ? 1 : 0);
     });
@@ -142,7 +144,9 @@ export function StickerAlbum() {
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3" onClick={() => setAlbumOpen(false)} data-testid="sticker-album">
       <div className="max-h-full w-full max-w-3xl overflow-auto rounded-[2rem] border-8 border-amber-300 bg-amber-50 p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-center gap-3 text-amber-700">
-          <AlbumIcon size={40} />
+          <button aria-label="Parkkaart" className="flex items-center gap-1 rounded-full bg-sky-600 px-3 py-2 text-white" onClick={() => useGame.getState().setMapOpen(true)}>
+            <MapIcon /><b className="rounded-full bg-blue-800 px-1.5">X</b>
+          </button>
           <span className="flex flex-wrap gap-1" aria-label={`${got.length} of ${STICKERS.length}`}>
             {STICKERS.map((s) => (
               <span key={s.id} className={`h-2.5 w-2.5 rounded-full ${got.includes(s.id) ? 'bg-amber-500' : 'bg-amber-200'}`} />

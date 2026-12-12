@@ -1,5 +1,6 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { setTouchButton, setTouchStick, type ActionName } from '../game/input';
+import { useGame } from '../game/store';
 import { ACTION_UI } from './actions';
 
 function capture(e: ReactPointerEvent) {
@@ -14,7 +15,8 @@ function capture(e: ReactPointerEvent) {
 function Joystick() {
   const [stick, setStick] = useState<{ ox: number; oy: number; dx: number; dy: number } | null>(null);
   const pointer = useRef<number | null>(null);
-  const MAX = 60;
+  const MAX = Math.min(60, window.innerWidth * 0.12, window.innerHeight * 0.12);
+  useEffect(() => () => setTouchStick(0, 0), []);
 
   const update = (e: ReactPointerEvent, ox: number, oy: number) => {
     let dx = e.clientX - ox;
@@ -48,6 +50,7 @@ function Joystick() {
         update(e, stick.ox, stick.oy);
       }}
       onPointerUp={(e) => e.pointerId === pointer.current && end()}
+      onLostPointerCapture={(e) => e.pointerId === pointer.current && end()}
       onPointerCancel={(e) => e.pointerId === pointer.current && end()}
     >
       {stick ? (
@@ -58,7 +61,7 @@ function Joystick() {
           />
         </div>
       ) : (
-        <div className="absolute bottom-10 left-10 h-32 w-32 animate-pulse rounded-full border-4 border-dashed border-white/60 bg-white/10" />
+        <div className="absolute bottom-[7vmin] left-[7vmin] h-[min(25vmin,128px)] w-[min(25vmin,128px)] animate-pulse rounded-full border-4 border-dashed border-white/60 bg-white/10" />
       )}
     </div>
   );
@@ -67,6 +70,7 @@ function Joystick() {
 function ActionButton({ action, size, className, style }: { action: ActionName; size: number; className?: string; style?: React.CSSProperties }) {
   const ui = ACTION_UI[action];
   const [down, setDown] = useState(false);
+  useEffect(() => () => setTouchButton(action, false), [action]);
   const release = () => {
     setDown(false);
     setTouchButton(action, false);
@@ -89,6 +93,7 @@ function ActionButton({ action, size, className, style }: { action: ActionName; 
         setTouchButton(action, true);
       }}
       onPointerUp={release}
+      onLostPointerCapture={release}
       onPointerCancel={release}
       onContextMenu={(e) => e.preventDefault()}
       aria-label={ui.label}
@@ -99,9 +104,17 @@ function ActionButton({ action, size, className, style }: { action: ActionName; 
 }
 
 export function TouchControls() {
-  const big = 84;
+  const picking = useGame((s) => s.players.some((p) => p.source === 'touch' && p.picking));
+  const measure = () => Math.max(50, Math.min(84, Math.floor(Math.min(innerWidth * 0.17, innerHeight * 0.16))));
+  const [big, setBig] = useState(measure);
+  useEffect(() => {
+    const resize = () => setBig(measure());
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+  if (picking) return null;
   const gap = 8;
-  const span = big * 2.5;
+  const span = big * 2.6;
   return (
     <div className="pointer-events-none absolute inset-0 z-20 select-none">
       <Joystick />
@@ -111,10 +124,10 @@ export function TouchControls() {
         <ActionButton action="bonk" size={big} style={{ right: -gap, top: (span - big) / 2 }} />
         <ActionButton action="jump" size={big + 8} style={{ left: (span - big - 8) / 2, bottom: -gap }} />
       </div>
-      <div className="absolute right-6 flex gap-3" style={{ bottom: span + 40 }}>
-        <ActionButton action="hat" size={54} className="!relative" />
-        <ActionButton action="flop" size={54} className="!relative" />
-        <ActionButton action="poop" size={64} className="!relative" />
+      <div className="absolute right-5 flex gap-2" style={{ bottom: span + 44 }}>
+        <ActionButton action="hat" size={Math.max(44, big * 0.65)} className="!relative" />
+        <ActionButton action="flop" size={Math.max(44, big * 0.65)} className="!relative" />
+        <ActionButton action="poop" size={Math.max(46, big * 0.77)} className="!relative" />
       </div>
     </div>
   );
