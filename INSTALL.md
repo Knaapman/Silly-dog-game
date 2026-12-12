@@ -83,6 +83,21 @@ npm install
 npm run play
 ```
 
+## Speeleilanden of vrij spelen
+
+Met **Avontuur** begin je in de Appelweide. Ook een toets of controllerknop start het avontuur.
+Kies je dier en volg de witte en gouden stippen. Iedereen helpt mee aan dezelfde opdracht.
+In de Eendenbaai zoeken jullie kuikens en op de Sneeuwtop rennen jullie door ringen.
+Na de stunt kun je door naar het volgende eiland of een bonusbeker verdienen.
+Kies **Bonusstunt**, ga op de gele plek staan en maak geluid met de gele knop, R of de bovenste actieknop op de controller.
+
+Met **V** of de kaartknop kies je een vrijgespeeld eiland. Een ster betekent dat je het eiland hebt gehaald.
+Een beker betekent dat je ook de bonus hebt verdiend. De browser onthoudt de voortgang van het eerste
+onvoltooide eiland. Bij het opnieuw spelen van eerdere eilanden blijven alle sterren en bekers bewaard.
+
+**Vrij spelen** opent meteen het hele pretpark. Vanuit het avontuur kan dat ook via de eilandkaart.
+Via het ouder-menu kun je terug naar het startscherm.
+
 ## Controllers en de tv
 
 - Sluit de controllers aan **voordat** je de browser opent, of druk daarna op een knop: browsers laten een controller

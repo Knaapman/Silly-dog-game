@@ -1,3 +1,4 @@
+import { useJourney } from '../game/islands/journey';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { setMusicEnabled, setMuted, setVolume, unlockAudio } from '../game/audio';
 import { KEYMAPS, onUiNav, type ActionName } from '../game/input';
@@ -294,6 +295,7 @@ function ProgressRow() {
   const starsEver = useProgress((s) => s.starsEver);
   const stickers = useStickers((s) => s.got.length);
   const reset = () => {
+    useJourney.getState().reset();
     useProgress.getState().reset();
     useStickers.getState().reset();
   };

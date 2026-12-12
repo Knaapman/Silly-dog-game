@@ -1,3 +1,4 @@
+import { useJourney } from './islands/journey';
 import { create } from 'zustand';
 import { finaleAsleep } from './finale';
 import { MAX_PLAYERS, PARTY_DURATION_MS, PARTY_POINTS, PLAYER_COLORS, type HatId, type Species } from './config';
@@ -56,7 +57,7 @@ interface GameStore {
   touchUi: boolean;
 
   /** `pick`: a child pressed a button to join, so show them the animals to choose from. */
-  start: (source: SourceId, pick?: boolean) => void;
+  start: (source: SourceId, pick?: boolean, island?: number | null) => void;
   join: (source: SourceId, pick?: boolean) => number | null;
   leave: (slot: number) => void;
   /** Bring in / send off the computer buddy. */
@@ -123,7 +124,8 @@ export const useGame = create<GameStore>((set, get) => {
     resetToken: 0,
     touchUi: false,
 
-    start: (source, pick = false) => {
+    start: (source, pick = false, island = null) => {
+      useJourney.getState().visit(island);
       set({ phase: 'play' });
       if (!get().players.some((p) => p.source === source)) get().join(source, pick);
     },

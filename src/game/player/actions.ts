@@ -1,3 +1,4 @@
+import { inAdventure } from '../islands/journey';
 import type * as THREE from 'three';
 import {
   playAnimalNoise,
@@ -207,7 +208,7 @@ function lickingWater(f: FrameCtx) {
   // landed on the far side of the wall, out of reach)
   tmp.c.x = Math.max(-WORLD_HALF_X + 0.5, Math.min(WORLD_HALF_X - 0.5, tmp.c.x));
   tmp.c.z = Math.max(-WORLD_HALF_Z + 0.5, Math.min(WORLD_HALF_Z - 0.5, tmp.c.z));
-  if (!isInWater(tmp.c.x, tmp.c.z)) return false;
+  if (inAdventure() || !isInWater(tmp.c.x, tmp.c.z)) return false;
   const level = waterLevelAt(tmp.c.x, tmp.c.z);
   if (tmp.mouth.y - level > 1.6) return false;
   tmp.c.y = level;
@@ -220,6 +221,7 @@ export function voice(f: FrameCtx) {
   if (input.pressed.noise && !s.flopped && s.power === 'chili') {
     // Hot hot hot! Dragon breath: a burst of flames that sends things flying.
     playFireBreath(s.pos);
+    if (inAdventure()) s.noiseAt = gameNow();
     earnSticker('fire');
     s.noiseTime = 0.5;
     for (let i = 0; i < 3; i += 1) {

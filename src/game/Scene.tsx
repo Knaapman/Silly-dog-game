@@ -1,3 +1,5 @@
+import { inAdventure, resumeIsland, useJourney } from './islands/journey';
+import { Island } from './islands/Island';
 import { Birds } from './world/Birds';
 import { Landmarks } from './world/Landmarks';
 import { Sleds, TubeRide } from './world/Rides';
@@ -126,9 +128,11 @@ function Lighting() {
       sun.current.target.updateMatrixWorld();
     }
     // a rain shower makes everything a bit greyer
-    if (sun.current) sun.current.intensity = 2.3 * (1 - 0.5 * weather.rain);
+    if (sun.current) sun.current.intensity = inAdventure() ? 2.15 : 2.3 * (1 - 0.5 * weather.rain);
     if (hemi.current) {
-      hemi.current.intensity = 1.6 * (1 - 0.25 * weather.rain);
+      hemi.current.intensity = inAdventure() ? 1.85 : 1.6 * (1 - 0.25 * weather.rain);
+      if (inAdventure()) hemi.current.groundColor.set('#ffddcf');
+      else hemi.current.groundColor.set('#6fae4f');
       if (isPartyTime()) {
         partyColor.setHSL((gameClock.time * 0.6) % 1, 0.8, 0.75);
         hemi.current.color.lerp(partyColor, 0.2);
@@ -272,11 +276,14 @@ function CameraRig() {
       });
       const aspect = size.width / Math.max(1, size.height);
       const portraitBoost = aspect < 1.3 ? Math.min(1.7, 1.3 / aspect) : 1;
-      const normal = (THREE.MathUtils.clamp(11.5 + spread * 1.6, 11.5, 50) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * useSettings.getState().zoom;
+      const near = inAdventure() ? 8.6 : 11.5;
+      const normal = (THREE.MathUtils.clamp(near + spread * 1.6, near, 50) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * useSettings.getState().zoom;
       const dist = THREE.MathUtils.lerp(normal, 5.3 * portraitBoost * (kids[0]?.size ?? 1), choosing.current);
       camState.dist = dist;
       focus.lerp(desiredFocus, 1 - Math.exp(-5 * dt));
-      desiredPos.set(focus.x, focus.y + dist * (0.74 - 0.36 * choosing.current), focus.z + dist * (0.84 + 0.14 * choosing.current));
+      const adventure = inAdventure() ? 1 - choosing.current : 0;
+      desiredPos.set(focus.x, focus.y + dist * (0.74 - 0.36 * choosing.current - 0.245 * adventure),
+        focus.z + dist * (0.84 + 0.14 * choosing.current + 0.14 * adventure));
     }
     camera.position.lerp(desiredPos, 1 - Math.exp(-5 * dt));
     camState.shake = Math.max(0, camState.shake - dt * 2.5);
@@ -286,7 +293,7 @@ function CameraRig() {
       camera.position.y += (random() - 0.5) * s;
     }
     lookAt.lerp(focus, 1 - Math.exp(-6 * dt));
-    camera.lookAt(lookAt.x, lookAt.y + 0.6, lookAt.z);
+    camera.lookAt(lookAt.x, lookAt.y + 0.6, lookAt.z - (inAdventure() ? 3.25 * (1 - choosing.current) : 0));
     camState.focus.copy(focus);
     if (game.phase === 'play') updateSplit(camera, size.width, size.height, dt);
     else if (views.split) updateSplit(camera, size.width, size.height, 0);
@@ -311,7 +318,7 @@ function InputSystem() {
     if (game.phase === 'title') {
       // Keyboard starts are handled by App (any key works there); here: controllers and touch.
       const source = pressed.find((s) => s !== 'kb1' && s !== 'kb2');
-      if (source) game.start(source, true);
+      if (source) game.start(source, true, resumeIsland());
       return;
     }
     for (const source of pressed) {
@@ -490,6 +497,12 @@ function Players() {
 }
 
 export function Scene() {
+  const island = useJourney(s => s.island);
+  const reset = useGame(s => s.resetToken);
+  const gl = useThree(s => s.gl);
+  useEffect(() => {
+    gl.toneMapping = island === null ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+  }, [gl, island]);
   const paused = useGame(isPaused);
   return (
     <>
@@ -498,7 +511,7 @@ export function Scene() {
       <Precompile />
       <DevHook />
       <SkyDome />
-      <fog attach="fog" args={['#d6f1ff', 100, 260]} />
+      <fog attach="fog" args={island === null ? ['#d6f1ff', 100, 260] : ['#aeeaff', 18, 46]} />
       <Lighting />
       <CameraRig />
       <InputSystem />
@@ -509,7 +522,9 @@ export function Scene() {
       <Physics gravity={[0, GRAVITY, 0]} paused={paused}>
         <PhysicsHook />
         <RestingStatics />
-        <Contained>
+        {island !== null ? (
+          <Island key={island + '-' + reset} index={island} />
+        ) : <Contained>
           <Terrain />
           <Trees />
           <Landmarks />
@@ -534,7 +549,6 @@ export function Scene() {
           <Forest />
           <Train />
           <Food />
-          <Poops />
           {LAUNCH_PADS.slice(1).map((pad, i) => (
             <LaunchPad key={i} pad={pad} />
           ))}
@@ -543,13 +557,12 @@ export function Scene() {
           <Treasures />
           <ParkEvents />
           {systemOn('secrets') && <Secrets />}
-          <Finale />
-        </Contained>
-        <Players />
+        </Contained>}
+        <Poops key={"poops-" + island} />
+        <Finale />
+        <Players key={"players-" + island} />
       </Physics>
-      <Sky />
-      <Hints />
-      <StickerGuide />
+      {island === null && <><Sky /><Hints /><StickerGuide /></>}
       <FxRenderer />
     </>
   );

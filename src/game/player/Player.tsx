@@ -292,7 +292,7 @@ export function Player({ info }: { info: PlayerInfo }) {
       </RigidBody>
 
       <mesh ref={shadowRing} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
-        <ringGeometry args={[0.55, 0.78, 32]} />
+        <ringGeometry args={[0.64, 0.73, 48]} />
         <meshBasicMaterial color={color} transparent opacity={0.85} depthWrite={false} />
       </mesh>
       <mesh ref={beam}>

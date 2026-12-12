@@ -4,7 +4,12 @@
 > Node.js LTS, get this repository, and double-click `play.bat` (Windows) or run `npm install && npm run play`.
 
 A Goat Simulator–style physics sandbox made for **young kids (around 5 years old)**, with local co-op for up to **4 players**.
-You play a dog, goat, pig, sheep or unisheep (half sheep, half unicorn; and later a cat, duck, cow or unicorn) in a big, busy theme park with eight themed areas. You can headbutt things, grab and
+Choose **Avontuur** for three small co-op islands or **Vrij spelen** for the full park. The adventure follows a
+trail of beads to apples, ducklings and hoops, with a different stunt on each island. One shared passport saves
+progress in this browser. Each island awards one star for finishing and one for the optional noise challenge.
+Use **V** or the map button to revisit an island or enter the park. The stars count towards the same hats in both modes.
+
+In the park you play a dog, goat, pig, sheep or unisheep (half sheep, half unicorn; and later a cat, duck, cow or unicorn) in a big, busy theme park with eight themed areas. You can headbutt things, grab and
 drag them with a sticky tongue, eat until your tummy is round and then poop it all back out, flop over like a ragdoll,
 ride the rides and get flung around by geysers, cannons, see-saws and volcanoes. Magic food turns you into a giant, a
 fire-breathing speedster or a fart-powered rocket, the giant toilet flushes you across the park, friends can stack

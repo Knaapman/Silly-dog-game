@@ -49,7 +49,7 @@ export const SPECIES_SPECS: Record<Species, SpeciesSpec> = {
     hipY: 0.5,
     hipX: 0.15,
     hipZ: 0.3,
-    legRadius: 0.075,
+    legRadius: 0.09,
     head: [0, 0.98, 0.5],
     eyes: { x: 0.11, y: 0.07, z: 0.2, r: 0.09, iris: '#ffffff', pupil: 'round' },
     hatAnchor: [0, 0.25, -0.02],
@@ -295,7 +295,7 @@ function HeadExtras({ spec, hat, rig, children }: { spec: SpeciesSpec; hat: HatI
   return (
     <group
       position={spec.head}
-      scale={spec === SPECIES_SPECS.dog ? 1.26 : 1.1}
+      scale={spec === SPECIES_SPECS.dog ? 1.48 : 1.1}
       ref={(g) => {
         rig.current.head = g;
       }}
@@ -367,7 +367,7 @@ function Dog({ rig, hat, color, coat }: Omit<ModelProps, 'species'>) {
                 rig.current.ears[i] = g;
               }}
             >
-              <Mesh color={dark} position={[sx * 0.045, -0.122, 0]} scale={[0.72, 1.6, 1]}>
+              <Mesh color={dark} position={[sx * 0.045, -0.122, 0]} scale={[0.82, 1.85, 1.13]}>
                 <sphereGeometry args={[0.13, 14, 10]} />
               </Mesh>
             </group>

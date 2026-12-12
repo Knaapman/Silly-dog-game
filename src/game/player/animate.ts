@@ -1,3 +1,4 @@
+import { inAdventure } from '../islands/journey';
 import * as THREE from 'three';
 import { playGurgle, playStomp } from '../audio';
 import { gameNow } from '../clock';
@@ -278,7 +279,7 @@ function worldHelpers(f: FrameCtx, vis: PlayerVisuals) {
   if (vis.beam) {
     const age = (gameNow() - vis.bornAt) / 1000;
     const b = vis.beam;
-    b.visible = !s.picking && age < 2.5;
+    b.visible = !inAdventure() && !s.picking && age < 2.5;
     if (b.visible) {
       b.position.set(t.x, t.y + 6, t.z);
       (b.material as THREE.MeshBasicMaterial).opacity = 0.35 * (1 - age / 2.5);

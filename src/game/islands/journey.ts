@@ -1,0 +1,141 @@
+import { create } from 'zustand';
+import { loadJson, removeKey, saveJson } from '../storage';
+import { useProgress } from '../progress';
+import type { Vec2 } from '../layout';
+
+export const CX = -8.5;
+export const EDGE = 13;
+export const BONUS: Vec2 = [0, -8.1];
+export const ISLANDS: {
+  name: string;
+  icon: string;
+  task: string;
+  finish: string;
+  prize: string;
+  stops: Vec2[];
+  pad: Vec2;
+  landing: Vec2;
+}[] = [
+  {
+    name: 'Appelweide',
+    icon: '🍎',
+    task: 'Pak de appels',
+    finish: 'Spring op de paddenstoel',
+    prize: 'Reuzenpret!',
+    stops: [
+      [-1.85, 4.45],
+      [-5, 1.4],
+      [1.9, -2.6]
+    ],
+    pad: [5, 1],
+    landing: [-5, -4]
+  },
+  {
+    name: 'Eendenbaai',
+    icon: '🐥',
+    task: 'Zoek de kuikens',
+    finish: 'Breng ze naar mama',
+    prize: 'Eendenfeest!',
+    stops: [
+      [1.8, 4],
+      [6.8, -1.5],
+      [-2, -6.5]
+    ],
+    pad: [-6, 1],
+    landing: [1, -2]
+  },
+  {
+    name: 'Sneeuwtop',
+    icon: '⭕',
+    task: 'Ren door de ringen',
+    finish: 'Pak de raket',
+    prize: 'Sneeuwkampioen!',
+    stops: [
+      [1.65, 4.2],
+      [-6.7, 0],
+      [1, -5]
+    ],
+    pad: [6, -2],
+    landing: [-4, 3]
+  }
+];
+
+const KEY = 'islands:v1';
+export type Passport = { cleared: number; collected: number[]; bonus: number[] };
+
+// The first uncleared island keeps its individual pickups, even across a browser restart.
+export function readPassport(raw: unknown): Passport {
+  const data = raw as Partial<Passport> | undefined;
+  const n = data?.cleared;
+  const cleared = typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= ISLANDS.length ? n : 0;
+  const collected =
+    Array.isArray(data?.collected) && cleared < ISLANDS.length
+      ? [...new Set(data.collected.filter((i) => Number.isInteger(i) && i >= 0 && i < ISLANDS[cleared].stops.length))]
+      : [];
+  const bonus = Array.isArray(data?.bonus) ? [...new Set(data.bonus.filter((i) => Number.isInteger(i) && i >= 0 && i < cleared))] : [];
+  return { cleared, collected, bonus };
+}
+
+type Journey = {
+  island: number | null;
+  passport: Passport;
+  found: number[];
+  won: boolean;
+  visit: (id: number | null) => void;
+  find: (i: number) => boolean;
+  win: () => boolean;
+  party: boolean;
+  startParty: () => void;
+  surprise: () => void;
+  reset: () => void;
+};
+
+export const useJourney = create<Journey>((set, get) => ({
+  island: null,
+  passport: readPassport(loadJson(KEY)),
+  found: [],
+  won: false,
+  party: false,
+  startParty: () => {
+    if (get().won) set({ party: true });
+  },
+  surprise: () => {
+    const { island, passport, party } = get();
+    if (island === null || !party || passport.bonus.includes(island)) return;
+    const updated = { ...passport, bonus: [...passport.bonus, island] };
+    saveJson(KEY, updated);
+    set({ passport: updated });
+    useProgress.getState().addStar();
+  },
+  visit: (island) => {
+    const { passport } = get();
+    if (island !== null && (!ISLANDS[island] || island > passport.cleared)) return;
+    set({ island, party: false, found: island === passport.cleared ? passport.collected : [], won: false });
+  },
+  find: (i) => {
+    const { island, found, passport } = get();
+    if (island === null || !ISLANDS[island].stops[i] || found.includes(i)) return false;
+    const next = [...found, i];
+    const updated = island === passport.cleared ? { ...passport, collected: next } : passport;
+    saveJson(KEY, updated);
+    set({ found: next, passport: updated });
+    return true;
+  },
+  win: () => {
+    const { island, found, passport, won } = get();
+    if (won || island === null || found.length !== ISLANDS[island].stops.length) return false;
+    const first = island === passport.cleared;
+    const updated = first ? { ...passport, cleared: island + 1, collected: [] } : passport;
+    saveJson(KEY, updated);
+    set({ won: true, passport: updated });
+    if (first) useProgress.getState().addStar();
+    return true;
+  },
+  reset: () => {
+    removeKey(KEY);
+    set({ party: false, island: get().island === null ? null : 0, passport: readPassport(null), found: [], won: false });
+  }
+}));
+
+export const inAdventure = () => useJourney.getState().island !== null;
+export const resumeIsland = () => Math.min(ISLANDS.length - 1, useJourney.getState().passport.cleared);

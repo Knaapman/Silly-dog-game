@@ -1,3 +1,4 @@
+import { inAdventure } from '../islands/journey';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { Ray, World } from '@dimforge/rapier3d-compat';
 import { playBoing, playBounce, playPower, playSlideWhistle, playSplash, playSquelch, playThud } from '../audio';
@@ -101,7 +102,7 @@ export function waterAndMud(f: FrameCtx) {
   // wet feet: standing on ground that is under the water (not on a bridge or a stepping stone
   // over it), or splashing about in the fountain's basin
   const wl = waterLevelAt(t.x, t.z);
-  const swimming = (isInFountain(t.x, t.z) && t.y < 1.3) || (isInWater(t.x, t.z) && s.groundY < wl - 0.1 && t.y < wl + 1.3);
+  const swimming = !inAdventure() && ((isInFountain(t.x, t.z) && t.y < 1.3) || (isInWater(t.x, t.z) && s.groundY < wl - 0.1 && t.y < wl + 1.3));
   const inMud = isInMud(t.x, t.z) && t.y < 1.3;
   if (swimming && !s.swimming) {
     const w = waterLevelAt(t.x, t.z);
@@ -314,7 +315,7 @@ const UNDER_GROUND = 0.25;
 export function keepAboveGround(f: FrameCtx, rb: RapierRigidBody) {
   const { s, t } = f;
   if (s.holdAt) return;
-  const g = groundHeight(t.x, t.z);
+  const g = inAdventure() ? 0 : groundHeight(t.x, t.z);
   if (t.y > g - UNDER_GROUND) return;
   rb.setTranslation({ x: t.x, y: g + f.rad + 0.05, z: t.z }, true);
   const v = rb.linvel();

@@ -1,3 +1,4 @@
+import { inAdventure } from '../game/islands/journey';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MapIcon } from './ParkMap';
 import { onUiNav } from '../game/input';
@@ -103,7 +104,7 @@ export function StickerAlbum() {
       const s = STICKERS[i];
       if (!s) return;
       if (useStickers.getState().got.includes(s.id)) return setAlbumOpen(false);
-      if (!hasGuide(s.id)) {
+      if (inAdventure() || !hasGuide(s.id)) {
         // nowhere in particular to go for this one (a party, a photo...): a little shake
         setNope(s.id);
         window.setTimeout(() => setNope(null), 450);

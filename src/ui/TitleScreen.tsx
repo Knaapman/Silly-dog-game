@@ -20,7 +20,7 @@ function usePadCount() {
   return count;
 }
 
-export function TitleScreen({ onPlay }: { onPlay: () => void }) {
+export function TitleScreen({ onPlay }: { onPlay: (adventure: boolean) => void }) {
   const pads = usePadCount();
   return (
     <div className="welcome absolute inset-0 z-30">
@@ -36,9 +36,10 @@ export function TitleScreen({ onPlay }: { onPlay: () => void }) {
             <path d="M12 46 Q32 8 52 46 C59 64 40 56 32 56 S5 64 12 46" />
           </svg>
         </h1>
-        <button className="start-button" aria-label="Play" onClick={onPlay}>
-          <PlayIcon /> Spelen
+        <button className="start-button" aria-label="Play" onClick={() => onPlay(true)}>
+          <PlayIcon /> Avontuur
         </button>
+        <button className="free-play" onClick={() => onPlay(false)}>Vrij spelen</button>
         <div className="start-devices">
           {Array.from({ length: Math.min(4, pads || 1) }, (_, i) => (
             <span key={i} style={{ color: pads ? PLAYER_COLORS[i] : undefined }}><GamepadIcon /></span>

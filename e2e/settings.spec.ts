@@ -35,7 +35,7 @@ test('grown-ups settings: a controller changes them in the menu, and they change
 
   // zoomy vs calm: the same run covers clearly different ground
   const run = async () => {
-    await game.teleport(0, 0, 1, 20);
+    await game.teleport(0, -15, 1, -7); // clear track inside the meadow fence
     await game.seconds(0.6);
     const a = await game.player(0);
     await page.evaluate(() => (window as any).__press(0, 15, true));
