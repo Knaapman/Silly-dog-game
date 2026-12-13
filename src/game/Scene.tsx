@@ -1,6 +1,11 @@
 import {themeFor} from './lands/themes';
 import {LandFrame} from './lands/LandFrame';
 import {Yard} from './yard/Yard';
+import { Powers } from './village/Powers';
+import { Friends } from './village/Friends';
+import { Festival } from './village/Festival';
+import { FireTruck } from './village/FireTruck';
+import { PortraitGarden } from './village/PortraitGarden';
 import {Surprises} from './village/Surprises';
 import {Dinoland} from './lands/Dinoland';
 import {Farmland} from './lands/Farmland';
@@ -571,7 +576,7 @@ export function Scene() {
         {island===VILLAGE ? (
           <Contained key={'village'+reset}>
             <Streets /><House /><Market /><Playtime /><Talents />
-            <Station /><Surprises/><PostCat /><WishGate /><Souvenir />
+            <Station /><Surprises/><Friends/><FireTruck/><Festival/><PortraitGarden/><PostCat /><WishGate /><Souvenir />
           </Contained>
         ) : theme ? <Contained key={theme.scene+reset}><LandFrame theme={theme}/>{Toy&&<Toy/>}</Contained>
         : island===YARD ? <Contained key={'yard'+reset}><Yard/></Contained>
@@ -614,7 +619,7 @@ export function Scene() {
         <Poops key={"poops-" + island} />
         <Finale />
         <Players key={"players-" + island + arrival + (island!==null && island<0 ? reset : '')} />
-        <PawTrail />
+        <Powers key={"powers-"+island+"-"+reset} /><PawTrail />
       </Physics>
       {island === null && <><Sky /><Hints /><StickerGuide /></>}
       <FxRenderer />

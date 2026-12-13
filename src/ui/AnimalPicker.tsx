@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { narrate } from '../game/village/places';
 import { FindArt } from './FindArt';
 import { useJourney } from '../game/islands/journey';
 import { useBook } from '../game/village/book';
@@ -36,24 +38,73 @@ export function AnimalPickers() {
   );
 }
 
+const tricks: Record<Species, string> = {
+  dog: 'Schattenspeurder',
+  goat: 'Stormloop',
+  pig: 'Buikschuiver',
+  sheep: 'Ballonschaap',
+  cat: 'Muurklimmer',
+  duck: 'Zweefvlucht',
+  cow: 'Melkstraal',
+  unicorn: 'Regenboogbrug',
+  unisheep: 'Ballonschaap'
+};
+
 function PickerRow({ player, open }: { player: PlayerInfo; open: Species[] }) {
   const setSpecies = useGame((s) => s.setSpecies);
   const setPicking = useGame((s) => s.setPicking);
   const setCoat = useGame((s) => s.setCoat);
   const face = 'h-[min(8.5vw,3.6rem)] w-[min(8.5vw,3.6rem)] text-[min(6vw,2.4rem)]';
   const go = ACTION_UI.jump;
-  const available=useGame(s=>s.players.filter(k=>!k.bot).length<4);
-  const local = useJourney((s) => s.island !==null && s.island<0);
+  const available = useGame((s) => s.players.filter((k) => !k.bot).length < 4);
+  const local = useJourney((s) => s.island !== null && s.island < 0);
+  const explain = useGame((s) => s.players.filter((k) => k.picking).length === 1) && local;
+  const key = player.source === 'kb1' ? 'R' : player.source === 'kb2' ? '/' : 'geel';
+  const power = tricks[player.species];
+  useEffect(() => {
+    if (!explain) return;
+    const token = window.setTimeout(
+      () => narrate(power + '! Houd ' + (key === 'geel' ? 'de gele knop' : key === '/' ? 'de schuine streep' : 'de R') + ' ingedrukt.'),
+      1250
+    );
+    return () => window.clearTimeout(token);
+  }, [explain, key, power]);
   const blob = 'h-[min(6vw,2.3rem)] w-[min(6vw,2.3rem)]';
   return (
     <div className="flex flex-col items-center" data-testid={`animal-picker-${player.slot}`}>
+      {explain && (
+        <div className="mb-1 rounded-full bg-sky-950/85 px-3 py-1 text-sm font-bold text-white shadow">
+          <span className="mr-2 inline-block rounded-full bg-amber-300 px-2 text-sky-950">{key}</span>
+          vasthouden · {power}
+        </div>
+      )}
       <div
         className="animal-faces pointer-events-auto flex animate-pop items-center gap-0.5 rounded-full border-4 bg-white/90 px-2 py-1.5 shadow-xl sm:gap-1.5 sm:px-3"
         style={{ borderColor: player.color, boxShadow: `0 5px 0 ${player.color}` }}
       >
-        <button disabled={!available} className="profile-picker mr-0.5 shrink-0 sm:mr-1" title="Andere speler (schouderknop)" data-testid={'profile-'+player.slot} onClick={()=>{useGame.getState().changeProfile(player.slot);playTap();}}>
+        <button
+          disabled={!available}
+          className="profile-picker mr-0.5 shrink-0 sm:mr-1"
+          title="Andere speler (schouderknop)"
+          data-testid={'profile-' + player.slot}
+          onClick={() => {
+            useGame.getState().changeProfile(player.slot);
+            playTap();
+          }}
+        >
           <PlayerShapeIcon shape={PLAYER_SHAPES[player.slot]} color={player.color} size={24} />
-          {available&&<svg width="20" height="9" viewBox="0 0 20 9" aria-hidden><path d="M3 4H17M14 1L17 4L14 7" fill="none" stroke="#315676" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+          {available && (
+            <svg width="20" height="9" viewBox="0 0 20 9" aria-hidden>
+              <path
+                d="M3 4H17M14 1L17 4L14 7"
+                fill="none"
+                stroke="#315676"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
         </button>
         {SPECIES.map((s) => {
           const can = open.includes(s);

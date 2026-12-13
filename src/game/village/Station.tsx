@@ -1,6 +1,8 @@
+import { makeFish } from './friends-art';
+import { fishGame } from './friends-cat';
 import {lands,type Land} from '../lands/themes';
 import {assistance} from '../assist';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as T from 'three';
 import { gameNow, useGameFrame } from '../clock';
@@ -101,6 +103,10 @@ const busStop = new T.Vector3(1.9, 0.65, -14.25);
 
 // An animal-postman with a sealed envelope runs away the first time, then comes to say hello.
 export function PostCat() {
+  const fish = useRef<T.Mesh>(null);
+  const toy = useMemo(makeFish, []);
+  const toss = useMemo(fishGame, []);
+  useEffect(() => () => toy.dispose(), [toy]);
   const rig = useRef(useMemo(createRig, []));
   const cat = useRef<T.Group>(null),
     envelope = useRef<T.Group>(null);
@@ -162,10 +168,15 @@ export function PostCat() {
     envelope.current.visible = !found;
     envelope.current.position.y = 1.94 + 0.08 * Math.sin(4 * now);
     envelope.current.rotation.y = -cat.current.rotation.y;
+    if (fish.current) toss(fish.current, cat.current, now, found && !!kid);
     postman[0] = s.x;
     postman[1] = s.z;
   });
   return (
+    <>
+    <mesh ref={fish} geometry={toy} visible={false} castShadow>
+      <meshLambertMaterial vertexColors />
+    </mesh>
     <group ref={cat}>
       <AnimalModel rig={rig} species="cat" color="#0d96b2" hat="none" coat={coatOf('cat', 0)} />
       <mesh rotation-x={-Math.PI / 2} position-y={0.014}>
@@ -189,6 +200,7 @@ export function PostCat() {
         </mesh>
       </group>
     </group>
+    </>
   );
 }
 
@@ -272,7 +284,7 @@ export function WishGate() {
 // A brief, individual trail only after a long pause. Never redirect a child
 // who is busy, on a ride, or following a chosen photo.
 const ideas:Record<number,Find[]>={
-  [VILLAGE]:['cart','bounce','wake','ducks','mud','ice','button','cat'],
+  [VILLAGE]:['cart','bounce','wake','ducks','mud','ice','button','cat','adopt','treehouse','firetruck','disco','portrait','egg','bear','water'],
   [YARD]:['truck','crane','tower'],[DREAM]:['whale','dream','float'],
   [lands.farm.id]:['farm','harvest'],[lands.dino.id]:['dino','safari'],
   [lands.beach.id]:['beach','castle'],[lands.carnival.id]:['carnival','prize'],[lands.winter.id]:['winter','sled']

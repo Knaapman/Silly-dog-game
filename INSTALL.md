@@ -46,14 +46,14 @@ Kies **A** of **B**. Met Git (A) is bijwerken later één dubbelklik.
 2. Open Opdrachtprompt en typ (de map mag je zelf kiezen; zet de naam tussen aanhalingstekens als er een spatie in zit):
 
    ```
-   git clone --branch remaster/samenspelen https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
+   git clone --branch remaster/levendige-buurt https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
    ```
 
    Is de repository privé, dan vraagt Git om in te loggen bij GitHub. Er opent een venster, log daar in.
 
 ### B. Als ZIP-bestand
 
-1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game/tree/remaster/samenspelen), klik op de groene knop
+1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game/tree/remaster/levendige-buurt), klik op de groene knop
    **Code** en dan op **Download ZIP**.
 2. Klik met de rechtermuisknop op het ZIP-bestand, kies **Alles uitpakken...** en kies een map, bijvoorbeeld
    `C:\games\silly dogs`.
@@ -93,8 +93,21 @@ Probeer eens te blaffen bij de slapende opa. Of klim in de wasmachine. Speel je 
 z’n tweeën op de trampoline staan. Als jullie elkaar kwijt zijn, druk je de linker stick in of gebruik
 je **H** voor speler 1 en **N** voor speler 2. Zo kom je weer bij een vriendje op vaste grond.
 
+**Houd de gele knop vast** (R op het toetsenbord) om je dier zijn eigen truc te laten doen.
+Tik kort om te roepen. Een schaap kan zweven, een kat klimt tegen een muur en een eenhoorn
+maakt een regenboogbrug waar anderen ook overheen kunnen.
+
+Probeer in de buurt eens het volgende.
+
+- Roep bij het hartje thuis voor een eigen maatje. Na drie en zes eigen foto's krijg je meer keuze.
+- Roep op de twee sterren om meubels te wisselen. Bij de hamer in de tuin bouw je samen een boomhut.
+- Toeter in de winkelwagen voor het huis van opa. Rijd daarna langs de trampoline.
+- Stap samen in de brandweerwagen. De eerste rijdt en de tweede richt de slang. Roep voor hulp bij het richten.
+- Ga samen onder de regenboog bij de camera staan en roep. De dieren poseren vanzelf.
+- Roep bij het kampvuur om een dansfeest te starten. Spontane verrassingen kun je uitzetten in het oudermenu.
+
 Tik op het boek of druk op **B** voor het gezamenlijke fotoboek. Kies een plaatje voor een hint.
-Als er een Nederlandse stem op het apparaat staat, kan het spel de hint voorlezen. Er zijn 40 dingen
+Als er een Nederlandse stem op het apparaat staat, kan het spel de hint voorlezen. Er zijn 48 dingen
 te ontdekken. Na zes verschillende vondsten gaat **Dromenland** open. Je kunt daar samen op een walvis vliegen.
 De browser bewaart je vondsten en foto’s. Gebruik de volgende keer dezelfde browser en hetzelfde adres.
 
@@ -216,7 +229,7 @@ Alles wordt in de **browser** op deze pc bewaard, bij het adres `http://localhos
 Installeer Node.js LTS (en Git) en gebruik de Terminal:
 
 ```
-git clone --branch remaster/samenspelen https://github.com/Knaapman/Silly-dog-game.git silly-park
+git clone --branch remaster/levendige-buurt https://github.com/Knaapman/Silly-dog-game.git silly-park
 cd silly-park
 npm install
 npm run play

@@ -12,7 +12,7 @@ import { PUDDLE } from './talent-ground';
 
 type Game = ReturnType<typeof createTalents>;
 
-function Biscuit({ spot }: { spot: Game['spots'][number] }) {
+export function Biscuit({ spot }: { spot: Game['spots'][number] }) {
   const bone = useRef<T.Mesh>(null);
   const mound = useRef<T.Mesh>(null);
   const sparkle = useRef(0);
@@ -53,7 +53,7 @@ function Biscuit({ spot }: { spot: Game['spots'][number] }) {
   );
 }
 
-function Tracks({ game }: { game: Game }) {
+export function Tracks({ game }: { game: Game }) {
   const prints = useRef<T.InstancedMesh>(null);
   const paw = useMemo(makePaw, []);
   const dummy = useMemo(() => new T.Object3D(), []);

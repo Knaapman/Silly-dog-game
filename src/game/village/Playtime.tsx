@@ -1,3 +1,4 @@
+import { lastBounce } from './friends-events';
 import {parade} from './places';
 import {assistance,practice} from '../assist';
 import {Sculpt} from '../player/sculpt';
@@ -97,6 +98,7 @@ function Trampoline() {
       });
       ring([12, 0.33, 1], { color: foam, radius: 2.55, duration: 0.36 });
       last.current = time;
+      lastBounce.set(p, time);
       discover('bounce', p.slot);
     });
     props.forEach((prop) => {
@@ -198,7 +200,7 @@ function Slide() {
   );
 }
 
-type Family = { arrived?:boolean;wetUntil: number; nextRipple: number; lastShake: number; followUntil: number; inWater: boolean; movingUntil: number };
+type Family = { echo?: number; quack?: number; arrived?:boolean;wetUntil: number; nextRipple: number; lastShake: number; followUntil: number; inWater: boolean; movingUntil: number };
 function Pond({ duck }: { duck: T.BufferGeometry }) {
   const pond = useMemo(reedsAndPads, []);
   const family = useRef(new WeakMap<PlayerRuntime, Family>());
@@ -237,6 +239,15 @@ function Pond({ duck }: { duck: T.BufferGeometry }) {
       state.inWater = wet;
       if (state.followUntil > time) {
         keepers.push(p);
+        // Echo each action in a wave down the line. One quack per family keeps
+        // four ducklings and four children from talking over one another.
+        if (p.jumpedAt > 0 && gameNow() - p.jumpedAt < 100) state.echo = p.jumpedAt / 1000;
+        if (p.noiseAt > 0 && gameNow() - p.noiseAt < 100) state.quack = p.noiseAt / 1000 + 0.34;
+        if (state.quack && time >= state.quack) {
+          playAnimalNoise('duck', p.position);
+          state.quack = undefined;
+          state.lastShake = time;
+        }
         if(Math.hypot(x,z-18)<2.9 && y<2.8 && !state.arrived){
           state.arrived=true;
           discover('herd',p.slot);
@@ -292,10 +303,12 @@ function Pond({ duck }: { duck: T.BufferGeometry }) {
       const turn = (owner && distance < 0.52 ? (trail ? owner.facing : -side * 0.39) : Math.atan2(dx, dz)) - d.rotation.y;
       d.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-11 * dt));
       const swimming = inPond(d.position.x, d.position.z);
-      const called = owner ? time - family.current.get(owner)!.lastShake - i * 0.08 : 10;
+      const familyState = owner && family.current.get(owner)!;
+      const called = familyState ? time - Math.max(familyState.lastShake, (familyState.echo ?? -5) + 0.145) - i * 0.10 : 10;
       const pop = called > 0 && called < 0.75 ? Math.sin((called / 0.75) * Math.PI) * 1.27 : 0;
       d.position.y = pop + (swimming ? 0.084 + Math.sin(time * 5 + i) * 0.04 : Math.abs(Math.sin(time * 11 + i)) * 0.11);
-      d.rotation.z = 0.095 * Math.sin((swimming ? 5 : 12) * time + i);
+      const lean = owner?.flopped ? side * 1.33 : 0;
+      d.rotation.z = T.MathUtils.damp(d.rotation.z, lean + 0.095 * Math.sin((swimming ? 5 : 12) * time + i), 14, dt);
     });
   });
   return (

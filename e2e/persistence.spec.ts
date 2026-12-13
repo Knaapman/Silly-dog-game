@@ -105,3 +105,30 @@ test('a broken save never stops the game: junk in every saved thing, and it star
   expect(state.log).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });
+
+test('A pet and the furniture return after reloading the neighbourhood', async ({page})=>{
+  const play=async()=>{
+    await ready(page);
+    await page.getByLabel('Play',{exact:true}).click();
+    await page.getByTestId('animal-picker-go-0').click();
+    await page.waitForFunction(()=>!!(window as any).__silly.runtime.debugInfo.home && !!(window as any).__silly.runtime.players.get(0)?.getBody());
+  };
+  await page.goto('/');
+  await play();
+  for(const [x,z,id] of [[-10,-12,'pets'],[-11.9,-10,'pieces']] as const){
+    await page.evaluate(([x,z])=>{
+      const body=(window as any).__silly.runtime.players.get(0).getBody();
+      body.setTranslation({x,y:1,z},true);
+      body.setLinvel({x:0,y:0,z:0},true);
+    },[x,z]);
+    await page.waitForFunction(([x,z])=>{
+      const p=(window as any).__silly.runtime.players.get(0);
+      return Math.hypot(p.position.x-x,p.position.z-z)<1 && p.grounded;
+    },[x,z]);
+    await page.keyboard.press('r');
+    await page.waitForFunction((id)=>JSON.parse(localStorage.getItem('silly-park:home:v1')||'{}')[id]?.[0]===1,id);
+  }
+  await page.reload();
+  await play();
+  expect(await page.evaluate(()=>(window as any).__silly.runtime.debugInfo.home)).toEqual({stage:0,pieces:[1,0],pets:[1,0,0,0]});
+});

@@ -506,11 +506,129 @@ const pictures: Record<Find, ReactElement> = {
       <path d="M22 17V6H41V17M16 17H47" fill={grape} />
     </g>
   ),
-  castle:<g><path fill={gold} d="M7 56L9 25H21L22 14H40L43 25H55L58 56Z"/><path fill={apricot} d="M5 19H11V23H15V19H21V29H5ZM41 19H47V23H51V19H57V29H41Z"/><path fill={berry} d="M30 14V3L46 8L30 11"/><path d="M25 56V44A7 7 0 0 1 39 44V56Z" fill={cocoa}/>{dot(25,27,2)}{dot(38,27,2)}</g>,
-  sled:<g transform="rotate(-14 32 32)"><path d="M12 38V52M42 38V52M5 52H51Q62 52 59 42" strokeWidth="5" stroke={ink}/><rect x="4" y="28" width="48" height="11" rx="5" fill={berry}/><path d="M16 28V18Q29 -3 44 18V28Z" fill={gold}/>{dot(25,20,2)}{dot(35,20,2)}<path d="M48 32Q53 22 58 22" /></g>,
-  harvest:<g transform="rotate(32 32 32)"><path d="M26 21Q4 6 24 11Q30 -4 36 10Q57 3 39 23" fill={leaf}/><path d="M17 25Q18 10 46 20Q51 26 34 58Q27 64 17 25Z" fill={apricot}/>{dot(26,28,2)}{dot(37,28,2)}<path d="M22 38H29M39 44H34" stroke={cocoa}/></g>,
-  safari:<g><path d="M32 29V57L17 44Q30 42 32 53Q36 38 51 41L32 57" fill={leaf}/>{Array.from({length:6},(_,i)=><ellipse key={i} cx="32" cy="12" rx="8" ry="10" transform={'rotate('+i*60+' 32 25)'} fill={rose}/>)}<circle cx="32" cy="25" r="13" fill={gold}/>{dot(27,24,2)}{dot(37,24,2)}<path d="M29 29q3 4 6 0" /></g>,
-  prize:<g><path fill={gold} d="M12 11H52Q49 37 36 39V48H44V55H19V48H28V39Q15 36 12 11Z"/><path d="M12 16H4Q4 33 17 32M52 16H60Q60 33 47 32"/><g transform="translate(32 23) scale(.8)">{star}</g><rect x="16" y="51" width="32" height="7" rx="3" fill={grape}/></g>,
+  castle: (
+    <g>
+      <path fill={gold} d="M7 56L9 25H21L22 14H40L43 25H55L58 56Z" />
+      <path fill={apricot} d="M5 19H11V23H15V19H21V29H5ZM41 19H47V23H51V19H57V29H41Z" />
+      <path fill={berry} d="M30 14V3L46 8L30 11" />
+      <path d="M25 56V44A7 7 0 0 1 39 44V56Z" fill={cocoa} />
+      {dot(25, 27, 2)}
+      {dot(38, 27, 2)}
+    </g>
+  ),
+  sled: (
+    <g transform="rotate(-14 32 32)">
+      <path d="M12 38V52M42 38V52M5 52H51Q62 52 59 42" strokeWidth="5" stroke={ink} />
+      <rect x="4" y="28" width="48" height="11" rx="5" fill={berry} />
+      <path d="M16 28V18Q29 -3 44 18V28Z" fill={gold} />
+      {dot(25, 20, 2)}
+      {dot(35, 20, 2)}
+      <path d="M48 32Q53 22 58 22" />
+    </g>
+  ),
+  harvest: (
+    <g transform="rotate(32 32 32)">
+      <path d="M26 21Q4 6 24 11Q30 -4 36 10Q57 3 39 23" fill={leaf} />
+      <path d="M17 25Q18 10 46 20Q51 26 34 58Q27 64 17 25Z" fill={apricot} />
+      {dot(26, 28, 2)}
+      {dot(37, 28, 2)}
+      <path d="M22 38H29M39 44H34" stroke={cocoa} />
+    </g>
+  ),
+  safari: (
+    <g>
+      <path d="M32 29V57L17 44Q30 42 32 53Q36 38 51 41L32 57" fill={leaf} />
+      {Array.from({ length: 6 }, (_, i) => (
+        <ellipse key={i} cx="32" cy="12" rx="8" ry="10" transform={'rotate(' + i * 60 + ' 32 25)'} fill={rose} />
+      ))}
+      <circle cx="32" cy="25" r="13" fill={gold} />
+      {dot(27, 24, 2)}
+      {dot(37, 24, 2)}
+      <path d="M29 29q3 4 6 0" />
+    </g>
+  ),
+  prize: (
+    <g>
+      <path fill={gold} d="M12 11H52Q49 37 36 39V48H44V55H19V48H28V39Q15 36 12 11Z" />
+      <path d="M12 16H4Q4 33 17 32M52 16H60Q60 33 47 32" />
+      <g transform="translate(32 23) scale(.8)">{star}</g>
+      <rect x="16" y="51" width="32" height="7" rx="3" fill={grape} />
+    </g>
+  ),
+  adopt: (
+    <g fill={milk}>
+      <ellipse cx="22" cy="21" rx="8" ry="17" />
+      <ellipse cx="42" cy="21" rx="8" ry="17" />
+      <ellipse cx="32" cy="39" rx="23" ry="18" />
+      <g transform="translate(32 37)">{happy}</g>
+    </g>
+  ),
+  treehouse: (
+    <g fill={leaf}>
+      <circle cx="21" cy="25" r="16" />
+      <circle cx="41" cy="21" r="17" />
+      <path d="M25 35H39V59H25Z" fill={cocoa} />
+      <path d="M14 43V26L32 14 50 26V43Z" fill={gold} />
+      <path d="M9 29L32 11 55 29" stroke={berry} strokeWidth="6" fill="none" />
+      <path d="M26 42V31H38V42" fill={sky} />
+    </g>
+  ),
+  egg: (
+    <g>
+      <path fill={milk} d="M32 6C14 6 0 57 32 57S50 6 32 6Z" />
+      {dot(26, 21, 5, apricot)}
+      {dot(43, 41, 6, gold)}
+      {dot(22, 42, 4, rose)}
+      <path d="M5 33L3 25M56 31L60 23" />
+    </g>
+  ),
+  bear: (
+    <g fill={cocoa}>
+      <circle cx="16" cy="19" r="10" />
+      <circle cx="48" cy="19" r="10" />
+      <ellipse cx="32" cy="35" rx="24" ry="21" />
+      <ellipse cx="32" cy="41" rx="12" ry="9" fill={sand} />
+      {dot(22, 30, 3)}
+      {dot(42, 30, 3)}
+      {dot(32, 38, 4)}
+    </g>
+  ),
+  firetruck: (
+    <g fill={berry}>
+      <rect x="4" y="26" width="56" height="22" rx="5" />
+      <path d="M34 35V15H50L59 35Z" fill={sky} />
+      <path d="M6 17H30M6 34H24" stroke={gold} strokeWidth="6" />
+      {dot(16, 49, 8)}
+      {dot(48, 49, 8)}
+      {dot(16, 49, 3, milk)}
+      {dot(48, 49, 3, milk)}
+    </g>
+  ),
+  water: (
+    <g fill={sky}>
+      <path d="M32 5C29 12 12 26 12 39A20 20 0 0 0 52 39Q52 29 32 5Z" />
+      <g transform="translate(32 37)">{happy}</g>
+      {dot(26, 26, 4, milk)}
+    </g>
+  ),
+  disco: (
+    <g fill={grape}>
+      <path d="M20 46V16L51 7V39H43V21L28 25V46Z" />
+      <ellipse cx="17" cy="48" rx="12" ry="9" fill={rose} />
+      <ellipse cx="41" cy="40" rx="11" ry="9" fill={sea} />
+      <g transform="translate(10 20)">{shine}</g>
+    </g>
+  ),
+  portrait: (
+    <g fill={rose}>
+      <rect x="18" y="10" width="28" height="15" rx="6" />
+      <rect x="4" y="18" width="56" height="36" rx="9" />
+      <circle cx="32" cy="36" r="14" fill={milk} />
+      <circle cx="32" cy="36" r="9" fill={sky} />
+      {dot(29, 33, 3, milk)}
+      {dot(51, 26, 3, gold)}
+    </g>
+  ),
   dino: (
     <g>
       <path d="M20 25Q8 17 19 14 12 4 25 10 30 0 37 9L40 19" fill={apricot} />

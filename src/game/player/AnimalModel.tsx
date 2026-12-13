@@ -9,12 +9,16 @@ import type { Coat } from '../coats';
 import type { HatId, Species } from '../config';
 import { lambert } from '../materials';
 import { Hat } from './Hat';
+import { suds } from './foam';
 
 // Plush animals with separate joints for each moving part. Origin = between the feet, facing +z.
 // The controller animates them through the Rig refs.
 
 export type Rig = {
   body: THREE.Group | null;
+  foam: THREE.Mesh | null;
+  wagPhase: number;
+  pose: number;
   head: THREE.Group | null;
   legs: (THREE.Group | null)[];
   tail: THREE.Group | null;
@@ -38,6 +42,9 @@ export function createRig(): Rig {
     eyes: [null, null],
     pant: null,
     body: null,
+    foam: null,
+    wagPhase: 0,
+    pose: 0,
     head: null,
     legs: [null, null, null, null],
     tail: null,
@@ -145,6 +152,15 @@ export function AnimalModel({ species, hat, color, coat, rig }: ModelProps) {
         }}
       >
         <mesh geometry={parts.body} material={plush} castShadow />
+        <mesh
+          name="soap-bubbles"
+          ref={(g) => { rig.current.foam = g; }}
+          geometry={suds}
+          material={plush}
+          position={[0, hip[1] + 0.125, -0.06]}
+          dispose={null}
+          visible={false}
+        />
         <group
           ref={(g) => {
             rig.current.belly = g;

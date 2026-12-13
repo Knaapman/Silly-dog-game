@@ -9,6 +9,8 @@ import { randomStream } from '../rng';
 import { canBoard, players, props, type PlayerRuntime } from '../runtime';
 import { useGame, type PlayerInfo } from '../store';
 import { discover } from './book';
+import { nearestSpot, stageX, stageZ } from './home-spots';
+import { hearth } from './festival-art';
 import { DIG_SPOTS, inPond, inPuddle } from './talent-ground';
 
 export const rainbow = ['#ff4e78', '#ff922f', '#ffde40', '#62db92', '#58cdf9', '#986bff'];
@@ -42,10 +44,10 @@ function newTrack(p: PlayerRuntime, species: Species) {
 type Track = ReturnType<typeof newTrack>;
 type Print = { x: number; z: number; yaw: number; at: number; span: number; color: string; scale: number };
 
-export function createTalents() {
+export function createTalents(spots: readonly { x: number; z: number; treat: 'giant' | 'beans' }[] = DIG_SPOTS) {
   return {
     tracks: new Map<number, Track>(),
-    spots: DIG_SPOTS.map((spot) => ({ ...spot, at: -Infinity })),
+    spots: spots.map((spot) => ({ ...spot, at: -Infinity })),
     prints: [] as Print[],
     cursor: 0
   };
@@ -66,7 +68,7 @@ function trackFor(game: Game, p: PlayerRuntime, info: PlayerInfo) {
   return track;
 }
 
-function fetchBalls(p: PlayerRuntime) {
+export function fetchBalls(p: PlayerRuntime) {
   const { x, y, z } = p.position;
   // Fetch loose balls. Their trajectory ends near the puppy, ready for the tongue.
   for (const prop of props.values()) {
@@ -81,7 +83,7 @@ function fetchBalls(p: PlayerRuntime) {
   }
 }
 
-function nose(game: Game, track: Track, bonk: boolean) {
+export function nose(game: Game, track: Pick<Track, 'p' | 'species'>, bonk: boolean) {
   const { p, species } = track;
   const { x, y, z } = p.position;
   const now = gameNow();
@@ -126,7 +128,7 @@ function nose(game: Game, track: Track, bonk: boolean) {
   }
 }
 
-function scatter(p: PlayerRuntime, radius: number, speed: number, up: number, track?: Track) {
+export function scatter(p: PlayerRuntime, radius: number, speed: number, up: number, track?: Pick<Track, 'hits'>) {
   const at = p.position;
   for (const item of props.values()) {
     if (!item.enabled || item.heldBy != null || track?.hits.has(item.id)) continue;
@@ -354,6 +356,18 @@ function activeEffects(game: Game, track: Track) {
   }
 }
 
+// The same yellow button operates the furniture, camera and campfire.
+// Let children pose or decorate without jumping or dashing out of the picture.
+export function reservedCall(p: PlayerRuntime) {
+  const { x, y, z } = p.position;
+  return (
+    (y < 2.53 && (nearestSpot(p) >= 0 || (Math.abs(x + 10) < 9.15 && z > -18.46 && z < -5.15))) ||
+    (y > 2.82 && Math.abs(x - stageX) < 2.78 && Math.abs(z - stageZ) < 2) ||
+    Math.hypot(x + 13, z - 0.7) <= 2.45 ||
+    (y < 3 && Math.hypot(x - hearth[0], z - hearth[2]) <= 3.2)
+  );
+}
+
 // Runs after Player has consumed the input. A button used to leave a picker,
 // wake up, or sit on a ride cannot also activate a dash.
 export function updateTalents(game: Game) {
@@ -382,6 +396,11 @@ export function updateTalents(game: Game) {
     const previous = game.tracks.get(p.slot);
     const track = trackFor(game, p, info);
     activeEffects(game, track);
+    if (p.noiseAt === now && now > 0 && reservedCall(p)) {
+      track.dash = 0;
+      track.voice = -Infinity;
+      continue;
+    }
     if (p.noiseAt === now && now > 0 && now >= track.next) talent(game, track, info);
     else if (previous === track && getInput(info.source).pressed.bonk) nose(game, track, true);
   }

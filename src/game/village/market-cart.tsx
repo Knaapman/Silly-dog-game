@@ -2,7 +2,7 @@ import { CylinderCollider, RigidBody, useRapier, type RapierRigidBody } from '@r
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { playBell, playBonk, playGiggle, playHonk, playPoof } from '../audio';
-import { gameNow, useGameFrame } from '../clock';
+import { gameClock, gameNow, useGameFrame } from '../clock';
 import { HAMSTER_GROUPS } from '../collision';
 import { emit, poof } from '../fx';
 import { getInput, rumble, type SourceId } from '../input';
@@ -31,6 +31,7 @@ export function ShoppingCart() {
       ...HOME,
       picnic: picnicState(),
       steering: 0,
+      grandpaCall:-100,grandpaAboard:false,
       riders: [] as PlayerRuntime[],
       vx: 0,
       vz: 0,
@@ -134,6 +135,7 @@ export function ShoppingCart() {
       }
       if (input?.pressed.noise) {
         playHonk(driver.position);
+        if(Math.hypot(s.x+10,s.z+4.4)<6.65 && !s.grandpaAboard && !s.bunnyAt)s.grandpaCall=gameClock.time;
         pushNoise(driver.position, driver.slot);
       }
     } else {
@@ -190,7 +192,7 @@ export function ShoppingCart() {
     });
 
     // A child playing by themselves can pick up the baker too.
-    if (driver && !s.bunnyAt && s.riders.length === 1 && Math.hypot(s.x - CHECKOUT.x, s.z - CHECKOUT.z) < 3.05) {
+    if (driver && !s.grandpaAboard && !s.bunnyAt && s.riders.length === 1 && Math.hypot(s.x - CHECKOUT.x, s.z - CHECKOUT.z) < 3.05) {
       s.bunnyAt = now;
       playGiggle(driver.position);
       emit('heart', CHECKOUT, { count: 6, color: '#ff5d83' });

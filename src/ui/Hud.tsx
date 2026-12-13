@@ -240,19 +240,19 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
           >
             <MapIcon />
           </button>
-          {!adventure && <>
+          {(!adventure || local) && <>
           <button
             className="flex h-11 w-11 items-center justify-center rounded-full border-4 border-white bg-pink-500/85 text-white shadow-lg active:scale-90 sm:h-12 sm:w-12"
             onClick={() => {
               unlockAudio();
               usePhotos.getState().request();
             }}
-            title="Take a photo"
+            title="Maak een foto (T)"
             data-testid="camera-button"
           >
             <CameraIcon size={24} />
           </button>
-          <AlbumButton />
+          {!adventure && <AlbumButton />}
           </>}
           <button
             className="flex h-11 w-11 items-center justify-center rounded-full border-4 border-white bg-sky-500/80 text-white shadow-lg active:scale-90 sm:h-12 sm:w-12"

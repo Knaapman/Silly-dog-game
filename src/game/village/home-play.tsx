@@ -1,0 +1,302 @@
+import { stageX, stageZ, buttonZ, spots, nearestSpot } from './home-spots';
+import { CuboidCollider, RigidBody } from '@react-three/rapier';
+import { useMemo, useRef, useEffect } from 'react';
+import * as T from 'three';
+import { create } from 'zustand';
+import { playClack, playTwinkle, playXylo, playCheep, playBoing, playToot, playBell, playRustle } from '../audio';
+import { gameNow, useGameFrame } from '../clock';
+import { PLAYER_COLORS } from '../config';
+import { emit, ring } from '../fx';
+import { canBoard, debugInfo, players, type PlayerRuntime } from '../runtime';
+import { loadJson, saveJson } from '../storage';
+import { useGame } from '../store';
+import { discover, useBook } from './book';
+import * as art from './home-art';
+import { BED_X, heart } from './house-art';
+
+const key = 'home:v1';
+type Home = { stage: number; pieces: number[]; pets: number[] };
+function restore(saved?: Partial<Home> | null): Home {
+  function read(value: unknown, max: number) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max ? value : 0;
+  }
+  return {
+    stage: read(saved?.stage, 3),
+    pieces: [0, 1].map((i) => read(saved?.pieces?.[i], 4)),
+    pets: BED_X.map((_, slot) => read(saved?.pets?.[slot], 3))
+  };
+}
+// Keep the home across trips even in a browser with storage blocked.
+const useHome = create<Home>(() => restore(loadJson<Home>(key)));
+useBook.subscribe((b, prev) => {
+  if (b.personal !== prev.personal && !b.found.length) useHome.setState(restore());
+});
+function save(patch: Partial<Home>) {
+  useHome.setState(patch);
+  debugInfo.home = useHome.getState();
+  saveJson(key, useHome.getState());
+}
+const colours = ['#ffda56', '#fffed7', '#ff647f', '#4deed2'];
+
+function Spot({ i }: { i: number }) {
+  const pad = useMemo(() => art.pad(i < 2 ? 0 : i - 1), [i]);
+  const [x, z] = spots[i];
+  const sign = useMemo(art.callSign, []);
+  const prompt = useRef<T.Mesh>(null);
+  const next = useRef(0);
+  useGameFrame((_, dt) => {
+    const now = gameNow();
+    if (!dt || !prompt.current) return;
+    const icon = prompt.current;
+    icon.visible = false;
+    for (const p of players.values()) {
+      if (p.bot || p.asleep || p.position.y > 2.65 || Math.hypot(p.position.x - x, p.position.z - z) > 2.05) continue;
+      if (now - p.noiseAt > 1400 && Math.hypot(p.velocity.x, p.velocity.z) < 1.9 && nearestSpot(p) === i && canBoard(p)) {
+        icon.visible = true;
+        icon.position.y = 2.3 + 0.107 * Math.sin(now * 0.004);
+        if (next.current < now) {
+          next.current = now + 1450;
+          ring([x, 0.32, z], { radius: 1.55, duration: 1, color: i === 2 ? '#ff8aac' : '#ffce17' });
+        }
+        break;
+      }
+    }
+  });
+  return (
+    <>
+      <mesh position={[x, -0.08, z]} geometry={pad} receiveShadow>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <mesh ref={prompt} visible={false} geometry={sign} position={[x + 0.63, 2.3, z]} rotation={[-0.59, 0.04, 0.16]}>
+        <meshBasicMaterial vertexColors />
+      </mesh>
+    </>
+  );
+}
+
+function Piece({ i, choice }: { i: number; choice: number }) {
+  const model = useMemo(() => art.furnishing(choice), [choice]);
+  const mesh = useRef<T.Mesh>(null);
+  const age = useRef(0);
+  const lastJump = useRef(new WeakMap<PlayerRuntime, number>());
+  const touched = useRef(-Infinity);
+  useEffect(() => () => model.dispose(), [model]);
+  useGameFrame((_, dt) => {
+    if (!mesh.current || !dt) return;
+    age.current = Math.min(1, age.current + dt * 2.7);
+    const now = gameNow();
+    let overlap = false;
+    for (const p of players.values()) {
+      if (p.bot || p.asleep || p.position.y > 1.75 || Math.hypot(p.position.x - x, p.position.z - z + 0.475) > 1.05) continue;
+      overlap = true;
+      if (!p.grounded || !p.jumpedAt || now - p.jumpedAt > 1350 || lastJump.current.get(p) === p.jumpedAt || !canBoard(p)) continue;
+      lastJump.current.set(p, p.jumpedAt);
+      touched.current = now;
+      if (choice === 1) {
+        playBoing(p.position);
+        p.hop(8.7);
+      }
+      if (choice === 2) playBell(p.position);
+      if (choice === 3) playRustle(p.position);
+      if (choice === 4) playToot(p.position);
+      emit(choice === 1 ? 'feather' : choice === 2 ? 'heart' : choice === 3 ? 'confetti' : 'puff', p.position, {
+        count: 14,
+        color: choice === 4 ? '#fff' : colours,
+        up: 3.64,
+        speed: 2.08,
+        life: 1.36
+      });
+    }
+    const since = (now - touched.current) * 0.001;
+    const m = mesh.current;
+    m.rotation.z = since < 0.8 ? 0.22 * Math.sin(16 * since) * (1 - since / 0.8) : 0;
+    const scale = 1 - Math.pow(1 - age.current, 2) * Math.cos(age.current * 7);
+    m.scale.x = m.scale.z = scale;
+    // Compress like a plush when a child walks on top. Never block their path.
+    m.scale.y += ((overlap ? 0.2 : 1) * scale - m.scale.y) * (1 - Math.exp(-14 * dt));
+  });
+  const [x, z] = spots[i];
+  return (
+    <mesh ref={mesh} position={[x, 0, z - 0.475]} rotation-y={i === 0 ? 0.37 : -0.37} geometry={model} castShadow receiveShadow>
+      <meshLambertMaterial vertexColors />
+    </mesh>
+  );
+}
+
+function Pet({ slot, kind }: { slot: number; kind: number }) {
+  const model = useMemo(() => art.friend(kind, slot), [kind, slot]);
+  const mesh = useRef<T.Mesh>(null);
+  const voice = useRef(0);
+  useEffect(() => () => model.dispose(), [model]);
+  useGameFrame((_, dt) => {
+    const m = mesh.current;
+    if (!m || !dt) return;
+    const p = players.get(slot);
+    const t = gameNow();
+    const active = p && !p.asleep && !p.bot && !useGame.getState().players.find((q) => q.slot === slot)?.picking ? p : null;
+    const pos = m.position;
+    if (active) {
+      const dx = active.position.x - pos.x,
+        dz = active.position.z - pos.z;
+      const d = Math.hypot(dx, dz);
+      const moving = d > 1.31;
+      // Hop along behind without pushing, pinning or blocking a sibling.
+      if (d > 22) pos.set(active.position.x - 1, active.position.y, active.position.z + 0.7);
+      else if (moving) {
+        const step = ((d - 1.28) * (1 - Math.exp(-5 * dt))) / d;
+        pos.x += dx * step;
+        pos.z += dz * step;
+      }
+      const chirped = active.noiseAt > 0 && t - active.noiseAt < 670;
+      const hopped = active.jumpedAt > 0 && t - active.jumpedAt < 630;
+      const bounce = chirped || hopped ? 0.713 : moving ? 0.317 : 0.036;
+      const y = Math.max(0.107, active.position.y - 0.59) + bounce * Math.abs(Math.sin(t * 0.01 + slot));
+      pos.y += (y - pos.y) * (1 - Math.exp(-10 * dt));
+      if (chirped && active.noiseAt !== voice.current) {
+        voice.current = active.noiseAt;
+        emit('heart', pos, { count: 3, color: PLAYER_COLORS[slot], up: 2.5, speed: 0.7, life: 1.3 });
+      }
+      m.rotation.y = moving ? Math.atan2(dx, dz) : 0.17 * Math.sin(t * 0.004);
+      m.rotation.z = 0.127 * Math.sin(t * 0.008);
+    } else {
+      pos.set(BED_X[slot] - 0.84, 0.93 + 0.021 * Math.sin(t * 0.003), -15.31);
+      m.rotation.set(0, 0.29, -0.6);
+    }
+  });
+  return (
+    <mesh position={[-10, 0.22, -12]} geometry={model} ref={mesh} castShadow>
+      <meshLambertMaterial vertexColors />
+    </mesh>
+  );
+}
+
+function Treehouse({ stage }: { stage: number }) {
+  const model = useMemo(() => art.hut(stage), [stage]);
+  const mesh = useRef<T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>>(null);
+  useEffect(() => () => model.dispose(), [model]);
+  useGameFrame((_, dt) => {
+    const m = mesh.current;
+    if (!m || !dt) return;
+    let hidden = false;
+    for (const p of players.values()) {
+      if (p.bot || p.asleep || Math.abs(p.position.x - stageX) > 3.6) continue;
+      const dz = p.position.z - stageZ;
+      if (dz < -1.6 || (dz < 1.95 && p.position.y < 2.66)) {
+        hidden = true;
+        break;
+      }
+    }
+    const mat = m.material;
+    mat.opacity = T.MathUtils.clamp(mat.opacity + dt * (hidden ? -5 : 5), 0.16, 1);
+    const translucent = mat.opacity < 1;
+    if (mat.transparent !== translucent) {
+      mat.transparent = translucent;
+      mat.depthWrite = !mat.transparent;
+      mat.needsUpdate = true;
+    }
+  });
+  return (
+    <>
+      <mesh ref={mesh} geometry={model} position={[stageX, 0, stageZ]} castShadow receiveShadow>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      {stage >= 2 && (
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider position={[stageX, 2.585, stageZ]} args={[2.505, 0.136, 1.78]} />
+        </RigidBody>
+      )}
+    </>
+  );
+}
+
+function build(p: PlayerRuntime) {
+  const stage = useHome.getState().stage;
+  if (stage < 3) {
+    save({ stage: stage + 1 });
+    playClack(p.position);
+    playXylo([0, 2, 5][stage], p.position);
+    emit('chunk', [stageX, 1.7 + stage, stageZ], { count: 17, color: ['#ffc96c', '#ec9366'], up: 4, spread: 1.54, speed: 2.24 });
+    if (stage < 2) return;
+    emit('star', [stageX, 5.2, stageZ], { count: 34, color: colours, life: 2, speed: 4, up: 5 });
+    // Celebrate with every child at the workbench, even if they just watched.
+    for (const kid of useGame.getState().players) {
+      const other = players.get(kid.slot);
+      if (other && !kid.bot && !kid.picking && !kid.asleep && Math.hypot(other.position.x - stageX, other.position.z - buttonZ) < 4.4)
+        discover('treehouse', kid.slot);
+    }
+  } else {
+    discover('treehouse', p.slot);
+    p.launchTo(new T.Vector3(stageX + (p.slot % 2 ? 0.91 : -0.91), 2.72, stageZ + (p.slot < 2 ? 0.83 : -0.39)), 5.69);
+  }
+}
+
+export function HomePlay() {
+  const home = useHome();
+  const badge = useMemo(heart, []);
+  const love = useRef<T.Mesh>(null);
+  const heard = useRef(new WeakMap<PlayerRuntime, number>());
+  useEffect(() => {
+    debugInfo.home = home;
+    return () => {
+      delete debugInfo.home;
+    };
+  }, [home]);
+  useGameFrame((_, dt) => {
+    if (!dt || useGame.getState().phase !== 'play') return;
+    const now = gameNow();
+    if (love.current) love.current.position.y = 0.69 + 0.09 * Math.sin(now * 0.004);
+    for (const kid of useGame.getState().players) {
+      const p = players.get(kid.slot);
+      if (!p || kid.bot || kid.picking || kid.asleep || !p.noiseAt || now - p.noiseAt > 130 || p.noiseAt === heard.current.get(p))
+        continue;
+      heard.current.set(p, p.noiseAt);
+      if (!canBoard(p)) continue;
+      const { x, y, z } = p.position;
+      const state = useHome.getState();
+      if (state.stage === 3 && y > 2.82 && Math.abs(x - stageX) < 2.78 && Math.abs(z - stageZ) < 2) {
+        emit('feather', p.position, { color: colours, count: 34, up: 6, speed: 3.34, life: 2 });
+        playTwinkle(p.position);
+        discover('treehouse', p.slot);
+        p.launchTo(new T.Vector3(-24, 0, -8), 6.31);
+        continue;
+      }
+      if (y > 2.53) continue;
+      const nearest = nearestSpot(p);
+      if (nearest < 0) continue;
+      if (nearest === 3) {
+        build(p);
+        continue;
+      }
+      const [px, pz] = spots[nearest];
+      if (nearest === 2) {
+        const pets = [...state.pets];
+        const found = useBook.getState().personal[p.slot].length;
+        const available = 1 + Number(found >= 3) + Number(found >= 6);
+        pets[p.slot] = (pets[p.slot] + 1) % (available + 1);
+        save({ pets });
+        playCheep(p.position);
+        if (pets[p.slot]) discover('adopt', p.slot);
+        emit('heart', [px, 0.72, pz], { count: 11, color: [PLAYER_COLORS[p.slot], '#ff6890', '#fff'], up: 3, speed: 1.65 });
+      } else {
+        const pieces = [...state.pieces];
+        pieces[nearest] = (pieces[nearest] + 1) % 5;
+        save({ pieces });
+        playXylo(pieces[nearest] + nearest * 2, p.position);
+        emit('star', [px, 0.88, pz], { count: 14, color: colours, up: 3.82, speed: 2.65 });
+      }
+    }
+  });
+  return (
+    <>
+      {spots.map((_, i) => (
+        <Spot key={i} i={i} />
+      ))}
+      <mesh ref={love} geometry={badge} position={[-10, 0.7, -12]} scale={1.2}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      {home.pets.map((kind, slot) => (kind > 0 ? <Pet key={slot} slot={slot} kind={kind} /> : null))}
+      {home.pieces.map((choice, i) => (choice > 0 ? <Piece key={i + '-' + choice} i={i} choice={choice} /> : null))}
+      <Treehouse stage={home.stage} />
+    </>
+  );
+}

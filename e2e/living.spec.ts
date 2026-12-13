@@ -1,0 +1,106 @@
+import { expect, test } from '@playwright/test';
+import { Game } from './game';
+
+async function start(game: Game) {
+  await game.open();
+  await game.page.getByLabel('Play', { exact: true }).click();
+  await game.seconds(1.3);
+  await game.page.getByTestId('animal-picker-go-0').click();
+  await game.seconds(0.55);
+}
+async function call(game: Game, x: number, z: number, n = 1) {
+  await game.teleport(0, x, 1, z);
+  await game.seconds(0.55);
+  for (let i = 0; i < n; i++) {
+    await game.tap('KeyR');
+    await game.seconds(0.68);
+  }
+}
+const photos = (g: Game, slot = 0) => g.page.evaluate((i) => (window as any).__silly.useBook.getState().personal[i] as string[], slot);
+test('Adopt a pet, furnish the house and build a treehouse together', async ({ page }) => {
+  const g = new Game(page);
+  await start(g);
+  await call(g, -10, -12);
+  await call(g, -11.9, -10);
+  await g.join('kb2');
+  await g.teleport(1, -23, 1, -10);
+  await call(g, -24, -10.4, 3);
+  expect(await photos(g)).toEqual(expect.arrayContaining(['adopt', 'treehouse']));
+  expect(await photos(g, 1)).toContain('treehouse');
+  expect(await photos(g, 1)).not.toContain('adopt');
+  const saved = await page.evaluate(() => (window as any).__silly.runtime.debugInfo.home);
+  expect(saved).toEqual({ pieces: [1, 0], pets: [1, 0, 0, 0], stage: 3 });
+  await g.tap('KeyR');
+  await g.seconds(1.65, true);
+  expect((await g.player()).y).toBeGreaterThan(2.6);
+  g.expectNoErrors();
+});
+test('A group photo, dancing, a bouncing egg and a bear', async ({ page }) => {
+  const g = new Game(page);
+  await start(g);
+  await g.join('kb2');
+  await g.teleport(1, -12, 1, 0.6);
+  await call(g, -13.6, 0.7);
+  await g.seconds(1.4, true);
+  expect(await photos(g, 1)).toContain('portrait');
+  await call(g, -21, 19);
+  await call(g, 15.25, 4.7);
+  await g.teleport(0, 12, 1, 1);
+  await g.seconds(1.9, true);
+  expect(await photos(g)).toEqual(expect.arrayContaining(['portrait', 'bear', 'egg', 'disco']));
+  g.expectNoErrors();
+});
+test('A driver and a helper share the hose and both earn the same discoveries', async ({ page }) => {
+  const g = new Game(page);
+  await start(g);
+  await g.join('kb2');
+  await g.teleport(0, 16, 1, 9);
+  await g.teleport(1, 16.9, 1, 9);
+  await g.seconds(1.8, true);
+  for (const slot of [0, 1]) expect(await photos(g, slot)).toEqual(expect.arrayContaining(['firetruck', 'water']));
+  await g.hold('KeyA', 1);
+  expect(await page.evaluate(() => (window as any).__silly.runtime.debugInfo.fireTruck.x)).toBeLessThan(14);
+  g.expectNoErrors();
+});
+test('A sheep lands after a short hop, holding the button keeps it floating', async ({ page }) => {
+  const g = new Game(page);
+  await start(g);
+  await g.state('g=>g.setSpecies(0,"sheep")');
+  await g.seconds(1);
+  await g.tap('KeyR');
+  await g.seconds(1.65);
+  expect((await g.player()).y).toBeLessThan(1.25);
+  await g.hold('KeyR', 1.45);
+  expect((await g.player()).y).toBeGreaterThan(2);
+  await g.seconds(2, true);
+  expect((await g.player()).y).toBeLessThan(1.25);
+  g.expectNoErrors();
+});
+
+test('Drive Grandpa from his house to the trampoline and back to his chair', async ({ page }) => {
+  const g = new Game(page);
+  await start(g);
+  await g.teleport(0, 6, 1, -3);
+  await g.seconds(0.65);
+  await g.hold('KeyS', 0.26);
+  await g.seconds(0.7);
+  await g.hold('KeyA', 1.31);
+  await g.seconds(0.7);
+  await g.tap('KeyR');
+  await g.seconds(1.05);
+  const position = () =>
+    page.evaluate(() => {
+      const s = (window as any).__silly,
+        c = s.runtime.debugInfo.cart;
+      return { x: c.x, z: c.z, aboard: c.grandpaAboard, opa: s.scene.getObjectByName('Opa').position.toArray() };
+    });
+  const outside = await position();
+  expect(outside, JSON.stringify(outside)).toMatchObject({ aboard: true });
+  await g.hold('KeyD', 1.86);
+  await g.seconds(0.9, true);
+  const jump = await position();
+  expect(jump.opa[1], JSON.stringify(jump)).toBeGreaterThan(3);
+  await g.seconds(3.65);
+  expect((await position()).opa[0]).toBe(-16);
+  g.expectNoErrors();
+});

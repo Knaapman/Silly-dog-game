@@ -11,7 +11,7 @@ wake up Grandpa or try to get a friend onto the trampoline with you. There is no
   Bark by a buried bone or jump in the pond as a sheep and shake the water off. Try two sounds together.
 - Press **B** for the shared photo book. Pick a picture to get a hint, or open a photo to revisit that moment.
   Hints can be spoken if a local Dutch voice is available and sound is on.
-- Discover any **six** of the **40** surprises to open **Dromenland**. Try the low gravity and take
+- Discover any **six** of the **48** surprises to open **Dromenland**. Try the low gravity and take
   everyone for a ride on the flying whale. Every three discoveries add one star towards hats.
   The cat, duck, cow and unicorn can also be earned through discoveries.
 - Open the map with **V**, press the right stick, or honk by the bus. Visit the construction site, farm, beach, fair,
@@ -20,6 +20,17 @@ wake up Grandpa or try to get a friend onto the trampoline with you. There is no
   and select the house, press **H** or use the left face button to go home.
 - When the screen splits, click the left stick or press **H** / **N** to join a friend on solid ground.
   Progress and small gameplay photos stay in the current browser. Use the same address for the next visit.
+
+## Life in the neighbourhood
+
+Tap the yellow button to interact or hold it for your animal’s trick. A sheep floats,
+a cat climbs and a unicorn makes a temporary bridge that friends can cross.
+Call at the heart basket to pick a companion and on either star to change the furniture.
+The children share furnishings and the treehouse. Each keeps their own pet.
+The red fire engine has room for a driver and a helper. Water the three flowers for a rainbow.
+Call under the camera arch for a group portrait or by the campfire to dance.
+The neighbourhood cycles from daylight to fireflies. Surprise events can be turned off.
+On devices with a local Dutch voice, the picker explains powers and discoveries are read aloud.
 
 ## Playing together
 

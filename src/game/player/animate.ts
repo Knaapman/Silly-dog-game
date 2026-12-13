@@ -2,6 +2,9 @@ import { inAdventure } from '../islands/journey';
 import * as THREE from 'three';
 import { playGurgle, playStomp } from '../audio';
 import { gameNow } from '../clock';
+import type { Species } from '../config';
+import { usePhotos } from '../photo';
+import { foamScale } from './foam';
 import { emit, ring } from '../fx';
 import { players, propPosition, props, shakeCamera } from '../runtime';
 import type { createRig } from './AnimalModel';
@@ -12,6 +15,19 @@ import { addFootprint, paintColor } from '../paint';
 import { randomStream } from '../rng';
 
 const random = randomStream('player.animate');
+
+// The motion stays cosmetic. A little pig takes more steps than a long-legged cow over the same ground.
+const gait: Record<Species, { pace: number; lift: number; sway: number; wag: number }> = {
+  dog:      { pace: 2.15, lift: 0.075, sway: 0.045, wag: 10 },
+  goat:     { pace: 1.94, lift: 0.105, sway: 0.032, wag: 6 },
+  sheep:    { pace: 1.84, lift: 0.125, sway: 0.062, wag: 7 },
+  unisheep: { pace: 1.73, lift: 0.145, sway: 0.052, wag: 8 },
+  cat:      { pace: 2.08, lift: 0.028, sway: 0.022, wag: 2.6 },
+  pig:      { pace: 2.65, lift: 0.048, sway: 0.102, wag: 4 },
+  duck:     { pace: 2.51, lift: 0.052, sway: 0.145, wag: 0 },
+  cow:      { pace: 1.72, lift: 0.048, sway: 0.075, wag: 3.8 },
+  unicorn:  { pace: 1.65, lift: 0.094, sway: 0.034, wag: 4.1 }
+};
 
 /** The scene objects one animal moves around every frame. */
 export type PlayerVisuals = {
@@ -35,6 +51,28 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
   const r = vis.rig;
   const hSpeed = Math.hypot(lv.x, lv.z);
   const airborne = !s.grounded && !s.swimming && s.airTime > 0.08;
+
+  const stride = gait[species];
+  const still = hSpeed < 0.3 && s.grounded && !s.swimming;
+  const free = !s.picking && !s.flopped && !napping && s.bonkTime <= 0 && s.poopTime <= 0 && s.stunned <= 0;
+  const photo = usePhotos.getState().startedAt != null;
+  const call = s.noiseAt > 0 && gameNow() - s.noiseAt < 960 && s.held == null && s.heldFriend == null;
+  // Ease out past the shutter, which clears startedAt on the very frame that gets captured.
+  const pose = free && (photo || (still && call));
+  r.pose = THREE.MathUtils.lerp(r.pose, pose ? 1 : 0, 1 - Math.exp(-(pose ? 15 : 9) * dt));
+  const side = f.slot % 2 ? -1 : 1;
+  const beat = time + f.slot * 1.37;
+  const wave = r.pose * (0.95 + 0.17 * Math.sin(beat * 15));
+  s.idleTime = still ? s.idleTime + dt : 0;
+  const curious = s.picking || (free && s.idleTime > 2 && !pose && s.held == null);
+  // A dog or a piglet can suddenly catch a scent. Their friends prick up an ear in turn.
+  const listen = curious ? Math.max(0, 1 - Math.abs(beat % 6.7 - 3) * 1.3) : 0;
+  const sniff = species === 'dog' || species === 'pig' ? listen * (0.47 + 0.12 * Math.sin(beat * 18)) : 0;
+  if (r.foam) {
+    const foam = foamScale(f.rt);
+    r.foam.visible = foam > 0;
+    if (r.foam.visible) r.foam.scale.setScalar(foam);
+  }
 
   if (vis.yawGroup) {
     const yg = vis.yawGroup;
@@ -77,18 +115,18 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
   if (r.body) {
     const bonking = s.bonkTime > 0;
     const moving = hSpeed > 0.6 && s.grounded;
-    if (moving) s.walkPhase += hSpeed * dt * 2.3;
+    if (moving) s.walkPhase += hSpeed * dt * stride.pace;
     const pooping = s.poopTime > 0;
-    const bob = moving ? Math.abs(Math.sin(s.walkPhase)) * 0.06 : Math.sin(time * 2.2) * 0.012;
+    const bob = moving ? Math.abs(Math.sin(s.walkPhase)) * stride.lift : Math.sin(beat * 2.2) * 0.012;
     // Squatting: bottom down, nose up, with a little straining shiver.
     const targetPitch = pooping ? -0.3 : bonking ? 0.35 : airborne ? THREE.MathUtils.clamp(-lv.y * 0.03, -0.35, 0.35) : 0;
-    r.body.position.y = pooping ? -0.12 : bob;
+    r.body.position.y = pooping ? -0.12 : bob + 0.045 * r.pose;
     r.body.position.x = pooping ? Math.sin(time * 70) * 0.012 : 0;
     r.body.position.z = THREE.MathUtils.lerp(r.body.position.z, bonking ? 0.28 : 0, 1 - Math.exp(-25 * dt));
     r.body.rotation.x = THREE.MathUtils.lerp(r.body.rotation.x, targetPitch, 1 - Math.exp(-(pooping ? 30 : 12) * dt));
     // A full tummy waddles.
-    const waddle = (species === 'duck' ? 0.13 : 0.04) + 0.03 * s.belly;
-    r.body.rotation.z = THREE.MathUtils.lerp(r.body.rotation.z, moving ? -Math.sin(s.walkPhase) * waddle : 0, 0.2);
+    const waddle = stride.sway + 0.03 * s.belly;
+    r.body.rotation.z = THREE.MathUtils.lerp(r.body.rotation.z, moving ? -Math.sin(s.walkPhase) * waddle : side * r.pose * 0.072, 1 - Math.exp(-13 * dt));
   }
 
   // Belly: a springy size that jiggles on every bite and shrinks with every poop.
@@ -103,7 +141,7 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
 
   // Rosy cheeks: straining to poop, or a mouth full of chili.
   if (r.cheeks) {
-    const cheekTarget = s.power === 'chili' ? 1.25 + Math.sin(time * 18) * 0.12 : s.poopTime > 0 ? 1 : 0.001;
+    const cheekTarget = s.power === 'chili' ? 1.25 + Math.sin(time * 18) * 0.12 : s.poopTime > 0 ? 1 : 0.001 + 0.86 * r.pose;
     const cs = THREE.MathUtils.lerp(r.cheeks.scale.x, cheekTarget, 1 - Math.exp(-14 * dt));
     r.cheeks.scale.setScalar(cs);
     r.cheeks.visible = cs > 0.05;
@@ -142,14 +180,13 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
 
   if (r.head) {
     const bonking = s.bonkTime > 0;
-    s.idleTime = hSpeed < 0.3 && s.grounded ? s.idleTime + dt : 0;
-    const lookAround = s.picking ? Math.sin(time*1.65)*.235 : s.idleTime > 2 ? Math.sin(time * 0.9) * 0.5 : 0;
+    const lookAround = s.picking ? Math.sin(time*1.65)*.235 : curious ? Math.sin(beat * 0.9) * 0.5 : 0;
     const chewing = s.chew > 0 ? Math.sin(time * 30) * 0.12 : 0;
-    const curious = s.picking || s.idleTime > 2;
-    const targetX = (napping ? 0.7 : bonking ? 0.55 : s.noiseTime > 0 ? -0.5 + Math.sin(time * 40) * 0.05 : s.held != null ? 0.15 : curious ? -0.19 : -0.1) + chewing;
+    const targetX = (napping ? 0.7 : bonking ? 0.55 : s.noiseTime > 0 ? -0.5 + Math.sin(time * 40) * 0.05 : s.held != null ? 0.15 : curious ? -0.19 : -0.1) + chewing + sniff - 0.13 * r.pose;
     r.head.rotation.x = THREE.MathUtils.lerp(r.head.rotation.x, targetX, 1 - Math.exp(-18 * dt));
     r.head.rotation.y = THREE.MathUtils.lerp(r.head.rotation.y, lookAround, 1 - Math.exp(-4 * dt));
-    r.head.rotation.z = s.flopped ? Math.sin(time * 9) * 0.3 : THREE.MathUtils.lerp(r.head.rotation.z, curious ? Math.sin(time * 2.4) * 0.19 : 0, 1 - Math.exp(-7 * dt));
+    const tilt = curious ? Math.sin(beat * 2.4) * 0.19 + listen * 0.15 : side * r.pose * 0.32;
+    r.head.rotation.z = s.flopped ? Math.sin(time * 9) * 0.3 : THREE.MathUtils.lerp(r.head.rotation.z, tilt, 1 - Math.exp(-7 * dt));
   }
 
   const legAmp = Math.min(1, hSpeed / 5) * 0.75;
@@ -164,31 +201,54 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
     else if (airborne) target = front ? -0.9 : 0.8;
     else if (hSpeed > 0.6) target = Math.sin(s.walkPhase + phase) * legAmp;
     else target = 0;
+    const waving = species !== 'duck' && i === (side > 0 ? 1 : 0);
+    if (waving) target = THREE.MathUtils.lerp(target, -1.83, r.pose);
+    leg.rotation.z = waving ? side * wave : 0;
     leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, target, 1 - Math.exp(-20 * dt));
   });
 
   if (r.tail) {
-    const wag = species === 'pig' ? 0 : Math.sin(time * (9 + hSpeed)) * (s.noiseTime > 0 || hSpeed > 1 ? 0.8 : 0.35);
-    r.tail.rotation.y = wag;
+    // Integrate speed rather than multiplying elapsed time by velocity (that made tails snap on turns).
+    const excited = s.noiseTime > 0 || pose;
+    const rate = napping ? 0.85 : stride.wag + Math.min(hSpeed, 9) * 0.65 + (excited ? 7 : 0);
+    r.wagPhase = (r.wagPhase + dt * rate) % (2 * Math.PI);
+    const wag = Math.sin(r.wagPhase + f.slot) * (napping ? 0.08 : excited || hSpeed > 1 ? 0.82 : 0.35);
+    r.tail.rotation.y = species === 'pig' ? 0 : wag;
+    r.tail.rotation.z = species === 'pig' ? r.wagPhase : species === 'cat' ? 0.52 * wag : 0;
     r.tail.rotation.x = THREE.MathUtils.lerp(r.tail.rotation.x, s.poopTime > 0 ? -1.1 : 0, 1 - Math.exp(-20 * dt));
-    if (species === 'pig') r.tail.rotation.z += dt * (4 + hSpeed * 2);
   }
 
+  const follow = 1 - Math.exp(-15 * dt);
   r.ears.forEach((ear, i) => {
     if (!ear) return;
+    const sign = i ? 1 : -1;
+    const twitch = listen * Math.max(0, Math.sin(beat * 13 + i * Math.PI));
     const flop = THREE.MathUtils.clamp(-lv.y * 0.05, -0.5, 0.5) + Math.sin(s.walkPhase * 2 + i) * 0.12 * Math.min(1, hSpeed / 5);
+    let lift = 0.38 * twitch + r.pose * 0.22;
     if (species === 'dog') {
-      const lift = airborne ? 1.3 : Math.min(1, hSpeed / 8) * (0.5 + 0.28 * Math.sin(s.walkPhase * 2));
-      ear.rotation.z = THREE.MathUtils.lerp(ear.rotation.z, (i ? 1 : -1) * (0.038 + lift), 1 - Math.exp(-10 * dt));
+      lift += airborne ? 1.3 : 0.038 + Math.min(1, hSpeed / 8) * (0.5 + 0.28 * Math.sin(s.walkPhase * 2));
+      if (sign === side) lift += wave * 0.7;
+    } else if (species === 'duck') {
+      // A duck's "ears" are its wings. Swing the trailing feathers out, then flap.
+      const spread = airborne || pose ? 1 : s.swimming ? 0.48 : 0;
+      ear.rotation.y = THREE.MathUtils.lerp(ear.rotation.y, -sign * spread * 1.18, follow);
+      lift = spread * (0.56 + 0.64 * Math.sin(beat * 19));
+    } else if (species === 'cat' || species === 'unicorn') {
+      lift *= -1;
     }
-    ear.rotation.x = THREE.MathUtils.lerp(ear.rotation.x, flop + (s.flopped ? Math.sin(time * 20 + i) : 0), 0.3);
+    ear.rotation.z = THREE.MathUtils.lerp(ear.rotation.z, sign * lift, follow);
+    ear.rotation.x = THREE.MathUtils.lerp(ear.rotation.x, flop + (s.flopped ? Math.sin(time * 20 + i) : 0), follow);
   });
 
-  // Stagger blinks by player, with a little extra bounce when a puppy pants.
-  const beat = (time + f.slot * 1.37) % 4.37;
-  const blink = Math.max(0, 1 - Math.abs(beat - 3.42) / .094);
-  for (const eye of r.eyes) {
-    if (eye) eye.scale.y = napping ? .075 : 1 - .935 * blink;
+  // Alternate which eye winks on neighbouring players. Keep the other eye open for the picture.
+  const blink = Math.max(0, 1 - Math.abs(beat % 4.37 - 3.42) / 0.094);
+  for (let i = 0; i < r.eyes.length; i++) {
+    const eye = r.eyes[i];
+    if (!eye) continue;
+    const wink = i === (side > 0 ? 1 : 0) ? r.pose : 0;
+    const closed = Math.max(wink, blink * (1 - r.pose));
+    eye.scale.y = napping ? 0.075 : 1 - 0.935 * closed;
+    eye.rotation.z = -side * wink * 0.21;
   }
   if (r.pant) {
     const pant = Math.sin(time * (7 + Math.min(7,hSpeed)));

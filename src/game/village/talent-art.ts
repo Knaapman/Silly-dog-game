@@ -150,3 +150,28 @@ export function makePaw() {
   }
   return shape.finish();
 }
+
+// Leave the face peeking over the front while the rest of the fleece
+// puffs into a round cloud. The tuft hanging below acts like a balloon knot.
+export function balloonCoat() {
+  const s = new Sculpt();
+  s.oval('#fff7e6', [0, 0.01, -0.19], [0.77, 0.67, 0.71]);
+  for (let i = 0; i < 13; i++) {
+    const a = (i * 2 * Math.PI) / 13;
+    const front = Math.max(0, Math.cos(a));
+    s.oval(
+      i % 3 ? '#fff9ef' : '#fff3db',
+      [0.65 * Math.sin(a), 0.04 - front * 0.26, 0.65 * Math.cos(a) - 0.17],
+      [0.275, 0.31, 0.26],
+      undefined,
+      11
+    );
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = (i * 2 * Math.PI) / 7;
+    s.oval('#fffdf3', [0.46 * Math.sin(a), 0.42, 0.4 * Math.cos(a) - 0.27], [0.26, 0.24, 0.25], undefined, 9);
+  }
+  s.oval('#ff7380', [0, -0.655, -0.16], [0.14, 0.073, 0.12]);
+  for (const d of [-1, 1]) s.oval('#ff6382', [d * 0.085, -0.75, -0.16], [0.103, 0.119, 0.076], [0, 0, d * 0.6]);
+  return s.finish();
+}

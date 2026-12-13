@@ -1,3 +1,7 @@
+import {newTrip,takingGrandpa} from './grandpa-ride';
+import { nearestSpot } from './home-spots';
+import { freshLaundry } from '../player/foam';
+import { HomePlay } from './home-play';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as T from 'three';
@@ -105,6 +109,7 @@ function Grandpa() {
   const kiss = useRef<T.Mesh>(null);
   const visits = useRef(new WeakMap<PlayerRuntime, { near: number; hugged: boolean }>());
   const hug = useRef(-Infinity);
+  const trip=useMemo(newTrip,[]);
   const bear = useRef<T.Group>(null);
   const eyes = useRef<T.Group>(null);
   const snore = useRef<T.Mesh>(null);
@@ -115,6 +120,13 @@ function Grandpa() {
     if (!dt || !bear.current || !snore.current || !eyes.current || !paws.current || !kiss.current) return;
     const game = useGame.getState();
     const t = gameClock.time;
+    if(takingGrandpa(trip,bear.current,grandpa)){
+      eyes.current.scale.y=1;
+      kiss.current.visible=snore.current.visible=false;
+      for(const arm of paws.current.children)arm.rotation.z=Math.sign(arm.position.x)*1.02;
+      alarm.current=t;
+      return;
+    }
     const age = t - alarm.current;
     const elapsed = t - hug.current;
     const awake = age < 6 || elapsed < 1.85;
@@ -150,7 +162,7 @@ function Grandpa() {
       }
       const bark = p.noiseAt > 0 && gameNow() - p.noiseAt < 120;
       const close = d < 2.78;
-      const wake = bark ? d < 4.3 : close;
+      const wake = close || (bark && d < 4.3 && nearestSpot(p) < 0);
       if (!wake && !awake && t > nextSnore.current) {
         nextSnore.current = t + 3.75;
         playSnore(grandpa);
@@ -192,7 +204,7 @@ function Grandpa() {
   });
   return (
     <>
-      <group ref={bear} position={grandpa}>
+      <group name="Opa" ref={bear} position={grandpa}>
         <mesh geometry={model} castShadow receiveShadow>
           <meshLambertMaterial vertexColors />
         </mesh>
@@ -275,6 +287,7 @@ function Laundry() {
       s.next = t + 1.37;
       if (!missed) {
         useGame.getState().cycleCoat(p.slot);
+        freshLaundry(p);
         p.launchTo(landing, 7.23);
         playSplash(p.position);
         emit('puff', p.position, { count: 27, color: ['#b9efff', '#fff', '#cdfdf0'], size: 0.44, speed: 5, up: 3 });
@@ -319,7 +332,7 @@ function Bunks({ themes, setThemes }: { themes: number[]; setThemes: (value: num
       const dx = Math.abs(p.position.x - x),
         dz = Math.abs(p.position.z + 15.5);
       const touch = dx < 1.69 && dz < 1.83 && p.position.y > 1.0 && p.position.y < 2.15 && p.grounded;
-      const bark = dx < 2.2 && dz < 2.95 && p.position.y < 2.5 && p.noiseAt > 0 && now - p.noiseAt < 115;
+      const bark = dx < 2.2 && dz < 2.95 && p.position.y < 2.5 && p.noiseAt > 0 && now - p.noiseAt < 115 && nearestSpot(p) < 0;
       const landed = touch && !onBed.current[slot];
       onBed.current[slot] = touch;
       // All beds play notes, but nobody can overwrite a sibling's decor.
@@ -415,6 +428,7 @@ export function House() {
         <Grandpa />
       </Furniture>
       <Bunks themes={themes} setThemes={setThemes} />
+      <HomePlay />
       <Prop kind="ball" color="#62cbea" position={[-18.02, 1.04, -6.29]} />
       <Prop kind="duck" color="#ffba40" position={[-17.18, 1.05, -6.29]} />
       <Furniture model={art.washer} x={-4} z={-9}>

@@ -3,7 +3,7 @@ import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef, useEffect } from 'react';
 import * as T from 'three';
 import { playCheep, playTwinkle, playXylo } from '../audio';
-import { useGameFrame } from '../clock';
+import { gameNow, useGameFrame } from '../clock';
 import { emit, ring, burstConfetti } from '../fx';
 import { players, type PlayerRuntime } from '../runtime';
 import { useSettings } from '../settings';
@@ -39,6 +39,10 @@ function IceCream() {
     () => ({
       age: 0,
       skipTo: 0,
+      bellyUntil: 0,
+      nextBelly: 0,
+      twirlUntil: 0,
+      heading: -0.325,
       snowUntil: 0,
       nextFlake: 0,
       nextSong: 0,
@@ -71,19 +75,34 @@ function IceCream() {
       s.skipTo = t + 7;
     }
     if (nearby || hint === 'visitor') s.skipTo = 0;
-    const moving = s.skipTo > t;
-    const slide = moving ? Math.sin(((s.skipTo - t) * Math.PI) / 7) ** 2 : 0;
-    bird.position.x = T.MathUtils.damp(bird.position.x, 7 + 9 * slide, 6, dt);
-    bird.position.z = 10.8 - 0.93 * slide;
+    // After meeting the penguin, call again to see it slide on its belly.
+    // Keep a child with ice cream in reach, and leave the fire station clear.
+    for (const [p, order] of s.serving) {
+      if (p.bot || p.asleep || players.get(p.slot) !== p) continue;
+      if (order.take >= 0 && p.position.distanceTo(bird.position) < 6) {
+        s.bellyUntil = 0;
+        break;
+      }
+      if (order.hug && t > s.nextBelly && p.noiseAt > 0 && gameNow() - p.noiseAt < 115) {
+        s.nextBelly = t + 5;
+        s.bellyUntil = t + 2.85;
+        bird.userData.jumpUntil = t;
+        playCheep(bird.position);
+      }
+    }
+    const moving = s.skipTo > t || s.bellyUntil > t;
+    const phase = s.bellyUntil > t ? (s.bellyUntil - t) / 2.85 : (s.skipTo - t) / 7;
+    const slide = moving ? Math.sin(phase * Math.PI) ** 2 : 0;
+    bird.position.x = T.MathUtils.damp(bird.position.x, 7 + 4.4 * slide, 9, dt);
+    bird.position.z = T.MathUtils.damp(bird.position.z, 10.8 + slide, 9, dt);
     const hopping = bird.userData.jumpUntil > t;
-    bird.position.y = 0.044 + Math.abs(Math.sin(t * (hopping ? 10 : 4))) * (hopping ? 0.48 : 0.045);
+    const tilt = moving && !hopping ? Math.min(1, slide * 5) : 0;
+    bird.rotation.order = 'YXZ';
+    bird.rotation.x = T.MathUtils.damp(bird.rotation.x, 1.39 * tilt, 12, dt);
+    bird.position.y = 0.044 + 0.52 * Math.sin(bird.rotation.x) + Math.abs(Math.sin(t * (hopping ? 10 : 4))) * (hopping ? 0.48 : 0.045);
     bird.rotation.z = Math.sin(t * 5) * 0.064;
-    bird.rotation.y = T.MathUtils.damp(
-      bird.rotation.y,
-      moving ? 1.39 * Math.tanh((s.skipTo - t - 3.5) * 3) : -0.325 + 0.32 * Math.sin(t * 1.35),
-      5,
-      dt
-    );
+    s.heading = T.MathUtils.damp(s.heading, moving ? 1.43 * Math.tanh((phase - 0.5) * 14) : -0.325 + 0.32 * Math.sin(t * 1.35), 8, dt);
+    bird.rotation.y = s.heading - 2 * Math.PI * Math.max(0, (s.twirlUntil - t) / 1.18);
     for (let i = 0; i < 2; ++i) {
       const wing = bird.children[i + 1];
       wing.rotation.z = hopping ? 0.3 + Math.sin(t * 22) * 0.86 : Math.sin(t * 3 + i) * 0.15 - 0.61;
@@ -136,7 +155,10 @@ function IceCream() {
           order.take = -1;
           s.snowUntil = t + 9;
           const all = order.scoops === 7;
-          if (all) burstConfetti(bird.position, 54, 6);
+          if (all) {
+            s.twirlUntil = t + 1.18;
+            burstConfetti(bird.position, 54, 6);
+          }
           for (const kid of players.values()) {
             if (kid.bot || kid.asleep || kid.position.distanceTo(bird.position) > 4) continue;
             if (!kid.isLaunched()) kid.feed();
