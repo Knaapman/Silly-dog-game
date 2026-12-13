@@ -14,7 +14,7 @@ import { debugInfo, players } from '../runtime';
 
 export type Place = 'home' | 'islands' | 'park' | 'moon' | 'yard' | Trip;
 export const places: Place[] = ['home', 'yard', 'forest', 'farm', 'beach', 'carnival', 'winter', 'dino', 'moon', 'islands', 'park'];
-export const labels = { home: 'De buurt', yard: 'Bouwplaats', moon: 'Dromenland', islands: 'Eilanden', park: 'Speelpark' };
+export const labels = { forest:'Springbos', home: 'De buurt', yard: 'Bouwplaats', moon: 'Dromenland', islands: 'Eilanden', park: 'Speelpark' };
 export const placeName = (place: Place) => (place in labels ? labels[place as keyof typeof labels] : trips[place as Trip].name);
 export function homeOf(id: Find): Place {
   if (isTrip(id)) return id;
@@ -75,6 +75,7 @@ const spots: Partial<Record<Find, Vec2>> = {
 };
 export const postman: Vec2 = [0, 0];
 export function goal(id: Find, slot: number): Vec2 | undefined {
+  if (id === 'forest' && useJourney.getState().island !== null) return [-11,-16];
   if (id === 'cat') return postman;
 
   if (id === 'safari') return safariGoal(slot);
@@ -131,7 +132,9 @@ export function travel(place: Place, target: Find | null = null, owner: number |
   const b = useBook.getState();
   if (place === 'moon' && !dreamOpen()) return;
   const journey = useJourney.getState();
-  const island =
+  const walking = journey.island!==null && journey.island<0;
+  if (walking && (place==='park'||place==='islands')) return;
+  const island = walking && place==='forest' ? -9 :
     place in lands
       ? lands[place as Land].id
       : place === 'yard'

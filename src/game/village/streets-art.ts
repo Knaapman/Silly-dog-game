@@ -64,53 +64,17 @@ const petals = ['#ff756b', '#ffe35b', cream, '#f594bd', '#ac86fb'];
 export function skyline() {
   const b = new Assembly();
   const random = seededRandom(321);
-  b.add(box, '#87cb68', 0, -0.7, 0, 180, 1.3, 180);
-  for (let i = 0; i < 17; i++) {
-    // Layer hills so there are always some visible from a high launch.
-    const x = i * 7 - 56;
-    if(Math.abs(x+5)<17)continue;
-    b.add(shrub, i % 2 ? '#6cbb97' : '#81cdb4', x, -0.4, -45 - random() * 6, 9, 7 + random() * 11, 11);
-    b.add(shrub, i % 2 ? '#80bf6b' : '#98d572', x, -2, -37 - random() * 2, 10, 6 + random() * 4, 7);
-    if (i % 2 === 0) {
-      const z = -32 - random() * 10,
-        y = 9 + random() * 6;
-      for (let j = 0; j < 4; j++) b.add(shrub, '#fffdf9', x + (j - 2) * 1.6, y + (j === 2 ? 1 : 0), z, 2.2, 1.25 + random(), 2);
-    }
-  }
-  // Home streets carry on outside the playable hedges.
-  for (let i = 0; i < 13; i++) {
-    const x = i * 6.6 - 39.4,
-      z = -28 - random() * 3,
-      y = 2.8 + random() * 2;
-    if(Math.abs(x+5)<8||Math.abs(x)>32)continue;
-    const roof = [red, '#5994aa', '#f79556', '#31a99e'][i % 4];
-    b.add(box, ['#ffdb8d', cream, '#ffb19a'][i % 3], x, y * 0.5, z, 5, y, 4.7);
-    b.add(box, cream, x, y - 0.12, z, 5.6, 0.24, 5.04);
-    b.add(box, '#e58055', x + 1.6, y + 1, z - 0.4, 0.64, 2.56, 0.64);
-    b.add(box, cream, x + 1.6, y + 2.16, z - 0.4, 0.77, 0.24, 0.77);
-    for (const s of [-1, 1]) {
-      b.add(box, roof, x, y + 0.74, z + s * 1.25, 5.8, 0.34, 3.32, 0, s * 0.61);
-    }
-    for (let j = -1; j < 2; j++) {
-      const wx = x + j * 1.6;
-      b.add(box, cream, wx, y - 1.1, z + 2.36, 0.98, 1.1, 0.12);
-      b.add(box, '#699bb3', wx, y - 1.1, z + 2.44, 0.75, 0.9, 0.09);
-      b.add(box, '#fff6dc', wx, y - 1.1, z + 2.5, 0.07, 0.95, 0.07);
-      b.add(box, roof, wx, y - 1.73, z + 2.46, 1.2, 0.26, 0.38);
-    }
-  }
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 9; i++) if(Math.abs(i*7-38)>14) b.add(shrub, shades[(i + 2) % 5], s * (40 + random() * 4), -1, i * 7 - 29, 9, 5 + random() * 6, 8);
     for (let i = 0; i < 33; i++) {
       const x = -31 + i * 1.94;
-      if(Math.abs(x+(s<0?5:0))<6)continue;
+      if(Math.abs(x+(s<0?5:0))<6||i%8>=5)continue;
       b.add(shrub, shades[i % 5], x, 0.06, s * 23.9, 1.5, (s > 0 ? 0.56 : 0.95) + random() * 0.42, 1.26);
       b.add(bud, shades[(i + 3) % 5], x + 1, 0.04, s * 23.35, 1, 0.48 + random() * 0.29, 0.75);
       if (s === -1 && i % 3 !== 0) b.add(shrub, shades[(i + 3) % 5], x + 1, 0.4, s * 25.8, 1.7, 1.3 + random() * 2.9, 1.55);
     }
     for (let i = 0; i < 25; i++) {
       const z = i * 2 - 24;
-      if(Math.abs(z-9)<6)continue;
+      if(Math.abs(z-9)<6||i%7>=4)continue;
       b.add(shrub, shades[(i + 1) % 5], s * 29.84, 0.06, z, 1.28, 1 + random() * 0.9, 1.7);
       b.add(bud, shades[(i + 3) % 5], s * 29.23, 0.04, z + 0.55, 0.76, 0.35 + random() * 0.46, 1);
       if (i % 3 !== 1) b.add(shrub, shades[(i + 2) % 5], s * 32, 0.36, z + 1, 2.1, 1.7 + random() * 3.7, 1.9);

@@ -81,6 +81,7 @@ function ActionButton({ source }: { source: SourceId }) {
 }
 
 const hints = {
+  foxes: 'Roep om de vosjes te laten dansen!',
   bus: 'Toeter voor de bus!',
   catchPail: 'Roep om de emmer!',
   home: 'Houd vast om naar huis te gaan',
@@ -96,6 +97,14 @@ const label = (id: Cue) => (id in hints ? hints[id as keyof typeof hints] : keep
 
 function CuePicture({ id }: { id: Cue }) {
   switch (id) {
+    case 'foxes':
+      return (
+        <svg viewBox="0 0 42 38" width="1.7em" height="1.7em" aria-hidden>
+          <path d="M5 22L3 3L15 10Q21 8 27 10L39 3L37 22Q29 36 21 35Q13 36 5 22Z" fill="#ff8627" stroke="#382849" strokeWidth="3" />
+          <path d="M6 22Q17 21 21 28Q25 21 36 22Q21 45 6 22Z" fill="#fff3cd" />
+          <g fill="#382849"><circle cx="14" cy="18" r="2"/><circle cx="28" cy="18" r="2"/><ellipse cx="21" cy="28" rx="3" ry="2.5"/></g>
+        </svg>
+      );
     case 'home':
       return <HomeIcon size={22} />;
     case 'bus':
@@ -148,6 +157,7 @@ function nearby(p: PlayerRuntime, stage: number | null): Cue | null {
   }
   if (!canBoard(p)) return null;
   if (byDoor(p)) return 'home';
+  if (stage === -9 && Math.hypot(x - 28, z - 24) < 9) return 'foxes';
   if (stage === DREAM && y <= 4 && Math.hypot(x + 10, z) < 4.4) return 'dream';
   if (stage === lands.beach.id && canCatchPail.has(p)) return 'catchPail';
   if (stage === lands.winter.id && Math.hypot(x + 8, z + 4) < 2.9) return 'winter';

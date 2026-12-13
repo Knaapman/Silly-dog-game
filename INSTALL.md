@@ -96,11 +96,11 @@ Alle activiteiten kunnen ook alleen. Vondsten en herinneringen blijven bewaard i
 
 Op de eerste pagina van de kaart vind je nu ook **Reuzenrad**. Loop naar de grote pijl om in te stappen. Er is plek voor vier. Met springen stap je eerder uit.
 
-Op de bruggen kun je samen de sterren pakken. Spring naar de sterren en stuur op de langere bruggen afwisselend naar links en rechts. Een gemiste ster blijft liggen tot iemand haar pakt. De route blijft altijd vrij.
+Op de wandelpaden kun je samen de sterren pakken. Spring naar de sterren en stuur op de langere paden afwisselend naar links en rechts. Een gemiste ster blijft liggen tot iemand haar pakt. De route blijft altijd vrij.
 
-Vanaf huis loop je via de bruggen naar links voor Dinovallei, rechts voor Spetterbaai, omhoog voor de Sneeuwberg en omlaag voor de Boerderij. Via de buitenste bruggen kom je ook bij de Bouwplaats, de Kermis en Dromenland. Voor Dromenland heb je samen zes verschillende ontdekkingen nodig.
+Vanaf huis loop je via de wandelpaden naar links voor Dinovallei, rechts voor Spetterbaai, omhoog voor de Sneeuwberg en omlaag voor de Boerderij. Via de buitenste paden kom je ook bij de Bouwplaats, de Kermis en Dromenland. Voor Dromenland heb je samen zes verschillende ontdekkingen nodig.
 
-Open **V** of druk de rechterstick in en kies **Wandelkaart** om te zien waar iedereen is. Loop gerust ieder een andere kant op. Kies je een bestemming op de gewone kaart, dan reist iedereen mee. Het oorspronkelijke speelpark en de drie eilanden blijven aparte uitjes via die kaart.
+Open **V** of druk de rechterstick in en kies **Wandelkaart** om te zien waar iedereen is. Loop gerust ieder een andere kant op. Kies je een bestemming op de gewone kaart, dan reist iedereen mee. Je kunt ook door het gras steken of door het beekje waden.
 
 ## Een sprint proberen
 
@@ -143,13 +143,11 @@ te ontdekken. Na zes verschillende vondsten gaat **Dromenland** open. Je kunt da
 De browser bewaart je vondsten en foto’s. Gebruik de volgende keer dezelfde browser en hetzelfde adres.
 
 Open de kaart met **V** of druk de rechter stick in. Je kunt ook bij de bus gaan staan en geluid maken.
-Kies de Bouwplaats, Dinovallei, Boerderij, Sneeuwberg of Spetterbaai voor een eigen speelwereld.
-Springbos brengt je naar het bos in het grote park. Via **Eilanden** kom je bij de
-Appelweide, Eendenbaai en Sneeuwtop. Je eerdere voortgang op die eilanden blijft bewaard.
-Kies het park op de kaart voor vrij spelen, het Springbos, het wolkenpad, de xylofoon, de ringslee, kippen opdrijven, de Kermis of een tocht.
+Kies **Avonturen** om het kuiken thuis te brengen of de drie lichten aan te steken. Een tocht begint waar je staat. Wissel gerust van tocht, de voortgang blijft bewaard.
+In het Springbos ten oosten van de boerderij kun je de helling naar de boomhut nemen. Voor de gouden eikel raak je eerst alle vijf muzikale paddenstoelen en ga je daarna naar de bel. Je mag de sprongen samen verdelen.
 De speler die de kaart opent, kiest met de controller de bestemming. Via het boek kun je ook bij de camera en stickers.
 
-Wil je terug naar de buurt? Open in het park of op een eiland de kaart en kies het huisje.
+Wil je terug naar de buurt? Open de kaart en kies het huisje.
 
 
 ## Samen spelen met verschillende niveaus

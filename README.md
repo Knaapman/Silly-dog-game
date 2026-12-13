@@ -15,8 +15,9 @@ wake up Grandpa or try to get a friend onto the trampoline with you. There is no
   everyone for a ride on the flying whale. Every three discoveries add one star towards hats.
   The cat, duck, cow and unicorn can also be earned through discoveries.
 - Open the map with **V**, press the right stick, or honk by the bus. Open **Wandelkaart** for a route overview.
-  Ten bridges link the neighbourhood to seven areas. Players can wander apart and explore independently. The forest takes you to the original park. **Eilanden** resumes the three co-op islands with their own passport.
-  Choose the park on the map for free play, a trail, the forest, sky course, xylophone or sled.
+  Explore nine regions on foot, including Springbos. Follow the marked paths or wade across the stream.
+  Choose **Avonturen** for a round trip to help a lost chick or light the three beacons with your animal sounds.
+  The original park and island code remain in the repository for compatibility and regression testing.
   Select the house on the map to go home. Near a return sign, hold yellow at the exit
   for 0.6 seconds instead. Release early to stay. The camera and stickers are chapters in the book.
 - When the screen splits, click the left stick or press **H** / **N** to join a friend on solid ground.

@@ -85,12 +85,11 @@ test('Two friends ride the cart, meet up from split screen, take the bus and get
   await game.tap('KeyR');
   await game.seconds(0.2);
   await expect(page.getByTestId('atlas')).toBeVisible();
-  await page.locator('[data-place=park]').click();
+  await expect(page.locator('[data-place=park],[data-place=islands]')).toHaveCount(0);
   await page.locator('[data-place=forest]').click();
   await game.seconds(2);
-  expect(await zone(game)).toBeNull();
-  expect((await game.player(0)).x).toBeCloseTo(-45, 0);
-  await game.teleport(0, -45, 3.8, 12);
+  expect(await zone(game)).toBe(-9);
+  await game.teleport(0,-11,7.3,-16);
   await game.seconds(0.8);
   expect(await found(game)).toContain('forest');
   await page.keyboard.press('v');

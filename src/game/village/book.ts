@@ -1,3 +1,5 @@
+import { resetBeacon } from '../quests/BeaconProgress';
+import { resetChick } from '../quests/ChickProgress';
 import { clearSprints } from '../lands/courses';
 import {resetBuildings} from '../yard/buildings';
 import { useVillageMemory } from './memory';
@@ -33,7 +35,7 @@ export const keepsakes = {
   whale: ['Op een walvis!', 'Klim op de grote walvis.'],
   dream: ['Sterrenfeest!', 'Maak de maan wakker met geluid.'],
   farm: ['Kippenvel!', 'Breng de kuikens naar hun hok.'],
-  forest: ['Springveer!', 'Spring op een grote paddenstoel.'],
+  forest: ['Bosbel!', 'Klim naar de bel in de boomhut.'],
   beach: ['Plons!', 'Zoek de grote waterglijbaan.'],
   carnival: ['Raak!', 'Gooi een bal naar de eendjes.'],
   winter: ['Sneeuwpret!', 'Verzamel sneeuwballen of maak geluid bij de sneeuwpop.'],
@@ -99,6 +101,8 @@ export const useBook = create<Book>((set) => ({
     for (let i = 0; i < 4; i++) for (const id of finds) removeKey('memory:' + i + ':' + id);
     removeKey('quilt:v1');
     clearSprints();
+    resetBeacon();
+    resetChick();
     removeKey('home:v1');
     for (const id of finds) removeKey('memory:' + id);
     pending.length = 0;

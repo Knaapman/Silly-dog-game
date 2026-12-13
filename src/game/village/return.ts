@@ -17,7 +17,7 @@ export function byDoor(p: PlayerRuntime) {
   const {id:region,x,z} = location(useJourney.getState().island,p.position);
   return (
     region !== null &&
-    region <= DREAM &&
+    region !== -9 && region <= DREAM &&
     p.position.y < 3 &&
     Math.hypot(x, z - (region === DREAM ? 10 : 16)) < 2.6
   );

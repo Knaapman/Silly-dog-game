@@ -5,9 +5,7 @@ import { BONUS, CX, ISLANDS } from '../src/game/islands/journey';
 test('finish three islands together, try the bonus and go back to free play', async ({ page }) => {
   const game = new Game(page);
   await game.open();
-  await page.getByLabel('Play', { exact: true }).click();
-  await game.seconds(1.6);
-  await page.getByTestId('animal-picker-go-0').click();
+  await game.start();
   await game.join('kb2');
   await page.keyboard.press('v');
   await page.locator('[data-place=islands]').click();
@@ -58,8 +56,8 @@ test('free play stays open from the start', async ({ page }) => {
   await game.seconds(1.5);
   await page.getByTestId('animal-picker-go-0').click();
   await page.keyboard.press('v');
-  await page.locator('[data-place=park]').click();
-  await page.locator('[data-park=free]').click();
+  await expect(page.locator('[data-place=park]')).toHaveCount(0);
+  await page.locator('[data-place=home]').click();
   await game.seconds(1.5);
   await expect(page.getByTestId('objective')).toHaveCount(0);
   await page.keyboard.press('v');

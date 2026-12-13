@@ -1,5 +1,10 @@
 import { Sprint } from './lands/Sprint';
 import { WorldContext,district,location,zone,zones,distanceToZone,type Zone } from './worldspace';
+import { Greenways } from './lands/Greenways';
+import { Wildwood } from './lands/Wildwood';
+import { Panorama } from './lands/Panorama';
+import { BeaconQuest } from './quests/BeaconQuest';
+import { ChickQuest } from './quests/ChickQuest';
 import { Footpaths } from './lands/Footpaths';
 import {useState, useLayoutEffect, type ReactNode} from 'react';
 import { takeFlip } from './village/stunt';
@@ -27,7 +32,7 @@ import { Talents } from './village/Talents';
 import { Dreamland } from './village/Dreamland';
 import { Station, WishGate, PostCat, PawTrail } from './village/Station';
 import { PORTRAIT_LAYER } from './player/closeup';
-import { inAdventure, VILLAGE, DREAM, YARD, useJourney } from './islands/journey';
+import { inAdventure, VILLAGE, YARD, useJourney } from './islands/journey';
 import { Island } from './islands/Island';
 import { Birds } from './world/Birds';
 import { Landmarks } from './world/Landmarks';
@@ -195,6 +200,14 @@ function jumpLead(p: PlayerRuntime) {
   return Math.min(3.4, Math.max(0, p.velocity.y - 7) * 0.25);
 }
 
+// A wider lens leaves a strip of sky without losing sight of nearby landings.
+function setFieldOfView(camera: THREE.Camera, fov: number) {
+  if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - fov) > 0.01) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+}
+
 /**
  * One shared camera that frames every player; when the children wander too far apart for that,
  * a camera each in split screen (see views.ts), joining up again when they come back together.
@@ -280,8 +293,8 @@ function CameraRig() {
       const up = Math.max(0, tmp.kid.y - 0.5);
       tmp.kid.y = up * 0.5 + Math.max(0, up - 3) * 0.5 + lead;
       v.focus.lerp(tmp.kid, 1 - Math.exp(-(5 + lead) * dt));
-      const dist = ((13 + lead * 0.7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
-      tmp.pos.set(v.focus.x, v.focus.y + dist * 0.8, v.focus.z + dist * 0.78);
+      const dist = (((local ? 11 : 13) + lead * 0.7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
+      tmp.pos.set(v.focus.x, v.focus.y + dist * (local ? 0.59 : 0.8), v.focus.z + dist * (local ? 0.93 : 0.78));
       v.cam.position.lerp(tmp.pos, 1 - Math.exp(-3.5 * dt));
       if (camState.shake > 0 && dt > 0) {
         const s = camState.shake * camState.shake;
@@ -289,7 +302,8 @@ function CameraRig() {
         v.cam.position.y += (random() - 0.5) * s;
       }
       v.look.lerp(v.focus, 1 - Math.exp(-6 * dt));
-      v.cam.lookAt(v.look.x, v.look.y + 0.6, v.look.z);
+      v.cam.lookAt(v.look.x, v.look.y + 0.6, v.look.z - (local ? dist * 0.28 : 0));
+      setFieldOfView(v.cam, local ? 57 : 45);
       return v;
     });
     [...viewOf.keys()].forEach((slot) => {
@@ -312,6 +326,8 @@ function CameraRig() {
       scene.fog = null;
       return;
     }
+    const island = useJourney.getState().island;
+    const park = island !== null && island < 0 && game.phase !== 'title';
     if (game.phase === 'title' || players.size === 0) {
       choosing.current = 0;
       desiredFocus.set(0, 0, 0);
@@ -343,15 +359,19 @@ function CameraRig() {
       if (local) desiredFocus.y += lead + Math.min(up, 3) * 0.2;
       const aspect = size.width / Math.max(1, size.height);
       const portraitBoost = aspect < 1.3 ? Math.min(1.7, 1.3 / aspect) : 1;
-      const base = region!==null&&region<=YARD?13:region === VILLAGE ? 10.1 : region === DREAM ? 10.5 : inAdventure() ? 8.6 : 11.5;
+      // Keep apparent scale constant when crossing an invisible district boundary.
+      const base = local ? 9.65 : inAdventure() ? 8.6 : 11.5;
       const near = base + (local ? Math.min(4, up * 0.33 + lead * 0.92) : 0);
       const normal = (THREE.MathUtils.clamp(near + spread * 1.6, near, 50) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * useSettings.getState().zoom;
       const dist = THREE.MathUtils.lerp(normal, 4.75 * portraitBoost * (kids[0]?.size ?? 1), choosing.current);
       camState.dist = dist;
       focus.lerp(desiredFocus, 1 - Math.exp(-(5 + lead) * dt));
       const adventure = inAdventure() ? 1 - choosing.current : 0;
-      desiredPos.set(focus.x, focus.y + dist * (0.74 - 0.36 * choosing.current - (region===VILLAGE || (region!==null&&region<=YARD) ? .073 : region===DREAM ? .22 : .245) * adventure),
-        focus.z + dist * (0.84 + 0.14 * choosing.current + 0.14 * adventure));
+      desiredPos.set(
+        focus.x,
+        focus.y + dist * (0.74 - 0.36 * choosing.current - (local ? 0.15 : 0.245) * adventure),
+        focus.z + dist * (0.84 + 0.14 * choosing.current + (local ? 0.09 : 0.14) * adventure)
+      );
     }
     camera.position.lerp(desiredPos, 1 - Math.exp(-5 * dt));
     camState.shake = Math.max(0, camState.shake - dt * 2.5);
@@ -361,8 +381,8 @@ function CameraRig() {
       camera.position.y += (random() - 0.5) * s;
     }
     lookAt.lerp(focus, 1 - Math.exp(-6 * dt));
-    const neighbourhood = location(useJourney.getState().island, focus).id;
-    const ahead = neighbourhood === VILLAGE ? 1.65 : neighbourhood === DREAM ? 2.4 : 3.25;
+    setFieldOfView(camera, park ? 57 - 12 * choosing.current : 45);
+    const ahead = park ? camState.dist * 0.28 : 3.25;
     forwardView.current = THREE.MathUtils.lerp(forwardView.current, ahead, 1 - Math.exp(-5 * dt));
     const lookAhead = inAdventure() ? forwardView.current * (1 - choosing.current) : 0;
     camera.lookAt(lookAt.x, lookAt.y + 0.6 + choosing.current * 0.052, lookAt.z - lookAhead);
@@ -621,7 +641,9 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
     const a=zone(anchor);
     let distance=Infinity;
     for(const p of players.values()) distance=Math.min(distance,distanceToZone(p.position.x+a.x,p.position.z+a.z,b));
-    const show=distance<(loaded.current?54:33);
+    // The camera sits roughly 9 m behind the player. Stream ahead in the
+    // last part of the mist, and avoid reloading on a quick change of course.
+    const show = distance < (loaded.current ? 54 : 38);
     if(players.size && show!==loaded.current){loaded.current=show;setPresent(show)}
   });
   const theme=themeFor(b.id);
@@ -634,21 +656,20 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
           <Streets /><House /><Market /><Playtime /><Talents />
           <Station /><Surprises/><Friends/><FireTruck/><Festival/><PortraitGarden/><PostCat /><WishGate /><Souvenir />
         </> : theme&&Toy ? <><LandFrame theme={theme}/><Toy/></> :
-          b.id===YARD ? <><Yard/><YardDoor/></> : <Dreamland/>}
-        {b.id!==VILLAGE && <Sprint id={b.id}/>}
+          b.id===-9 ? <Wildwood/> : b.id===YARD ? <><Yard/><YardDoor/></> : <Dreamland/>}
+        {b.id!==VILLAGE && b.id!==-9 && <Sprint id={b.id}/>}
         <Powers area={b.id}/><PawTrail/>
       </Contained>
     </DistrictModels>
   </WorldContext.Provider>
 }
 function WorldPark({anchor}:{anchor:number}){
- return <><Footpaths anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
+ return <><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
 }
 
 export function Scene() {
   const island = useJourney(s => s.island);
   const visitId = useJourney(s=>s.visitId);
-  const theme=themeFor(island);
 
   const reset = useGame(s => s.resetToken);
   const gl = useThree(s => s.gl);
@@ -663,7 +684,7 @@ export function Scene() {
       <Precompile />
       <DevHook />
       <SkyDome />
-      <fog attach="fog" args={island === null ? ['#d6f1ff', 100, 260] : theme?[theme.sky,23,56]:island===DREAM ? ['#c5bfff',23,55] : island===VILLAGE ? ['#b2e8fc',20,60] : ['#aeeaff', 18, 46]} />
+      <fog attach="fog" args={island === null ? ['#d6f1ff', 100, 260] : island < 0 ? ['#c2eaff', 24, 56] : ['#aeeaff', 18, 46]} />
       <Lighting />
       <CameraRig />
       <InputSystem />

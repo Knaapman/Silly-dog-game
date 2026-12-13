@@ -1,7 +1,7 @@
 import { keyNav } from './mapKeys';
 import { useBook } from '../game/village/book';
 import { travel } from '../game/village/places';
-import { inAdventure } from '../game/islands/journey';
+import { useJourney } from '../game/islands/journey';
 import { useEffect, useRef, useState } from 'react';
 import { playTap } from '../game/audio';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
@@ -33,8 +33,9 @@ export function MapIcon() {
 const point = ([x, z]: [number, number]) => ({ left: (x + 94) / 1.88 + '%', top: (z + 78) / 1.56 + '%' });
 
 function choose(i: number) {
-  if (!useGame.getState().mapOpen) return;
-  if (inAdventure()) travel('park');
+  const island = useJourney.getState().island;
+  if (!useGame.getState().mapOpen || (island !== null && island < 0)) return;
+  if (island !== null) travel('park');
   useBook.setState({ target: null, owner: null });
   if (i === STOPS.length) useGuide.getState().stop();
   else useGuide.getState().explore(i);

@@ -3,7 +3,8 @@ import { travel, islandHop } from '../game/village/places';
 
 import { useEffect, useRef, useState } from 'react';
 
-import { canNavigateMap, onUiNav, type UiNav } from '../game/input';
+import { canNavigateMap, onUiNav, padIdOf, type UiNav } from '../game/input';
+import { labels } from './padLabels';
 import { resumeIsland, ISLANDS, useJourney } from '../game/islands/journey';
 import { useGame } from '../game/store';
 import { CloseIcon } from './Icons';
@@ -12,9 +13,9 @@ import { MapIcon } from './ParkMap';
 export function Objective() {
   const { island, found, won, party, passport } = useJourney();
   const source = useGame((s) => s.players.find((p) => !p.bot)?.source);
-  const key = source === 'kb1' ? ' (R)' : source === 'kb2' ? ' (/)' : source === 'touch' ? '' : ' (Y)';
+  const key = source === 'kb1' ? ' (R)' : source === 'kb2' ? ' (/)' : !source || source === 'touch' ? '' : ' (' + labels(padIdOf(source))[3] + ')';
   const picking = useGame((s) => s.players.some((p) => p.picking));
-  if (island === null || picking) return null;
+  if (island === null || island < 0 || picking) return null;
   const def = ISLANDS[island];
   const ready = found.length === def.stops.length;
   const bonus = passport.bonus.includes(island);
@@ -86,7 +87,7 @@ export function IslandMap({ onBack }: { onBack: () => void }) {
   const select = (i: number) => {
     if (i > cleared && i < ISLANDS.length) return;
     if (i === ISLANDS.length + 1) return close(false);
-    if (i === ISLANDS.length) return travel('park');
+    if (i === ISLANDS.length) return travel('home');
     islandHop(i);
   };
   useEffect(() => {
@@ -155,7 +156,7 @@ export function IslandMap({ onBack }: { onBack: () => void }) {
           </button>
         )}
         <button className="visit-park" data-focus={focus === ISLANDS.length} onClick={() => select(ISLANDS.length)}>
-          <MapIcon /> Vrij spelen in het park
+          <MapIcon /> Terug naar De buurt
         </button>
       </section>
     </div>

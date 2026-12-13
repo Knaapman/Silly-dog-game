@@ -4,7 +4,6 @@ import { inAdventure } from '../game/islands/journey';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MapIcon } from './ParkMap';
 import { useBook } from '../game/village/book';
-import { travel } from '../game/village/places';
 import { canNavigateMap, onUiNav, onAlbumSwitch } from '../game/input';
 import { STICKERS, stickerById, useStickers, type Sticker } from '../game/stickers';
 import { FRIEND_STICKERS, hasGuide, useGuide } from '../game/guide';
@@ -138,6 +137,7 @@ export function StickerAlbum({ onBack, onWorld }: { onBack?: () => void; onWorld
     [onBack, onWorld]
   );
   const got = useStickers((s) => s.got);
+  const albumOnly = inAdventure();
 
   const [focus, setFocus] = useState(() =>
     Math.max(
@@ -159,17 +159,16 @@ export function StickerAlbum({ onBack, onWorld }: { onBack?: () => void; onWorld
       const s = STICKERS[i];
       if (!s) return;
       if (useStickers.getState().got.includes(s.id)) return close();
-      if (!hasGuide(s.id)) {
-        // nowhere in particular to go for this one (a party, a photo...): a little shake
+      if (albumOnly || !hasGuide(s.id)) {
+        // Classic sticker guides use the old park coordinates. Never transfer the party from this album.
         setNope(s.id);
         window.setTimeout(() => setNope(null), 450);
         return;
       }
-      if (inAdventure()) travel('park');
       useGuide.getState().start(s.id);
       close();
     },
-    [close]
+    [close, albumOnly]
   );
 
   useEffect(() => {
@@ -239,6 +238,7 @@ export function StickerAlbum({ onBack, onWorld }: { onBack?: () => void; onWorld
             <AlbumIcon />
             <PadHint side="up" />
           </button>
+          {albumOnly && <span className="text-center text-sm">Stickers uit het oude park</span>}
           <span className="hidden flex-wrap gap-1 sm:flex" aria-label={`${got.length} of ${STICKERS.length}`}>
             {STICKERS.map((s) => (
               <span key={s.id} className={`h-2.5 w-2.5 rounded-full ${got.includes(s.id) ? 'bg-amber-500' : 'bg-amber-200'}`} />

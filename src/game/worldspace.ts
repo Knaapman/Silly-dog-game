@@ -1,18 +1,119 @@
-import { createContext, useContext } from 'react';
-import { Vector3 } from 'three';
-import type { PlayerRuntime } from './runtime';
+import { createContext, useContext } from "react";
+import { Vector3 } from "three";
+import type { PlayerRuntime } from "./runtime";
 
-export type Zone = { id: number; x: number; z: number; w: number; h: number; name: string; hue: string; floor: string; emblem: string };
+export type Zone = {
+  id: number;
+  x: number;
+  z: number;
+  w: number;
+  h: number;
+  name: string;
+  hue: string;
+  floor: string;
+  emblem: string;
+};
 // Coordinates are in metres, relative to the village fountain.
 export const zones: Zone[] = [
-  { id: -1, x: 0, z: 0, w: 60, h: 48, name: 'De buurt', hue: '#ff6951', floor: '#95d563', emblem: 'house' },
-  { id: -2, x: -128, z: -126, w: 120, h: 120, name: 'Dromenland', hue: '#9a66db', floor: '#bca5ed', emblem: 'star' },
-  { id: -3, x: -128, z: 110, w: 90, h: 90, name: 'Bouwplaats', hue: '#f59324', floor: '#f2c888', emblem: 'block' },
-  { id: -4, x: -128, z: 0, w: 110, h: 100, name: 'Dinovallei', hue: '#4f9e4b', floor: '#afdf65', emblem: 'egg' },
-  { id: -5, x: 0, z: 110, w: 100, h: 90, name: 'Boerderij', hue: '#dfa526', floor: '#b9e675', emblem: 'carrot' },
-  { id: -6, x: 0, z: -126, w: 110, h: 110, name: 'Sneeuwberg', hue: '#408cdb', floor: '#e8fafa', emblem: 'snow' },
-  { id: -7, x: 128, z: 0, w: 120, h: 90, name: 'Spetterbaai', hue: '#02aabc', floor: '#ffe5a0', emblem: 'sun' },
-  { id: -8, x: 128, z: -126, w: 90, h: 80, name: 'Kermis', hue: '#e44983', floor: '#ffcccb', emblem: 'balloon' }
+  {
+    id: -1,
+    x: 0,
+    z: 0,
+    w: 60,
+    h: 48,
+    name: "De buurt",
+    hue: "#ff6951",
+    floor: "#95d563",
+    emblem: "house",
+  },
+  {
+    id: -2,
+    x: -128,
+    z: -126,
+    w: 120,
+    h: 120,
+    name: "Dromenland",
+    hue: "#9a66db",
+    floor: "#bca5ed",
+    emblem: "star",
+  },
+  {
+    id: -3,
+    x: -128,
+    z: 110,
+    w: 90,
+    h: 90,
+    name: "Bouwplaats",
+    hue: "#f59324",
+    floor: "#f2c888",
+    emblem: "block",
+  },
+  {
+    id: -4,
+    x: -128,
+    z: 0,
+    w: 110,
+    h: 100,
+    name: "Dinovallei",
+    hue: "#4f9e4b",
+    floor: "#afdf65",
+    emblem: "egg",
+  },
+  {
+    id: -5,
+    x: 0,
+    z: 110,
+    w: 100,
+    h: 90,
+    name: "Boerderij",
+    hue: "#dfa526",
+    floor: "#b9e675",
+    emblem: "carrot",
+  },
+  {
+    id: -6,
+    x: 0,
+    z: -126,
+    w: 110,
+    h: 110,
+    name: "Sneeuwberg",
+    hue: "#408cdb",
+    floor: "#e8fafa",
+    emblem: "snow",
+  },
+  {
+    id: -7,
+    x: 128,
+    z: 0,
+    w: 120,
+    h: 90,
+    name: "Spetterbaai",
+    hue: "#02aabc",
+    floor: "#ffe5a0",
+    emblem: "sun",
+  },
+  {
+    id: -8,
+    x: 128,
+    z: -126,
+    w: 90,
+    h: 80,
+    name: "Kermis",
+    hue: "#e44983",
+    floor: "#ffcccb",
+    emblem: "balloon",
+  },
+  {
+    id: -9,
+    x: 116,
+    z: 102,
+    w: 120,
+    h: 102,
+    name: "Springbos",
+    hue: "#35805d",
+    floor: "#8fd86a",
+    emblem: "tree",
+  },
 ];
 export const zone = (id: number) => zones[-id - 1];
 export type Point = { x: number; y: number; z: number };
@@ -22,8 +123,10 @@ export const WorldContext = createContext<District | null>(null);
 const zero = { x: 0, z: 0, id: 0, anchor: 0 };
 export const useWorldOffset = () => useContext(WorldContext) ?? zero;
 export let active: District | null = null;
-export const worldPoint = (p: Point) => (active ? { x: p.x + active.x, y: p.y, z: p.z + active.z } : p);
-export const localPoint = (p: Point) => (active ? { x: p.x - active.x, y: p.y, z: p.z - active.z } : p);
+export const worldPoint = (p: Point) =>
+  active ? { x: p.x + active.x, y: p.y, z: p.z + active.z } : p;
+export const localPoint = (p: Point) =>
+  active ? { x: p.x - active.x, y: p.y, z: p.z - active.z } : p;
 export function globalVector(v: Vector3) {
   const copy = v.clone();
   if (active) {
@@ -92,7 +195,17 @@ export function within<T>(space: District | null, fn: () => T): T {
   }
 }
 
-export type Crossing = { a: Zone; b: Zone; east: boolean; ax: number; az: number; bx: number; bz: number; len: number; yaw: number };
+export type Crossing = {
+  a: Zone;
+  b: Zone;
+  east: boolean;
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  len: number;
+  yaw: number;
+};
 export const crossings: Crossing[] = [];
 for (const [i, j] of [
   [2, 6],
@@ -104,15 +217,17 @@ for (const [i, j] of [
   [4, 3],
   [6, 1],
   [1, 5],
-  [8, 7]
+  [8, 7],
+  [5, 9],
+  [7, 9],
 ]) {
   const a = zone(-i),
     b = zone(-j),
-    east = a.z === b.z;
+    east = a.z === b.z || i === 5;
   const ax = a.x + (east ? a.w / 2 : 0),
     az = a.z + (east ? (i === 1 ? 9 : 0) : a.h / 2);
-  const bx = b.x - (east ? b.w / 2 : j === 1 ? 5 : 0),
-    bz = b.z - (east ? (j === 1 ? -9 : 0) : b.h / 2);
+  const bx = j === 9 && !east ? ax : b.x - (east ? b.w / 2 : j === 1 ? 5 : 0),
+    bz = j === 9 && east ? az : b.z - (east ? (j === 1 ? -9 : 0) : b.h / 2);
   const len = Math.hypot(bx - ax, bz - az),
     yaw = Math.atan2(bx - ax, bz - az);
   crossings.push({ a, b, east, ax, az, bx, bz, len, yaw });
@@ -121,10 +236,5 @@ export function onLand(anchor: number, p: Spot, margin = 0) {
   const origin = zone(anchor);
   const x = p.x + origin.x,
     z = p.z + origin.z;
-  for (const b of zones) if (distanceToZone(x, z, b) <= margin) return true;
-  for (const c of crossings) {
-    const u = Math.max(0, Math.min(1, ((x - c.ax) * (c.bx - c.ax) + (z - c.az) * (c.bz - c.az)) / (c.len * c.len)));
-    if (Math.hypot(x - c.ax - (c.bx - c.ax) * u, z - c.az - (c.bz - c.az) * u) <= 5 + margin) return true;
-  }
-  return false;
+  return Math.abs(x) <= 190 + margin && z >= -189 - margin && z <= 160 + margin;
 }

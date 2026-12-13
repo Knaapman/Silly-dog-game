@@ -8,7 +8,7 @@ test('fairground: ride together, exit independently, then find the mirror and th
   await g.seconds(0.6);
   await g.join('kb2');
   await page.keyboard.press('v');
-  await page.locator('[data-place=park]').click();
+  await page.locator('[data-place=quests]').click();
   await page.locator('[data-place=carnival]').click();
   await g.seconds(1.2);
   await g.teleport(0, -27, 1, -21.1);

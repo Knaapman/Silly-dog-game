@@ -34,7 +34,7 @@ test('Every world loads from the picture map and a child can return from each',a
  await game.seconds(1);await page.getByTestId('animal-picker-go-0').click();
  for(const [place,id] of Object.entries({yard:-3,dino:-4,farm:-5,winter:-6,beach:-7,carnival:-8})){
   await page.keyboard.press('v');
-  if(place==='carnival') await page.locator('[data-place=park]').click();
+  if(place==='carnival') await page.locator('[data-place=quests]').click();
   await page.locator('[data-place='+place+']').click();
   await game.seconds(1.3,true);
   expect(await page.evaluate(()=>(window as any).__silly.useJourney.getState().island)).toBe(id);

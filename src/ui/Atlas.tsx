@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import { playTap } from '../game/audio';
 import { usePhotos } from '../game/photo';
 import { canNavigateMap, onAlbumSwitch, onUiNav, type UiNav } from '../game/input';
+import { useJourney } from '../game/islands/journey';
+import { startChick, pauseChick, useChick, chickHints } from '../game/quests/ChickQuest';
+import { startBeacon, pauseBeacon, useBeacon, beaconHints } from '../game/quests/BeaconQuest';
 import { IslandMap } from './Journey';
 import { loadJson } from '../game/storage';
 import { useGame } from '../game/store';
@@ -72,8 +75,11 @@ function Memory({ id, owner, full = false }: { id: Find; owner: number | null; f
 }
 
 import { WalkingMap } from './WalkingMap';
-const world = [...places.filter((p) => p !== 'forest' && p !== 'carnival' && p !== 'park'), 'wheel', 'park'] as const;
-type Panel = 'walk' | 'main' | 'park' | 'islands' | 'trail' | 'stickers' | 'camera';
+const legacy = [...places.filter((p) => p !== 'forest' && p !== 'carnival' && p !== 'park'), 'wheel', 'park'] as const;
+const parkWorld = ['home', 'yard', 'farm', 'beach', 'winter', 'dino', 'moon', 'forest', 'wheel', 'quests'] as const;
+type Destination = (typeof parkWorld)[number] | (typeof legacy)[number];
+const destinationName = (id: Destination) => (id === 'wheel' ? 'Reuzenrad' : id === 'quests' ? 'Avonturen' : placeName(id));
+type Panel = 'quests' | 'walk' | 'main' | 'park' | 'islands' | 'trail' | 'stickers' | 'camera';
 const names = ['Kaart', 'Onze foto’s', 'Stickers'];
 const chapters = ['main', 'camera', 'stickers'] as const;
 
@@ -133,6 +139,27 @@ const sequence = order.concat(finds.filter((id) => !order.includes(id)));
 
 export function Atlas() {
   const { found: shared, personal, page } = useBook();
+  const connected = useJourney((s) => s.island !== null && s.island < 0);
+  const world: readonly Destination[] = connected ? parkWorld : legacy;
+  const chick = useChick();
+  const beacon = useBeacon();
+  const adventures = [
+    {
+      id: 'chick',
+      title: 'Red het kuiken',
+      route: 'Boerderij → Sneeuwberg → Boerderij',
+      hint: chickHints[chick.stage],
+      done: chick.done && !chick.stage
+    },
+    {
+      id: 'beacon',
+      title: 'Drie lichtjes',
+      route: 'Baai → Kermis → Dinovallei',
+      hint: beaconHints[beacon.stage === 4 ? 1 : beacon.stage || 1],
+      done: beacon.stage === 4
+    },
+    { id: 'carnival', title: 'Mik en gooi', route: 'Kermis', hint: keepsakes.prize[1], done: shared.includes('prize') }
+  ] as const;
   const kids = useGame((s) => s.players).filter((p) => !p.bot && !p.asleep);
   const source = useGame((s) => s.mapSource);
   const pad = source?.startsWith('pad');
@@ -147,6 +174,7 @@ export function Atlas() {
   const [focus, setFocus] = useState(0);
   const cursor = useRef(0);
   const moved = useRef(false);
+  const quests = panel === 'quests';
   const camera = panel === 'camera';
   const home = panel === 'main' && page === 'places';
   const book = panel === 'main' && !home;
@@ -160,9 +188,18 @@ export function Atlas() {
     .reverse()
     .slice(sheet * PER_PAGE, (sheet + 1) * PER_PAGE);
   const pages = Math.max(1, Math.ceil((camera ? photos.length : sequence.length) / PER_PAGE));
-  const tabs = park ? parkCards.length : home ? world.length : camera ? Math.max(film.length, 1) : cards.length;
+  const tabs = quests
+    ? adventures.length
+    : park
+      ? parkCards.length
+      : home
+        ? world.length
+        : camera
+          ? Math.max(film.length, 1)
+          : cards.length;
   const tabsForWalk = world.length + 1;
-  const columns = window.matchMedia('(max-aspect-ratio:4/5)').matches ? 2 : home ? 5 : 4;
+  const portrait = window.matchMedia('(max-aspect-ratio:4/5)').matches;
+  const columns = quests ? (portrait ? 1 : 3) : portrait ? 2 : home ? 5 : 4;
   function set(n: number) {
     moved.current = true;
     cursor.current = n;
@@ -188,8 +225,8 @@ export function Atlas() {
     narrate(slot === null ? 'Ons boek' : ['Rood', 'Blauw', 'Groen', 'Geel'][slot]);
   }
   function change() {
-    if (park || camera) {
-      show('main', park ? world.indexOf('park') : 0);
+    if (quests || park || camera) {
+      show('main', quests ? world.indexOf('quests') : park ? world.indexOf('park') : 0);
       return;
     }
     show('main');
@@ -202,7 +239,7 @@ export function Atlas() {
       playTap();
       return;
     }
-    if (park || camera) {
+    if (quests || park || camera) {
       change();
       return;
     }
@@ -224,9 +261,21 @@ export function Atlas() {
     if (home) {
       const place = world[i];
       if (place === 'wheel') return travel('carnival', null, null, true);
-      if (place === 'park' || place === 'islands') return show(place);
+      if (place === 'quests' || place === 'park' || place === 'islands') return show(place);
       if (place === 'moon' && !dreamOpen()) return narrate('Ontdek zes dingen om naar Dromenland te gaan.');
       travel(place);
+      return;
+    }
+    if (quests) {
+      const { id, hint } = adventures[i];
+      if (id !== 'chick') pauseChick(true);
+      if (id !== 'beacon') pauseBeacon(true);
+      if (id === 'carnival') return travel('carnival');
+      if (id === 'chick') startChick();
+      else startBeacon();
+      useGame.getState().setMapOpen(false);
+      playTap();
+      narrate(hint);
       return;
     }
     if (park) {
@@ -264,19 +313,19 @@ export function Atlas() {
               : 'Avonturenboek'
             : 'Kaart'
       : home
-        ? world[focus] === 'wheel'
-          ? 'Reuzenrad'
-          : placeName(world[focus])
-        : park
-          ? parkCards[focus]?.[1]
-          : book && cards[focus]
-            ? keepsakes[cards[focus]][found.includes(cards[focus]) ? 0 : 1]
-            : null;
+        ? destinationName(world[focus])
+        : quests
+          ? adventures[focus].title + '. ' + adventures[focus].hint
+          : park
+            ? parkCards[focus]?.[1]
+            : book && cards[focus]
+              ? keepsakes[cards[focus]][found.includes(cards[focus]) ? 0 : 1]
+              : null;
   useEffect(() => {
-    if (!spoken || detail || !moved.current || !(book || home || park || camera)) return;
+    if (!spoken || detail || !moved.current || !(book || home || park || quests || camera)) return;
     const token = window.setTimeout(() => narrate(spoken), 680);
     return () => window.clearTimeout(token);
-  }, [spoken, detail, book, home, park, camera]);
+  }, [spoken, detail, book, home, park, quests, camera]);
   useEffect(() => {
     if (panel === 'walk') {
       const back = () => show('main', tabsForWalk);
@@ -300,7 +349,7 @@ export function Atlas() {
         window.removeEventListener('keydown', key, true);
       };
     }
-    if (!home && !book && !park && !camera) return;
+    if (!home && !book && !park && !quests && !camera) return;
     function navigate(dir: UiNav) {
       if (dir === 'back') return close();
       if (dir === 'map') return change();
@@ -337,7 +386,7 @@ export function Atlas() {
     function press(e: KeyboardEvent) {
       if (keyNav[e.code]) e.preventDefault();
       if (e.repeat || !canNavigateMap(e)) return;
-      if (e.code === 'Escape' && (detail || park || camera)) {
+      if (e.code === 'Escape' && (detail || park || quests || camera)) {
         e.stopImmediatePropagation();
         close();
         return;
@@ -420,7 +469,17 @@ export function Atlas() {
               <MapIcon /> Wandelkaart
             </button>
           ) : (
-            <h2>{selected ? keepsakes[selected][0] : camera ? 'Onze foto’s' : park ? 'In het speelpark' : 'Waar gaan we heen?'}</h2>
+            <h2>
+              {selected
+                ? keepsakes[selected][0]
+                : camera
+                  ? 'Onze foto’s'
+                  : quests
+                    ? 'Kies een avontuur'
+                    : park
+                      ? 'In het speelpark'
+                      : 'Waar gaan we heen?'}
+            </h2>
           )}
           <div className="atlas-corner">
             {opener && kids.length > 1 && (
@@ -467,6 +526,28 @@ export function Atlas() {
               </button>
             </div>
           )
+        ) : quests ? (
+          <div className="destinations" style={{ gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))' }}>
+            {adventures.map(({ id, title, route, hint, done }, i) => (
+              <button
+                key={id}
+                data-quest={id}
+                data-place={id === 'carnival' ? id : undefined}
+                data-focus={focus === i}
+                onClick={() => choose(i)}
+                onMouseEnter={() => set(i)}
+                style={{ paddingBottom: '.5em', gap: '.16em' }}
+              >
+                <span className="postmark" style={{ width: portrait ? '48%' : '100%', background: '#9de7ff' }}>
+                  {id === 'chick' ? <ParkPostcard id="coop" /> : id === 'beacon' ? <Postmark place="beach" /> : <FindArt id="ducks" />}
+                </span>
+                <b>{title}</b>
+                <span style={{ color: '#226979', fontSize: '.76em' }}>{route}</span>
+                <span style={{ padding: '.35em .6em', fontSize: '.87em', lineHeight: 1.15 }}>{hint}</span>
+                {done && <Mark />}
+              </button>
+            ))}
+          </div>
         ) : park ? (
           <div className="destinations park-cards">
             {parkCards.map(([id, label], i) => (
@@ -488,13 +569,11 @@ export function Atlas() {
         ) : home ? (
           <div className="destinations">
             {world.map((place, i) => {
-              if (place === 'wheel')
+              if (place === 'wheel' || place === 'quests')
                 return (
                   <button key={place} data-place={place} data-focus={focus === i} onClick={() => choose(i)} onMouseEnter={() => set(i)}>
-                    <span className="postmark">
-                      <Postmark place="carnival" />
-                    </span>
-                    <b>Reuzenrad</b>
+                    <span className="postmark">{place === 'wheel' ? <Postmark place="carnival" /> : <ParkPostcard id="trail" />}</span>
+                    <b>{destinationName(place)}</b>
                   </button>
                 );
               const ids = finds.filter(
@@ -568,7 +647,7 @@ export function Atlas() {
                 <BookIcon />
                 {shared.length} / {finds.length} ontdekt
               </>
-            ) : park ? (
+            ) : park || quests ? (
               <button className="chapter" onClick={change}>
                 <MapIcon /> Kaart
               </button>

@@ -462,12 +462,12 @@ const pictures: Record<Find, ReactElement> = {
   ),
   forest: (
     <g>
-      <path d="M21 32Q8 59 32 58T43 32Z" fill={sand} />
-      <path d="M5 30C5 18 19 6 32 6S59 18 59 30C59 42 5 42 5 30Z" fill={berry} />
-      {dot(31, 19, 7, milk)}
-      {dot(14, 27, 4, milk)}
-      {dot(48, 26, 4.7, milk)}
-      <g transform="translate(32 46) scale(.76)">{happy}</g>
+      <circle cx="32" cy="11" r="6" fill={apricot} />
+      <circle cx="32" cy="48" r="9" fill={apricot} />
+      <path d="M8 46Q16 41 16 28C16 6 48 6 48 28Q48 41 56 46V49H8Z" fill={gold} />
+      <path d="M24 28Q24 23 29 21" fill="none" stroke={milk} strokeWidth="5" />
+      <path d="M9 33Q4 27 9 19M55 19Q60 27 55 33" fill="none" stroke={sea} strokeWidth="4" />
+      <path d="M14 42H50" stroke={apricot} strokeWidth="4" />
     </g>
   ),
   beach: (

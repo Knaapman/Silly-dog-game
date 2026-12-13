@@ -121,7 +121,7 @@ export const useJourney = create<Journey>((set, get) => ({
   visit: (island,arrival) => {
     if (island===DREAM && !dreamOpen()) return;
     const { passport } = get();
-    if (island !== null && island!==DREAM && island!==YARD && !themeFor(island) && island!==VILLAGE && (!ISLANDS[island] || island > passport.cleared)) return;
+    if (island !== null && island!==-9 && island!==DREAM && island!==YARD && !themeFor(island) && island!==VILLAGE && (!ISLANDS[island] || island > passport.cleared)) return;
     forgetPendingPhotos();
     useBook.setState({page:'places',last:null,target:null,owner:null});
     set({ island,visitId:get().visitId+1,arrival:island===null || (island===lands.carnival.id && arrival==='carnival') ? arrival??null : null, party: false, found: island === passport.cleared ? passport.collected : [], won: false });

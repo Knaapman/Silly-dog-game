@@ -14,7 +14,7 @@ test('seven courses require a start jump, check gates in order and track each ru
     if (!id) continue;
     const c = courses[-id - 1];
     await page.keyboard.press('v');
-    if (place === 'carnival') await page.locator('[data-place=park]').click();
+    if (place === 'carnival') await page.locator('[data-place=quests]').click();
     await page.locator('[data-place=' + place + ']').click();
     await g.seconds(1);
     const check = (slot: number) =>
