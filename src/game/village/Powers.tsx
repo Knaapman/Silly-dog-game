@@ -1,3 +1,5 @@
+import {worldPoint,active} from '../worldspace';
+import {localPoint} from '../worldspace';
 import { byDoor } from './return';
 import { useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -39,7 +41,7 @@ function milkJet(p: PlayerRuntime) {
     if (!obj.enabled || obj.heavy || obj.heldBy != null) continue;
     const body = obj.getBody();
     if (!body?.isDynamic()) continue;
-    const point = body.translation();
+    const point = localPoint(body.translation());
     const rx = point.x - x,
       rz = point.z - z;
     const u = rx * dx + rz * dz;
@@ -52,7 +54,7 @@ function milkJet(p: PlayerRuntime) {
 function atWall(p: PlayerRuntime, dx: number, dz: number) {
   const { world, rapier } = physics;
   if (!world || !rapier) return false;
-  const ray = new rapier.Ray(p.position, { x: dx, y: 0, z: dz });
+  const ray = new rapier.Ray(worldPoint(p.position), { x: dx, y: 0, z: dz });
   return !!world.castRay(
     ray,
     RADIUS * p.size + 0.42,
@@ -222,7 +224,7 @@ function Power({ info, game, paths, home }: { info: PlayerInfo; game: Game; path
     }
     // In the duck booth a held call keeps throwing balls, even on foot.
     const { x, y, z } = p.position;
-    if (useJourney.getState().island === lands.carnival.id && Math.abs(x) < 5.9 && z >= -9 && z <= -2.27 && y < 3) {
+    if ((active?.id??useJourney.getState().island) === lands.carnival.id && Math.abs(x) < 5.9 && z >= -9 && z <= -2.27 && y < 3) {
       state.owner = null;
       return;
     }
@@ -249,8 +251,8 @@ function Power({ info, game, paths, home }: { info: PlayerInfo; game: Game; path
   ) : null;
 }
 
-export function Powers() {
-  const region = useJourney((s) => s.island);
+export function Powers({area}:{area?:number}) {
+  const region = useJourney((s) => area??s.island);
   const reset = useGame((s) => s.resetToken);
   const list = useGame((s) => s.players);
   const key = region + '-' + reset;

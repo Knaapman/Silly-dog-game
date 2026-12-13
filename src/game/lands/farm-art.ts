@@ -197,24 +197,6 @@ export function backdrop() {
   barn(t);
   mill(t);
   for (const side of [-1, 1]) {
-    for (let i = -9; i <= 9; i++) {
-      const z = 2.24 * i;
-      t.block(cream, [side * 21.35, 0.71, z], [0.35, 1.422, 0.35], 0.082);
-      for (const h of [0.416, 1.06]) t.block('#ffd29b', [side * 21.42, h, z], [0.198, 0.236, 2.294]);
-      t.egg(i % 2 ? '#8ecf45' : '#63bd51', [side * 22.2, 0.798, z], [1.223, 1.254 + Math.cos(i) * 0.3, 1.4]);
-    }
-    for (const [i, z] of [-18, -11, -4, 4, 14, 19].entries()) {
-      const x = side * 22.73,
-        h = i % 2 ? 4.8 : 3.9;
-      t.disc(bark, [x, h / 2, z], 0.48, h, up);
-      t.egg(i % 2 ? '#4fb149' : '#7fc639', [x, h, z], [2.681, 2.871, 2.56]);
-      for (let j = 0; j < 6; j++) {
-        const a = j * 1.047;
-        t.egg('#ff4a26', [x - side * 2.252, h + 1.349 * Math.sin(a), z + 1.232 * Math.cos(a)], [0.286, 0.291, 0.282]);
-      }
-    }
-    for (let i = -4; i <= 4; i++)
-      t.egg(i % 2 ? '#a2d850' : '#6dc958', [i * 5.49, 0.418, side * 23.692], [3.82, 2.016 + Math.cos(i) * 1.05, 2.87]);
     for (let i = 0; i < 15; i++) {
       const x = side * (5.48 + ((i * 3.252) % 13.83)),
         z = 4.5 + ((i * 4.721) % 14.32);
@@ -283,7 +265,11 @@ export function chick() {
 export function carrot(golden = false) {
   const t = new Toys();
   for (let i = 0; i < 6; i++)
-    t.egg(golden ? (i % 2 ? '#ffcf1d' : '#ffeb5d') : i % 2 ? '#ff8224' : '#ff9224', [0, 0.14 + i * 0.239, 0], [0.203 + 0.082 * i, 0.258, 0.203 + 0.082 * i]);
+    t.egg(
+      golden ? (i % 2 ? '#ffcf1d' : '#ffeb5d') : i % 2 ? '#ff8224' : '#ff9224',
+      [0, 0.14 + i * 0.239, 0],
+      [0.203 + 0.082 * i, 0.258, 0.203 + 0.082 * i]
+    );
   for (const d of [-1, 1]) {
     t.egg(coal, [d * 0.186, 1.233, 0.538], [0.054, 0.084, 0.05]);
     t.egg(rose, [d * 0.332, 1.124, 0.423], [0.118, 0.05, 0.056]);

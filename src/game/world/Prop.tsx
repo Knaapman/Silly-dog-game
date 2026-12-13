@@ -1,3 +1,4 @@
+import {useWorldOffset} from '../worldspace';
 import {
   BallCollider,
   ConeCollider,
@@ -243,11 +244,12 @@ export function Prop({ kind, position, rotation, color, splatty, edible, onEaten
   const entryRef = useRef<PropEntry | null>(null);
   const resetToken = useGame((s) => s.resetToken);
 
+  const area=useWorldOffset();
   const reset = () => {
     const rb = body.current;
     if (!rb) return;
     rb.setEnabled(true);
-    rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true);
+    rb.setTranslation({ x: area.x+position[0], y: position[1], z: area.z+position[2] }, true);
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(rotation ?? [0, 0, 0])));
     rb.setRotation(q, true);
     rb.setLinvel({ x: 0, y: 0, z: 0 }, true);

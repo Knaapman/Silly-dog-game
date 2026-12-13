@@ -1,14 +1,15 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { seededRandom } from '../clock';
 import { milk, gold, sea } from './toys';
+import { sites, pits } from './buildings';
 
 // Painted toy city with a continuous road. Every model sits on the same flat surface.
 export function makeMat() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 2048;
   const c = canvas.getContext('2d', { alpha: false })!;
-  c.scale(32, 32);
-  c.translate(32, 32);
+  c.scale(2048 / 90, 2048 / 90);
+  c.translate(45, 45);
   const rand = seededRandom(216);
   const rect = (x: number, z: number, w: number, h: number, r: number) => {
     c.beginPath();
@@ -21,7 +22,52 @@ export function makeMat() {
     c.fill();
   };
   c.fillStyle = '#92ce67';
-  c.fillRect(-32, -32, 64, 64);
+  c.fillRect(-45, -45, 90, 90);
+  for (let i = 0; i < 2400; i++) {
+    const x = rand() * 90 - 45,
+      z = rand() * 90 - 45;
+    oval(x, z, 0.11, 0.08, i % 4 ? '#72c16b' : '#d8e977');
+  }
+  for (const z of pits) {
+    oval(-31, z + 3, 12, 10.5, '#efa452');
+    for (let i = 0; i < 5; i++)
+      oval(-31, z + 3, 11.6 - i * 1.6, 10.1 - i * 1.4, ['#fdde80', '#f4bd63', '#eb9d52', '#db884c', '#c87241'][i]);
+    for (let i = 0; i < 350; i++) {
+      const a = rand() * Math.PI * 2,
+        d = Math.sqrt(rand()) * 10;
+      oval(-31 + d * Math.sin(a), z + 3 + d * 0.88 * Math.cos(a), 0.12, 0.068, i % 2 ? '#e79252' : '#f9d477');
+    }
+    // Tyre tracks to the shovel, with a round boarding spot.
+    for (let k = 0; k < 8; k++)
+      for (const d of [-1, 1]) {
+        c.fillStyle = '#986747';
+        c.fillRect(-29 + 0.55 * k, z + 0.65 * d, 0.28, 0.45);
+      }
+    oval(-31, z, 2.52, 2.52, milk);
+    oval(-31, z, 2.32, 2.32, gold);
+  }
+  for (const { x, z, color } of sites) {
+    c.fillStyle = '#f9dfa5';
+    rect(x - 5, z - 3.7, 10, 10, 1.3);
+    c.fill();
+    c.strokeStyle = color;
+    c.lineWidth = 0.2;
+    c.setLineDash([0.68, 0.35]);
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = '#feeec7';
+    rect(x - 9, z + 3.1, 9, 2.4, 0.4);
+    c.fill();
+    for (let i = 0; i < 4; i++) {
+      c.strokeStyle = color;
+      c.lineWidth = 0.3;
+      c.beginPath();
+      c.moveTo(x - 7 + i, z + 3.7);
+      c.lineTo(x - 6.44 + i, z + 4.3);
+      c.lineTo(x - 7 + i, z + 4.9);
+      c.stroke();
+    }
+  }
   c.fillStyle = '#f0bd78';
   rect(-22.5, -22.5, 45, 45, 5.1);
   c.fill();
@@ -29,6 +75,22 @@ export function makeMat() {
     const r = rand() * 0.16 + 0.043;
     oval(rand() * 44 - 22, rand() * 44 - 22, r, r * 0.65, i % 3 ? '#e4ad65' : '#f9d290');
   }
+  const roads = () => {
+    rect(-24, -29, 50, 58, 6);
+    for (const z of [-8, 8]) {
+      c.moveTo(-24, z);
+      c.lineTo(-16, z);
+      c.moveTo(16, z);
+      c.lineTo(26, z);
+    }
+    for (const x of [-10, 10]) {
+      c.moveTo(x, -15.7);
+      c.lineTo(x, -29);
+      c.moveTo(x, 15.7);
+      c.lineTo(x, 29);
+    }
+    c.roundRect(-16, -15.7, 32, 31.4, 6);
+  };
   for (const [width, col] of [
     [7.52, '#d58e55'],
     [7.12, '#ffc450'],
@@ -36,7 +98,7 @@ export function makeMat() {
     [5.91, '#657889'],
     [5.13, '#72899e']
   ] as const) {
-    rect(-16, -15.7, 32, 31.4, 6);
+    roads();
     c.lineWidth = width;
     c.strokeStyle = col;
     c.stroke();
@@ -46,6 +108,11 @@ export function makeMat() {
   c.strokeStyle = '#ffeca7';
   c.stroke();
   c.setLineDash([]);
+  for (let i = -2; i <= 2; i++) {
+    c.fillStyle = milk;
+    for (const x of [-24, 26]) c.fillRect(x - 2.36, i * 0.81 - 0.21, 4.72, 0.42);
+    for (const z of [-29, 29]) c.fillRect(i * 0.81 - 0.21, z - 2.36, 0.42, 4.72);
+  }
   c.strokeStyle = '#cf955b';
   c.lineWidth = 0.149;
   for (let j = 0; j < 2; j++) {

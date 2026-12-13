@@ -1,5 +1,5 @@
 import {useMemo} from 'react';
-import {CuboidCollider,RigidBody} from '@react-three/rapier';
+
 import {Sculpt} from '../player/sculpt';
 import type {lands,Land} from './themes';
 
@@ -7,19 +7,6 @@ type Theme=typeof lands[Land];
 function landscape(t?:Theme){
  const s=new Sculpt();
  if(t){
- for(let side=0;side<4;side++){
-   const angle=side*Math.PI/2, a=Math.round(Math.cos(angle)),b=Math.round(Math.sin(angle));
-   for(let i=0;i<15;i++){
-     const x=-21+i*3;
-     const h=.55+.23*Math.cos(i*13.8);
-     s.oval(i%3?t.rim:t.back,[x*a+22*b,0,x*b-22*a],[2,h,2],[0,0,0],9);
-     if(i%2===0&&side!==2){
-       const y=(t.id===-7?1.7:5)+Math.cos(i+side)*2;
-       s.oval(i%4?t.back:t.rim,[x*1.35*a+30*b,-1,x*1.35*b-30*a],[6,y+2,6],[0,0,0],12);
-       if(t.id===-6)s.oval('#ffffff',[x*1.35*a+30*b,y-.5,x*1.35*b-30*a],[4.6,2.1,4.6]);
-     }
-   }
- }
  // Small flecks in the surface and a line of marching footprints at the gate.
  for(let i=0;i<270;i++){
    const x=20.7*Math.sin(i*18.753),z=20.7*Math.sin(i*6.971);
@@ -44,13 +31,7 @@ function landscape(t?:Theme){
 export function LandFrame({theme}:{theme:Theme}){
  const ground=useMemo(()=>landscape(theme),[theme]);
  return <>
-  <mesh receiveShadow rotation-x={-Math.PI/2}><planeGeometry args={[56,56]}/><meshLambertMaterial color={theme.floor}/></mesh>
   <mesh receiveShadow castShadow geometry={ground}><meshLambertMaterial vertexColors/></mesh>
-  <RigidBody type="fixed" colliders={false}>
-   <CuboidCollider args={[23,1,23]} position={[0,-1,0]}/>
-   {[-22,22].map(d=><CuboidCollider key={'x'+d} args={[1,24,23]} position={[d,16,0]}/>)}
-   {[-22,22].map(d=><CuboidCollider key={'z'+d} args={[23,24,1]} position={[0,16,d]}/>)}
-  </RigidBody>
  </>
 }
 

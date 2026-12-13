@@ -4,7 +4,6 @@ const snow = '#ffffff',
   navy = '#33345c',
   gold = '#ffca28',
   coral = '#f64156';
-const spruce = ['#1a8091', '#369ca1', '#52bcc7'];
 
 export const bells: Point[] = [
   [7, 1.3, -8],
@@ -24,86 +23,6 @@ export const marshmallows: Point[] = [
 ];
 export function landscape() {
   const g = new Sculpt();
-  for (let i = 0; i < 37; i++) {
-    const side = i % 2 === 0;
-    const x = side ? (i % 4 ? 1 : -1) * 23.35 : -20 + 2.25 * (i % 19);
-    const z = side ? -19 + 2.2 * (Math.floor(i / 2) % 18) : i % 4 === 1 ? -23.45 : 24.5;
-    const m = 1.14 + 0.24 * Math.cos(i * 14);
-    g.oval(i % 3 ? '#d8f6ff' : '#bde6fe', [x, 0.16, z], [3.3, 1.08 * m, 3.8], undefined, 9);
-    if (z > 15 || i % 5 === 0) continue;
-    const h = m * (3.7 + 0.7 * (i % 4));
-    for (let k = 0; k < 3; k++) {
-      const y = 0.5 + k * h * 0.226,
-        r = m * (1.9 - 0.33 * k);
-      g.sweep(
-        spruce[k],
-        [
-          [x, y, z],
-          [x, y + 0.42, z],
-          [x, y + h * 0.54, z]
-        ],
-        [r * 0.9, r, 0.08],
-        1,
-        undefined,
-        10
-      );
-      g.sweep(
-        snow,
-        [
-          [x, y + 0.51, z],
-          [x, y + 0.72, z],
-          [x, y + h * 0.6, z]
-        ],
-        [r * 0.84, r * 0.9, 0.09],
-        1,
-        undefined,
-        10
-      );
-    }
-    if (i % 3 === 0) {
-      g.star([x, h * 1.04 + 0.76, z], 0.45);
-      for (let j = 0; j < 5; j++) {
-        const a = 1.16 * (j - 2),
-          r = m * (1.72 - 0.3 * (j % 3));
-        g.oval(
-          [coral, gold, '#a06cee'][j % 3],
-          [x + Math.sin(a) * r, 1.01 + (j % 3) * h * 0.226, z + Math.cos(a) * r],
-          [0.23, 0.26, 0.23],
-          undefined,
-          8
-        );
-      }
-    }
-  }
-  for (let i = 0; i < 9; i++) {
-    const x = -29 + 7 * i,
-      h = 9 + 4 * Math.sin(i * 18),
-      z = -25 - 3 * (i % 2);
-    g.sweep(
-      '#92b7ed',
-      [
-        [x, 0, z],
-        [x, h * 0.55, z],
-        [x, h, z]
-      ],
-      [7, 4, 0.2],
-      1,
-      undefined,
-      8
-    );
-    g.sweep(
-      '#ecfaff',
-      [
-        [x, h * 0.65, z],
-        [x, h * 0.76, z],
-        [x, h + 0.35, z]
-      ],
-      [3.6, 2.9, 0.05],
-      1,
-      undefined,
-      8
-    );
-  }
   // Frozen lake, tracks and the peppermint slalom poles.
   g.oval('#8bd9f4', [7, -0.02, 0], [8.65, 0.058, 17.4], undefined, 44);
   g.oval('#98eaff', [7, 0, 0], [8.2, 0.049, 17], undefined, 46);

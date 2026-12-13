@@ -1,3 +1,4 @@
+import {resetBuildings} from '../yard/buildings';
 import { useVillageMemory } from './memory';
 import { rumble, type SourceId } from '../input';
 import { players } from '../runtime';
@@ -92,6 +93,7 @@ export const useBook = create<Book>((set) => ({
   reset: () => {
     removeKey(key);
     useVillageMemory.getState().reset();
+    resetBuildings();
     removeKey(albumKey);
     for (let i = 0; i < 4; i++) for (const id of finds) removeKey('memory:' + i + ':' + id);
     removeKey('quilt:v1');

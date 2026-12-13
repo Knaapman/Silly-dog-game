@@ -1,3 +1,4 @@
+import {worldPoint} from '../worldspace';
 import { CylinderCollider, RigidBody, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -150,7 +151,7 @@ export function ShoppingCart() {
         poof([s.x, 1, s.z], '#ffeec7', 12);
         Object.assign(s, HOME, { idle: 0, vx: 0, vz: 0 });
         // Don't sweep across the entire town and fling all props on the way home.
-        body.current.setTranslation({ x: s.x, y: 0, z: s.z }, true);
+        body.current.setTranslation(worldPoint({ x: s.x, y: 0, z: s.z }), true);
         poof([s.x, 1, s.z], '#ffeec7', 12);
         playPoof([s.x, 1, s.z]);
       }
@@ -183,7 +184,7 @@ export function ShoppingCart() {
       }
       if (driver) rumble(driver.source as SourceId, 0.4, 0.6, 160);
     }
-    body.current.setNextKinematicTranslation({ x: s.x, y: 0, z: s.z });
+    body.current.setNextKinematicTranslation(worldPoint({ x: s.x, y: 0, z: s.z }));
     s.wheel += dt * Math.hypot(s.vx, s.vz);
     const bob = Math.sin(s.wheel * 2.9) * 0.026;
     model.current.position.y = bob;

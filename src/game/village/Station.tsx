@@ -1,3 +1,4 @@
+import {active} from '../worldspace';
 import { makeFish } from './friends-art';
 import { fishGame } from './friends-cat';
 import {lands,type Land} from '../lands/themes';
@@ -299,7 +300,7 @@ function Trail({ slot }: { slot: number }) {
     const book=useBook.getState();
     const {owner}=book;
     let target=book.target;
-    const p=players.get(slot), region=useJourney.getState().island;
+    const p=players.get(slot), region=active?.id??useJourney.getState().island;
     const s=idle.current, now=gameNow();
     group.visible=false;
     if(!p||p.asleep||p.bot||useGame.getState().players.find(a=>a.slot===slot)?.picking){s.since=now;return;}

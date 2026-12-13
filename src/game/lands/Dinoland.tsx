@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { CylinderCollider, RigidBody } from '@react-three/rapier';
+import { DinoTrails } from './DinoTrails';
 import * as T from 'three';
 import { assistance, practice } from '../assist';
 import { playBoing, playCheep, playCrack, playRoar, playTwinkle, playXylo } from '../audio';
@@ -11,7 +11,6 @@ import { canBoard, players, rider, spawners, type PlayerRuntime } from '../runti
 import { useGame } from '../store';
 import { discover } from '../village/book';
 import { BabyDinos } from '../world/Critters';
-import { useSeeThrough } from '../world/seeThrough';
 import * as art from './dino-art';
 import { safari } from './dino-goal';
 
@@ -84,7 +83,14 @@ const seats = [
   [-0.73, -1.03],
   [0.73, -1.03]
 ];
-const clamp = (v: number) => T.MathUtils.clamp(v, -17, 17);
+// The triceratops is large: let it roam between the meadows, but leave
+// enough room to dismount beside the cave, log bridge and mountain.
+const clamp = (v: number) => T.MathUtils.clamp(v, -49, 49);
+function openTrail(x: number, z: number) {
+  if (x > 8 && z < -23 && z > -39) return false;
+  if (x < -19 && x > -45 && z < -8 && z > -42) return false;
+  return true;
+}
 function Safari() {
   const body = useMemo(art.torso, []);
   const face = useMemo(art.head, []);
@@ -131,7 +137,10 @@ function Safari() {
       p.hold(null);
       st.off.set(p, now + 2.4);
       if (active) {
-        st.point.set(clamp(pos.x + seats[seat.index][0] * 5), 0, Math.min(19, pos.z + 3.1));
+        const x = clamp(pos.x + seats[seat.index][0] * 5),
+          z = Math.min(44, pos.z + 3.1);
+        st.point.set(x, 0, z);
+        if (!openTrail(x, z)) st.point.set(pos.x, 0, Math.min(44, pos.z + (pos.z < -23 ? -3 : 3)));
         p.launchTo(st.point, 4.85);
       }
     }
@@ -154,8 +163,10 @@ function Safari() {
     const k = 1 - Math.exp(-dt * (moving ? 5.4 : 8 + help * 8));
     st.velocity.x += ((moving ? dx * 8.6 : 0) - st.velocity.x) * k;
     st.velocity.y += ((moving ? dz * 8.6 : 0) - st.velocity.y) * k;
-    pos.x = clamp(pos.x + dt * st.velocity.x);
-    pos.z = T.MathUtils.clamp(pos.z + dt * st.velocity.y, -11.2, 12);
+    const nx = clamp(pos.x + dt * st.velocity.x),
+      nz = T.MathUtils.clamp(pos.z + dt * st.velocity.y, -44, 44);
+    if (openTrail(nx, pos.z)) pos.x = nx;
+    if (openTrail(pos.x, nz)) pos.z = nz;
     safari.mount[0] = pos.x;
     safari.mount[1] = pos.z;
     const speed = st.velocity.length();
@@ -202,7 +213,7 @@ function Safari() {
         emit('star', flower.position, { count: 22, color: art.colours[i], speed: 3, up: 5 });
         if (st.collected.size === art.blooms.length) {
           st.reset = now + 7;
-          burstConfetti(head.current.getWorldPosition(st.point));
+          burstConfetti(st.point.copy(head.current.position).applyQuaternion(g.quaternion).add(pos));
           playTwinkle(pos);
           for (const p of st.riders.keys()) {
             discover('safari', p.slot);
@@ -254,59 +265,14 @@ function Safari() {
   );
 }
 
-function Volcano() {
-  const scenery = useMemo(art.cliffs, []);
+export function Dinoland() {
   const terrain = useMemo(art.glade, []);
-  const volcano = useRef<T.Mesh>(null);
-  const next = useRef(0);
-  const sing = useRef(0);
-  useSeeThrough(volcano, 0, -18, 6);
-  useGameFrame((_, dt) => {
-    if (!dt) return;
-    const t = gameClock.time;
-    // A roar at the foot of the mountain gets a fountain of confetti in reply.
-    if (t > sing.current)
-      for (const p of players.values()) {
-        if (!playing(p) || Math.hypot(p.position.x, p.position.z + 18) > 10 || !controls(p).pressed.noise) continue;
-        sing.current = t + 1.5;
-        burstConfetti([0, 7, -18], 74, 10);
-        emit('heart', [0, 7, -18], { count: 17, life: 2, speed: 5, up: 6 });
-        playXylo(5, [0, 7, -18]);
-        break;
-      }
-    if (next.current > t) return;
-    next.current = t + 0.18;
-    emit('puff', [0, 6.99, -18], {
-      count: 2,
-      color: ['#fee4e9', '#fff1bb', '#f2ffc6'],
-      up: 3,
-      speed: 1.22,
-      size: 0.86,
-      spread: 1.27,
-      life: 2.46
-    });
-    if (Math.cos(t * 2.7) > 0.88) emit('star', [0, 7, -18], { count: 4, speed: 2, up: 7, color: art.colours });
-  });
   return (
     <>
       <mesh geometry={terrain} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
-      <mesh geometry={scenery} ref={volcano}>
-        <meshLambertMaterial vertexColors />
-      </mesh>
-      <RigidBody type="fixed" colliders={false}>
-        <CylinderCollider args={[1.3, 5.25]} position={[0, 1.25, -18]} />
-        <CylinderCollider args={[2, 3.2]} position={[0, 4.5, -18]} />
-      </RigidBody>
-    </>
-  );
-}
-
-export function Dinoland() {
-  return (
-    <>
-      <Volcano />
+      <DinoTrails />
       <Nursery />
       <Safari />
     </>

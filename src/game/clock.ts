@@ -1,3 +1,5 @@
+import { WorldContext, active, within } from './worldspace';
+import { useContext } from 'react';
 import { useFrame, type RootState } from '@react-three/fiber';
 import { useRef } from 'react';
 import { reportFault } from './faults';
@@ -28,7 +30,8 @@ let timers: Timer[] = [];
 
 /** Run fn after this many seconds of game time. Returns a cancel function. */
 export function after(seconds: number, fn: () => void) {
-  const timer: Timer = { at: gameClock.time + seconds, fn, cancelled: false };
+  const area=active;
+  const timer: Timer = { at: gameClock.time + seconds, fn:area?()=>within(area,fn):fn, cancelled: false };
   timers.push(timer);
   return () => {
     timer.cancelled = true;
@@ -101,7 +104,8 @@ function contained(h: Health, where: string, fn: () => void) {
 /** useFrame for game logic: dt is game time (0 while paused, never more than MAX_STEP). */
 export function useGameFrame(callback: (state: RootState, dt: number) => void, priority = 0) {
   const health = useRef<Health>({ fails: 0, rest: 0 });
-  useFrame((state) => contained(health.current, 'game frame', () => callback(state, gameClock.dt)), priority);
+  const area=useContext(WorldContext);
+  useFrame((state) => contained(health.current, 'game frame', () => within(area,()=>callback(state, gameClock.dt))), priority);
 }
 
 /** useFrame with real time (the camera, the sky, sounds), with errors kept inside it too. */

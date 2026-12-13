@@ -6,7 +6,6 @@ const tau = Math.PI * 2;
 const ink = '#29204d';
 const cream = '#fff9ed';
 export const rainbow = ['#ff659b', '#ffad6e', '#ffe880', '#63efcd', '#57cfff', '#a288ff'];
-export const radius = 17;
 
 function cloud(s: Sculpt, x: number, y: number, z: number, size: number, col: string) {
   s.oval(col, [x, y, z], [size, size * 0.29, size * 0.52], undefined, 12);
@@ -64,15 +63,6 @@ export function blanket() {
 export function horizon() {
   const s = new Sculpt();
   const random = seededRandom(808);
-  for (let i = 0; i < 53; i++) {
-    const angle = (tau * i) / 53,
-      x = Math.cos(angle),
-      z = Math.sin(angle);
-    const r = 1.8 + random() * 1.25;
-    s.oval(i % 3 === 0 ? '#ffd4ec' : '#f7ecff', [x * (radius + 1), -0.5, z * (radius + 1)], [r, r * 0.5, r], undefined, 12);
-    s.oval('#ffeeff', [x * (radius - 0.3), -0.29, z * (radius - 0.3)], [1.32, 0.56, 1.32], undefined, 12);
-    if (i % 3 !== 0) cloud(s, x * 28, random() * 4 - 2, z * 28, 3 + random() * 3, i % 2 ? '#f5bcf3' : '#ace6ff');
-  }
   for (const [x, y, z, r] of [
     [0, 0, -18, 8.4],
     [15, -1, -15, 4.8],

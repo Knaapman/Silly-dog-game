@@ -12,9 +12,21 @@ import { useGame } from '../store';
 import { discover } from '../village/book';
 import type { BuildGame } from './Yard';
 import * as toys from './toys';
+import { worldPoint } from '../worldspace';
+import { blocked, deckAt } from './buildings';
+import { tipAtHouse } from './Works';
 
-const home = { x: 5, z: 0, yaw: -0.507 };
-const bundles = [
+const first = { x: 5, z: 0, yaw: -0.507 };
+const second = { x: -24, z: -29, yaw: Math.PI * 0.5 };
+const depots = [
+  [-24, -18],
+  [-24, 22],
+  [26, 19],
+  [26, -20],
+  [-8, -29],
+  [6, 29]
+];
+const central = [
   [6, 4.27],
   [-9, 8.18],
   [-3, 8.18],
@@ -30,7 +42,7 @@ const lights = [
   [-16, 0]
 ];
 const input = (p: PlayerRuntime) => getInput(p.source as SourceId);
-const clamp = (value: number) => T.MathUtils.clamp(value, -20.71, 20.71);
+const clamp = (value: number) => T.MathUtils.clamp(value, -40, 40);
 const wheels = [
   [-0.934, 1.151],
   [0.934, 1.151],
@@ -39,7 +51,10 @@ const wheels = [
 ];
 const active = (p: PlayerRuntime) => !p.asleep && !p.bot && !useGame.getState().players.find((info) => info.slot === p.slot)?.picking;
 
-export function Truck({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }) {
+export function Truck({ game, blocks, quarry = false }: { game: BuildGame; blocks: T.BufferGeometry[]; quarry?: boolean }) {
+  const home = quarry ? second : first;
+  const name = quarry ? 'quarryTruck' : 'truck';
+  const bundles = quarry ? depots : central;
   const body = useRef<RapierRigidBody>(null);
   const model = useRef<T.Group>(null),
     tires = useRef<T.Group>(null),
@@ -56,7 +71,7 @@ export function Truck({ game, blocks }: { game: BuildGame; blocks: T.BufferGeome
       empty: 0,
       lastBump: -1,
       tip: -2,
-      cargo: 0,
+      cargo: quarry ? -1 : 0,
       riders: [] as PlayerRuntime[],
       cool: new Map<number, number>(),
       refill: bundles.map(() => 0),
@@ -65,19 +80,22 @@ export function Truck({ game, blocks }: { game: BuildGame; blocks: T.BufferGeome
       boost: 0,
       laps: 0
     }),
-    []
+    [home, quarry, bundles]
   );
   const seat = useMemo(() => new T.Vector3(), []);
 
   useEffect(() => {
-    debugInfo.truck = cart;
+    debugInfo[name] = cart;
+    game.fleet.push(cart);
     return () => {
-      delete debugInfo.truck;
+      delete debugInfo[name];
+      const index = game.fleet.indexOf(cart);
+      if (index !== -1) game.fleet.splice(index, 1);
       for (const p of cart.riders) p.hold(null);
       cart.riders.length = 0;
       for (const g of Object.values(art)) g.dispose();
     };
-  }, [cart, art]);
+  }, [cart, art, name, game]);
 
   useGameFrame((_, dt) => {
     if (!dt || !body.current || !model.current || !tires.current || !bin.current || !brick.current || !supplies.current) return;
@@ -95,13 +113,21 @@ export function Truck({ game, blocks }: { game: BuildGame; blocks: T.BufferGeome
         const d = i === 0 ? -3 : 3;
         seat.set(clamp(s.x + d * Math.cos(s.yaw)), 0, clamp(s.z - d * Math.sin(s.yaw)));
         if (Math.hypot(seat.x + 6, seat.z + 7) < 2.06) seat.set(s.x, 0, s.z);
-        p.launchTo(seat, 4.2);
+        seat.y = deckAt(seat.x, seat.z);
+        p.launchTo(seat, 4.2 + Math.max(seat.y, deckAt(s.x, s.z)));
       }
       s.riders.splice(i, 1);
       s.cool.set(p.slot, t + 1.85);
     }
     for (const p of players.values()) {
-      if (s.riders.length === 2 || !active(p) || !canBoard(p) || p.position.y > 2.9 || (s.cool.get(p.slot) ?? 0) > t) continue;
+      if (
+        s.riders.length === 2 ||
+        !active(p) ||
+        !canBoard(p) ||
+        Math.abs(p.position.y - deckAt(s.x, s.z)) > 2.9 ||
+        (s.cool.get(p.slot) ?? 0) > t
+      )
+        continue;
       if (Math.hypot(p.position.x - s.x, p.position.z - s.z) > 1.864 + assistance(p.slot) * 0.574) continue;
       s.riders.push(p);
       discover('truck', p.slot);
@@ -135,14 +161,21 @@ export function Truck({ game, blocks }: { game: BuildGame; blocks: T.BufferGeome
     } else if ((s.empty += dt) > 25 && Math.hypot(s.x - home.x, s.z - home.z) > 1) {
       poof([s.x, 1, s.z], toys.milk);
       Object.assign(s, home, { vx: 0, vz: 0, empty: 0, gate: -1 });
-      body.current.setTranslation({ x: s.x, y: 0, z: s.z }, true);
+      body.current.setTranslation(worldPoint({ x: s.x, y: 0, z: s.z }), true);
       poof([s.x, 1, s.z], toys.milk);
     }
     const x = s.x + dt * s.vx,
       z = s.z + dt * s.vz;
     const near = (cx: number, cz: number, r: number) => Math.hypot(x - cx, z - cz) < r;
     let bump = false;
-    const hit = near(-6, -7, 2.93) || (game.bricks.length && near(-1, -4, 2.36) && Math.hypot(s.x + 1, s.z + 4) > 2.35);
+    const other = game.fleet.find((other) => other !== s);
+    const tooClose =
+      other && near(other.x, other.z, 2.88) && Math.hypot(s.x - other.x, s.z - other.z) > Math.hypot(x - other.x, z - other.z);
+    const hit =
+      tooClose ||
+      blocked(x, z) ||
+      near(-6, -7, 2.93) ||
+      (game.bricks.length && near(-1, -4, 2.36) && Math.hypot(s.x + 1, s.z + 4) > 2.35);
     if (hit) {
       s.vx *= -0.47;
       s.vz *= -0.47;
@@ -174,19 +207,25 @@ export function Truck({ game, blocks }: { game: BuildGame; blocks: T.BufferGeome
     vehicle.position.y = bob;
     const fx = Math.sin(s.yaw),
       fz = Math.cos(s.yaw);
-    body.current.setNextKinematicTranslation({ x: s.x, y: 0, z: s.z });
+    const ground = deckAt(s.x, s.z);
+    body.current.setNextKinematicTranslation(worldPoint({ x: s.x, y: ground, z: s.z }));
+    vehicle.rotation.order = 'YXZ';
+    vehicle.rotation.x = -Math.atan2(deckAt(s.x + fx, s.z + fz) - deckAt(s.x - fx, s.z - fz), 2);
     for (const tire of tires.current.children) tire.rotation.x = s.turn;
     s.riders.forEach((p, i) => {
       const side = s.riders.length < 2 ? 0 : i === 0 ? -0.556 : 0.556;
-      seat.set(s.x + 0.321 * fx + side * fz, 1.547 + 0.544 * p.size + bob, s.z + 0.321 * fz - side * fx);
+      seat.set(s.x + 0.321 * fx + side * fz, ground + 1.547 + 0.544 * p.size + bob, s.z + 0.321 * fz - side * fx);
       p.hold(seat, false, s.yaw, s);
     });
 
     // Entry is automatic. A horn tap from either seat can send a block
     // across the entire site, or just drive near the target to unload.
     if (cue) playHonk(cue.position);
-    if (driver && s.cargo >= 0 && t - s.tip > 0.7 && (cue || near(-1, -4, 3.8 + help))) {
-      seat.set(s.x - 0.99 * fx, 1.788, s.z - 0.99 * fz);
+    if (driver && s.cargo >= 0 && t - s.tip > 0.7 && tipAtHouse(s.x, s.z)) {
+      s.cargo = -1;
+      s.tip = t;
+    } else if (driver && s.cargo >= 0 && t - s.tip > 0.7 && (cue || near(-1, -4, 3.8 + help))) {
+      seat.set(s.x - 0.99 * fx, ground + 1.788, s.z - 0.99 * fz);
       if (
         game.add(
           s.cargo,
@@ -201,6 +240,8 @@ export function Truck({ game, blocks }: { game: BuildGame; blocks: T.BufferGeome
         if (passenger) emit('heart', passenger.position, { count: 5, color: '#ff6d68' });
       }
     }
+    // A block belongs to its depot. Both trucks can collect from either set,
+    // but the mesh and respawn timer exist only once.
     bin.current.rotation.x = -1.047 * Math.sin(Math.PI * Math.min(1, (t - s.tip) / 0.676));
     for (let i = 0; i < bundles.length; i++) {
       const m = supplies.current.children[i];
@@ -210,9 +251,17 @@ export function Truck({ game, blocks }: { game: BuildGame; blocks: T.BufferGeome
         continue;
       }
       m.visible = true;
-      m.position.y = 0.514 + 0.076 * Math.sin(t * 2.7 + i);
+      m.position.y = deckAt(px, pz) + 0.514 + 0.076 * Math.sin(t * 2.7 + i);
       const color = (i + 1) % blocks.length;
-      if (driver && s.cargo < 0 && t - s.tip >= 0.695 && near(px, pz, 2.414 + help)) s.cargo = color;
+      const receiver = game.fleet.find(
+        (c) =>
+          c &&
+          c.riders.length &&
+          c.cargo < 0 &&
+          t - c.tip >= 0.695 &&
+          Math.hypot(px - c.x, pz - c.z) < 2.414 + assistance(c.riders[0].slot)
+      );
+      if (receiver) receiver.cargo = color;
       else {
         // On foot, a child can jump on a brick to spring it onto the stack.
         // On a miss nothing falls off the tower, and the truck can still collect it.
@@ -220,7 +269,7 @@ export function Truck({ game, blocks }: { game: BuildGame; blocks: T.BufferGeome
           (p) =>
             active(p) &&
             canBoard(p) &&
-            p.position.y < 1.6 &&
+            p.position.y < deckAt(px, pz) + 1.6 &&
             p.velocity.y < -1.5 &&
             Math.hypot(p.position.x - px, p.position.z - pz) < 1.17 + assistance(p.slot) * 0.434
         );
@@ -254,7 +303,7 @@ export function Truck({ game, blocks }: { game: BuildGame; blocks: T.BufferGeome
       }
     }
     if (driver && s.boost > t && travel > 4)
-      emit('star', [s.x - fx * 1.92, 0.622, s.z - fz * 1.92], { color: toys.shades, count: 2, life: 0.414, up: 2 });
+      emit('star', [s.x - fx * 1.92, ground + 0.622, s.z - fz * 1.92], { color: toys.shades, count: 2, life: 0.414, up: 2 });
   });
   return (
     <>

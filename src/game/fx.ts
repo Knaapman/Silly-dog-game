@@ -1,3 +1,4 @@
+import {worldPoint} from './worldspace';
 import * as THREE from 'three';
 import { randomStream } from './rng';
 
@@ -60,7 +61,7 @@ export const pools = Object.fromEntries(
 type PointLike = THREE.Vector3 | { x: number; y: number; z: number } | [number, number, number];
 
 function toXYZ(p: PointLike) {
-  return Array.isArray(p) ? { x: p[0], y: p[1], z: p[2] } : p;
+  return worldPoint(Array.isArray(p) ? { x: p[0], y: p[1], z: p[2] } : p);
 }
 
 export type EmitOptions = {

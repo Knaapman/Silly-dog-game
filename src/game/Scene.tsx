@@ -1,3 +1,6 @@
+import { WorldContext,district,location,zone,zones,distanceToZone,type Zone } from './worldspace';
+import { Footpaths } from './lands/Footpaths';
+import {useState} from 'react';
 import { takeFlip } from './village/stunt';
 import {themeFor} from './lands/themes';
 import {LandFrame} from './lands/LandFrame';
@@ -327,7 +330,7 @@ function CameraRig() {
       });
       // a jump barely moves the camera; up the mountain (or the ferris wheel) it follows properly
       const up = Math.max(0, desiredFocus.y - 0.5);
-      const region = useJourney.getState().island;
+      const region = location(useJourney.getState().island,desiredFocus).id;
       const local = region !== null && region < 0;
       let lead = 0;
       desiredFocus.y = up * 0.5 + Math.max(0, up - 3) * 0.5;
@@ -577,11 +580,44 @@ function Players() {
   );
 }
 
+// Ground, bridges and fences are always present. Activities are mounted before
+// they come into view. Each player keeps their own neighbourhood alive.
+function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
+  const area=useMemo(()=>district(anchor,b.id),[anchor,b]);
+  const [present,setPresent]=useState(anchor===b.id);
+  const loaded=useRef(present);
+  useGameFrame(()=>{
+    const a=zone(anchor);
+    let distance=Infinity;
+    for(const p of players.values()) distance=Math.min(distance,distanceToZone(p.position.x+a.x,p.position.z+a.z,b));
+    const show=distance<(loaded.current?54:33);
+    if(players.size && show!==loaded.current){loaded.current=show;setPresent(show)}
+  });
+  const theme=themeFor(b.id);
+  const Toy=theme&&{Dinoland,Farmland,Beachland,Winterland,Fairland}[theme.scene];
+  if(!present)return null;
+  return <WorldContext.Provider value={area}>
+    <group position={[area.x,0,area.z]} name={'World '+b.name}>
+      <Contained>
+        {b.id===VILLAGE ? <>
+          <Streets /><House /><Market /><Playtime /><Talents />
+          <Station /><Surprises/><Friends/><FireTruck/><Festival/><PortraitGarden/><PostCat /><WishGate /><Souvenir />
+        </> : theme&&Toy ? <><LandFrame theme={theme}/><Toy/></> :
+          b.id===YARD ? <><Yard/><YardDoor/></> : <Dreamland/>}
+        <Powers area={b.id}/><PawTrail/>
+      </Contained>
+    </group>
+  </WorldContext.Provider>
+}
+function WorldPark({anchor}:{anchor:number}){
+ return <><Footpaths anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
+}
+
 export function Scene() {
   const island = useJourney(s => s.island);
   const visitId = useJourney(s=>s.visitId);
   const theme=themeFor(island);
-  const Toy=theme&&{Dinoland,Farmland,Beachland,Winterland,Fairland}[theme.scene];
+
   const reset = useGame(s => s.resetToken);
   const gl = useThree(s => s.gl);
   useEffect(() => {
@@ -594,12 +630,12 @@ export function Scene() {
       <GraphicsWatch />
       <Precompile />
       <DevHook />
-      {island!==DREAM && <SkyDome />}
+      <SkyDome />
       <fog attach="fog" args={island === null ? ['#d6f1ff', 100, 260] : theme?[theme.sky,23,56]:island===DREAM ? ['#c5bfff',23,55] : island===VILLAGE ? ['#b2e8fc',20,60] : ['#aeeaff', 18, 46]} />
       <Lighting />
       <CameraRig />
       <InputSystem />
-      {island!==null&&island<=DREAM&&<ReturnGate key={island}/>}
+      {island!==null&&island<0&&<ReturnGate key={island}/>}
       <Buddy key={'buddy'+island} />
       <AudioDirector />
       <PartyDirector />
@@ -607,14 +643,7 @@ export function Scene() {
       <Physics gravity={[0, GRAVITY, 0]} paused={paused}>
         <PhysicsHook />
         <RestingStatics />
-        {island===VILLAGE ? (
-          <Contained key={'village'+reset}>
-            <Streets /><House /><Market /><Playtime /><Talents />
-            <Station /><Surprises/><Friends/><FireTruck/><Festival/><PortraitGarden/><PostCat /><WishGate /><Souvenir />
-          </Contained>
-        ) : theme ? <Contained key={theme.scene+reset}><LandFrame theme={theme}/>{Toy&&<Toy/>}</Contained>
-        : island===YARD ? <Contained key={'yard'+reset}><Yard/><YardDoor/></Contained>
-        : island===DREAM ? <Dreamland key={'dream'+reset} /> : island !== null ? (
+        {island!==null&&island<0 ? <WorldPark key={'map'+visitId+'-'+reset} anchor={island}/> : island !== null ? (
           <Island key={island + '-' + reset} index={island} />
         ) : <Contained>
           <Terrain />
@@ -653,7 +682,7 @@ export function Scene() {
         <Poops key={"poops-" + island} />
         <Finale />
         <Players key={"players-" + island + ":"+visitId + (island!==null && island<0 ? reset : '')} />
-        <Powers key={"powers-"+island+"-"+reset} /><PawTrail />
+        {(island===null||island>=0)&&<><Powers key={"powers-"+island+"-"+reset} /><PawTrail /></>}
       </Physics>
       {island === null && <><Sky /><Hints /><StickerGuide /></>}
       <FxRenderer />

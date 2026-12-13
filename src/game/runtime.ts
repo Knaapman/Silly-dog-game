@@ -1,3 +1,4 @@
+import { registerRoster } from './worldspace';
 import type * as RAPIER from '@dimforge/rapier3d-compat';
 import { finaleOn } from './finale';
 import type { RapierRigidBody, useRapier } from '@react-three/rapier';
@@ -152,7 +153,11 @@ export type PlayerRuntime = {
 /** Magic foods: beans = fart rocket, mushroom = giant, chili = fire breath + fast feet. */
 export type PowerKind = 'beans' | 'giant' | 'chili';
 
-export const players = new Map<number, PlayerRuntime>();
+export let players = new Map<number, PlayerRuntime>();
+registerRoster((roster) => {
+  if (roster) players = roster;
+  return players;
+});
 
 // Mark seats of the same ride with a shared identity. A launch, cannon, tree or
 // zipline also pins a child in place but should never group unrelated players.

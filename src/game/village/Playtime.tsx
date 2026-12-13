@@ -1,3 +1,4 @@
+import {localPoint} from '../worldspace';
 import { lastBounce } from './friends-events';
 import {parade} from './places';
 import {assistance,practice} from '../assist';
@@ -105,7 +106,7 @@ function Trampoline() {
       if (!prop.enabled || prop.heldBy != null || (toysAt.current.get(prop) ?? 0) > time) return;
       const body = prop.getBody();
       if (!body?.isDynamic()) return;
-      const { x, y, z } = body.translation();
+      const { x, y, z } = localPoint(body.translation());
       if (Math.abs(x - 12) > 2.4 || Math.hypot(x - 12, z - 1) > 2.38 || y > prop.radius + 0.42) return;
       const vel = body.linvel();
       if (vel.y > 3) return;
@@ -156,7 +157,7 @@ function Slide() {
     players.forEach((p) => {
       let ride = active.get(p);
       if (!ride) {
-        const { x, y, z } = p.getBody()?.translation() ?? p.position;
+        const { x, y, z } = p.position;
         if (!playing(p) || !canBoard(p) || rider(p.slot) !== p || x < 20.46 || x > 24.44 || Math.abs(z - 1) > 1.24 || y > 3.74) return;
         ride = { elapsed: 0, start: new T.Vector3(x, y, z), at: new T.Vector3() };
         active.set(p, ride);

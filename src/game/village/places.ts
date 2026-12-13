@@ -146,7 +146,8 @@ export function travel(place: Place, target: Find | null = null, owner: number |
   const arrival = island === null && place in trips ? (place as Trip) : undefined;
   const hint = target ?? (place in trips && !b.found.includes(place as Trip) ? (place as Trip) : null);
   useGuide.getState().stop();
-  if (arrival || journey.island !== island || journey.arrival !== (arrival ?? null)) journey.visit(island, arrival);
+  const away = island !== null && island < 0 && [...players.values()].some(p => !p.bot && Math.hypot(p.position.x, p.position.z) > 21);
+  if (away || arrival || journey.island !== island || journey.arrival !== (arrival ?? null)) journey.visit(island, arrival);
   useBook.setState({ page: 'places', target: hint, owner, last: null });
   useGame.getState().setMapOpen(false);
   playTap();

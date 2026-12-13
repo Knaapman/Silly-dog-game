@@ -1,12 +1,12 @@
-import { CuboidCollider, RigidBody } from '@react-three/rapier';
-import { useMemo, useRef } from 'react';
+import { DreamSkies } from './DreamSkies';
+import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { playBoing, playWhaleSong, playWhoosh, playXylo } from '../audio';
 import { gameClock, gameNow, useGameFrame } from '../clock';
 import { emit, ring } from '../fx';
 import { getInput, type SourceId } from '../input';
 
-import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
+import { canBoard, players, rider, vehicleOf, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { getStarGeometry, getStarMaterial } from '../world/Stars';
 import { useSeeThrough } from '../world/seeThrough';
@@ -21,46 +21,10 @@ function playing(p: PlayerRuntime) {
 }
 const input = (p: PlayerRuntime) => getInput(p.source as SourceId).pressed;
 
-// Draw just inside the park sky. Ignore camera translation so this works for all split views.
 function Dusk() {
-  const sky = useMemo(
-    () =>
-      new T.ShaderMaterial({
-        side: T.BackSide,
-        depthWrite: false,
-        uniforms: { time: { value: 0 } },
-        vertexShader: `
-      varying vec3 vDir;
-      void main() {
-        vDir=position;
-        gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
-      }
-    `,
-        fragmentShader: `
-      uniform float time;
-      varying vec3 vDir;
-      void main(){
-        vec3 dir=normalize(vDir);
-        vec2 uv=dir.xy * vec2(56.,45.);
-        float y = dir.y + .03*sin(dir.x*7.+time*.14);
-        vec3 sky=mix(vec3(1.,.51,.59),vec3(.18,.12,.58),smoothstep(-.4,.08,y));
-        sky=mix(sky,vec3(.027,.011,.16),smoothstep(-.08,.38,y));
-        vec2 a=floor(uv);
-        float h=fract(sin(dot(a,vec2(12.835,91.721)))*3265.378);
-        vec2 d=abs(fract(uv)-.2-.6*vec2(h,fract(h*8.342)));
-        float spark=length(d)+min(d.x,d.y)*3.;
-        float glint=(1.-smoothstep(.0,.08+.14*h,spark))*step(.68,h)*(.66+.34*sin(h*75.+time*2.));
-        gl_FragColor=vec4(sky+vec3(1.,.95,.7)*glint,1.);
-        #include <colorspace_fragment>
-      }
-    `
-      }),
-    []
-  );
   const planet = useRef<T.Group>(null);
   const saturn = useMemo(art.saturn, []);
   useGameFrame(() => {
-    sky.uniforms.time.value = gameClock.time;
     const g = planet.current;
     if (g) {
       g.position.y = 5.1 + Math.sin(gameClock.time * 0.3) * 0.51;
@@ -69,9 +33,6 @@ function Dusk() {
   });
   return (
     <>
-      <mesh material={sky} frustumCulled={false} renderOrder={-0.5}>
-        <sphereGeometry args={[1, 24, 16]} />
-      </mesh>
       <group position={[-10, 5.1, -19]} rotation={[0.4, -0.17, 0.37]} ref={planet}>
         <mesh geometry={saturn}>
           <meshLambertMaterial vertexColors />
@@ -95,21 +56,6 @@ function Clouds() {
       <mesh geometry={edges} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[22, 1, 22]} position={[0, -1, 0]} />
-        {/* Seamless soft boundary under the pink cloud bank, even during giant leaps. */}
-        {Array.from({ length: 24 }, (_, i) => {
-          const a = (tau * i) / 24;
-          return (
-            <CuboidCollider
-              key={i}
-              position={[art.radius * Math.sin(a), 20, art.radius * Math.cos(a)]}
-              rotation={[0, a, 0]}
-              args={[2.45, 22, 0.55]}
-            />
-          );
-        })}
-      </RigidBody>
     </>
   );
 }
@@ -154,7 +100,20 @@ function Portal() {
 
 // Set the scale only while a body's gravity is enabled. The ordinary player
 // controller still owns idle grip and piggyback mode. Launch arcs use normal g.
+function restoreGravity(p: PlayerRuntime) {
+  const rb = p.getBody();
+  if (rb?.isValid() && rb.gravityScale() === Math.fround(0.47)) rb.setGravityScale(1, true);
+}
+
 function MoonGravity() {
+  const residents = useRef(new Set<PlayerRuntime>());
+  useEffect(() => {
+    const list = residents.current;
+    return () => {
+      list.forEach(restoreGravity);
+      list.clear();
+    };
+  }, []);
   const pad = useMemo(art.starPad, []);
   const spinner = useRef<T.Mesh>(null);
   const sparkle = useRef(0);
@@ -167,7 +126,15 @@ function MoonGravity() {
     sparkle.current -= dt;
     const trail = sparkle.current <= 0;
     if (trail) sparkle.current = 0.075;
+    // Movement only sets gravity on changes between moving and idle. A child
+    // running across the bridge must lose moon gravity even without stopping.
+    for (const p of residents.current) {
+      if (players.get(p.slot) === p) continue;
+      restoreGravity(p);
+      residents.current.delete(p);
+    }
     for (const p of players.values()) {
+      residents.current.add(p);
       const rb = p.getBody();
       if (!rb) continue;
       const scale = rb.gravityScale();
@@ -282,7 +249,7 @@ function Whale() {
     if (st.flight < 0) return;
     for (const [p, index] of st.riders) {
       if (rider(p.slot) !== p || !playing(p)) {
-        p.hold(null);
+        if (vehicleOf.get(p) === st) p.hold(null);
         st.riders.delete(p);
         continue;
       }
@@ -413,6 +380,7 @@ function Moon() {
 export function Dreamland() {
   return (
     <>
+      <DreamSkies />
       <Dusk />
       <Clouds />
       <Portal />

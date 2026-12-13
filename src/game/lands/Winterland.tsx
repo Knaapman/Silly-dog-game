@@ -9,6 +9,7 @@ import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { discover } from '../village/book';
 import * as art from './winter-art';
+import { WinterRange } from './WinterRange';
 
 function playing(p: PlayerRuntime) {
   return !p.bot && !p.asleep && useGame.getState().players.some((child) => child.slot === p.slot && !child.picking);
@@ -350,13 +351,13 @@ export function Winterland() {
   const garden = useMemo(art.landscape, []);
   const flakes = useRef<T.Points>(null);
   const dots = useMemo(
-    () => Float32Array.from({ length: 3 * 310 }, (_, i) => (i % 3 === 1 ? ((i * 73) % 211) / 16 : 21 * Math.sin(i * 3.23))),
+    () => Float32Array.from({ length: 3 * 920 }, (_, i) => (i % 3 === 1 ? ((i * 73) % 211) / 13 : 50 * Math.sin(i * 3.23))),
     []
   );
   useGameFrame((_, dt) => {
     if (!dt || !flakes.current) return;
     const geo = flakes.current.geometry.attributes.position;
-    for (let i = 0; i < geo.count; i++) geo.setY(i, (geo.getY(i) + 13 - dt * 1.35) % 13);
+    for (let i = 0; i < geo.count; i++) geo.setY(i, (geo.getY(i) + 16 - dt * 1.35) % 16);
     geo.needsUpdate = true;
     flakes.current.position.x = Math.sin(gameClock.time * 0.52) * 0.69;
   });
@@ -371,6 +372,7 @@ export function Winterland() {
         </bufferGeometry>
         <pointsMaterial color="#ffffff" size={0.075} transparent opacity={0.89} depthWrite={false} />
       </points>
+      <WinterRange />
       <Snowman />
       <Sleigh />
       <Choir />

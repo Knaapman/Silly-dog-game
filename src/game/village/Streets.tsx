@@ -162,13 +162,6 @@ export function Streets() {
   return (
     <>
       <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider position={[0, -0.8, 0]} args={[30, 0.8, 24]} />
-        {[-1, 1].map((side) => (
-          <group key={side}>
-            <CuboidCollider position={[side * 29.5, 26, 0]} args={[0.5, 27, 24]} />
-            <CuboidCollider position={[0, 26, side * 23.5]} args={[30, 27, 0.5]} />
-          </group>
-        ))}
         <mesh rotation-x={-Math.PI / 2} receiveShadow>
           <planeGeometry args={[...terrainSize]} />
           <meshLambertMaterial map={map} />

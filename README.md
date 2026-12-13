@@ -14,10 +14,10 @@ wake up Grandpa or try to get a friend onto the trampoline with you. There is no
 - Discover any **six** of the **48** surprises to open **Dromenland**. Try the low gravity and take
   everyone for a ride on the flying whale. Every three discoveries add one star towards hats.
   The cat, duck, cow and unicorn can also be earned through discoveries.
-- Open the map with **V**, press the right stick, or honk by the bus. Visit the construction site, farm, beach, fair,
-  dinosaur valley and snow mountain as separate playgrounds. The forest takes you to the original park. **Eilanden** resumes the three co-op islands with their own passport.
+- Open the map with **V**, press the right stick, or honk by the bus. Open **Wandelkaart** for a route overview.
+  Ten bridges link the neighbourhood to seven areas. Players can wander apart and explore independently. The forest takes you to the original park. **Eilanden** resumes the three co-op islands with their own passport.
   Choose the park on the map for free play, a trail, the forest, sky course, xylophone or sled.
-  Select the house on the map to go home. In the small worlds or Dreamland, hold yellow at the exit
+  Select the house on the map to go home. Near a return sign, hold yellow at the exit
   for 0.6 seconds instead. Release early to stay. The camera and stickers are chapters in the book.
 - When the screen splits, click the left stick or press **H** / **N** to join a friend on solid ground.
   Progress and small gameplay photos stay in the current browser. Use the same address for the next visit.

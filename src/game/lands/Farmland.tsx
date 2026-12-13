@@ -1,3 +1,5 @@
+import { FarmFields } from './FarmFields';
+import { fieldObstacle, farmMud } from './farm-fields';
 import { tend } from './partners';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef, useEffect } from 'react';
@@ -17,7 +19,11 @@ import type { Vec2 } from '../layout';
 const close = (p: PlayerRuntime, x: number, z: number) => Math.hypot(p.position.x - x, p.position.z - z);
 const input = (p: PlayerRuntime) => getInput(p.source as SourceId);
 const playing = (p: PlayerRuntime) =>
-  !p.bot && !p.asleep && useGame.getState().players.some((child) => child.slot === p.slot && !child.picking);
+  Math.abs(p.position.x) < 50 &&
+  Math.abs(p.position.z) < 45 &&
+  !p.bot &&
+  !p.asleep &&
+  useGame.getState().players.some((child) => child.slot === p.slot && !child.picking);
 const call = (p: PlayerRuntime) => p.noiseAt > 0 && gameNow() - p.noiseAt < 200;
 const gold = ['#ffd044', '#fff8c7', '#ff7223'];
 
@@ -101,8 +107,8 @@ function Flock() {
         x = owner.position.x - Math.sin(face) * gap;
         z = owner.position.z - Math.cos(face) * gap;
       }
-      x = T.MathUtils.clamp(x, -20, 20);
-      z = T.MathUtils.clamp(z, -20, 20);
+      x = T.MathUtils.clamp(x, -48, 48);
+      z = T.MathUtils.clamp(z, -43, 43);
       const k = 1 - Math.exp(-dt * (c.home ? 8 : c.owner ? 6 : 3));
       const dx = x - c.x,
         dz = z - c.z;
@@ -127,7 +133,8 @@ function Flock() {
 }
 
 const blocked = (x: number, z: number) =>
-  (Math.abs(x + 10) < 6.08 && z < -11.658) ||
+  (Math.abs(x + 10) < 6.08 && z < -11.658 && z > -22.4) ||
+  fieldObstacle(x, z) ||
   Math.hypot(x - 11, z + 17.5) < 4.4 ||
   art.hay.some(([a, b]) => Math.hypot(x - a, z - b) < 2.78);
 
@@ -174,7 +181,7 @@ function Tractor({ machine: s }: { machine: Machine }) {
           for (const turn of [Math.PI / 2, -Math.PI / 2, Math.PI, 0]) {
             const x = s.x + Math.sin(s.yaw + turn) * 2.8;
             const z = s.z + Math.cos(s.yaw + turn) * 2.8;
-            if (Math.abs(x) > 19.8 || Math.abs(z) > 19.8 || blocked(x, z)) continue;
+            if (Math.abs(x) > 48 || Math.abs(z) > 43 || blocked(x, z)) continue;
             seat.set(x, 0, z);
             break;
           }
@@ -201,8 +208,8 @@ function Tractor({ machine: s }: { machine: Machine }) {
         const speed = (11 - 2.2 * assistance(p.slot)) / Math.max(len, 1);
         const turn = Math.atan2(controls.x, controls.z) - s.yaw;
         s.yaw += T.MathUtils.clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -dt * 7, dt * 7);
-        const x = T.MathUtils.clamp(s.x + controls.x * speed * dt, -19, 19);
-        const z = T.MathUtils.clamp(s.z + controls.z * speed * dt, -19, 19);
+        const x = T.MathUtils.clamp(s.x + controls.x * speed * dt, -47, 47);
+        const z = T.MathUtils.clamp(s.z + controls.z * speed * dt, -42, 42);
         if (!blocked(x, s.z)) s.x = x;
         if (!blocked(s.x, z)) s.z = z;
         s.spin += (dt * len * speed) / 0.77;
@@ -218,6 +225,7 @@ function Tractor({ machine: s }: { machine: Machine }) {
       }
       if (now > s.water) {
         s.water = now + 0.112;
+        if (farmMud(s.x, s.z)) emit('chunk', [s.x, 0.3, s.z], { count: 5, up: 3, speed: 3.3, color: ['#ac6046', '#783a34'] });
         emit('drop', [s.x, 1.27, s.z], {
           count: now < s.spray ? 12 : 4,
           color: ['#65d6ff', '#deffff'],
@@ -383,6 +391,7 @@ export function Farmland() {
       <mesh geometry={mill} ref={blades} position={[11, 4.89, -14.5]} castShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
+      <FarmFields machine={machine} />
       <Flock />
       <Tractor machine={machine} />
       <Veggies machine={machine} />

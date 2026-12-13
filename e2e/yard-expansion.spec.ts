@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+import { Game } from './game';
+
+test('Bouwplaats: a digger sends material to a teammate and the village stays built on return', async ({ page }) => {
+  const g = new Game(page);
+  await g.open();
+  await g.state("g=>g.start('kb1',false,-1)");
+  await g.seconds(0.8);
+  await g.join('kb2');
+  const visit = async (name: string) => {
+    await page.keyboard.press('v');
+    await page.locator('[data-place=' + name + ']').click();
+    await g.seconds(1.1);
+  };
+  await visit('yard');
+  const level = () => page.evaluate(() => (window as any).__silly.scene.getObjectByName('Bouwkavel 2').userData.level);
+  await g.teleport(1, 34, 1, 12.3);
+  await g.seconds(0.8, true);
+  expect(await level()).toBe(1);
+  await g.teleport(0, -31, 1, -32);
+  await g.seconds(0.6);
+  expect((await g.player(0)).launched).toBe(true);
+  await g.seconds(3.2, true);
+  expect(await level()).toBe(2);
+  await g.tap('Slash');
+  await g.seconds(0.9, true);
+  expect(await level()).toBe(3);
+  await g.tap('Space');
+  await g.seconds(1.45);
+  expect((await g.player(0)).launched).toBe(false);
+  await visit('home');
+  await visit('yard');
+  expect(await level()).toBe(3);
+  await g.teleport(0, 14, 4, 29);
+  await g.seconds(0.8);
+  expect((await g.player(0)).y).toBeGreaterThan(3);
+  await g.teleport(0, -24, 1, -29);
+  await g.seconds(0.6);
+  expect((await g.player(0)).launched).toBe(true);
+  await g.hold('KeyD', 1.2);
+  expect((await g.player(0)).x).toBeGreaterThan(-18);
+  g.expectNoErrors();
+});

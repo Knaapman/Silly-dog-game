@@ -1,3 +1,4 @@
+import {worldPoint} from './worldspace';
 import { seededRandom } from './clock';
 import type { Species } from './config';
 
@@ -36,7 +37,7 @@ const random = seededRandom(0x5111);
 const rand = (min: number, max: number) => random() * (max - min) + min;
 
 function toXYZ(p: AudioPosition) {
-  return Array.isArray(p) ? { x: p[0], y: p[1], z: p[2] } : p;
+  return worldPoint(Array.isArray(p) ? { x: p[0], y: p[1], z: p[2] } : p);
 }
 
 function getCtx() {

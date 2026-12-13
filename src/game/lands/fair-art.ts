@@ -23,7 +23,7 @@ function balloon(m: Model, x: number, y: number, z: number, c: string) {
   m.oval(c, [x, y - 0.77, z], [0.096, 0.145, 0.096]);
 }
 
-function star(m: Model, x: number, y: number, z: number, r: number) {
+export function star(m: Model, x: number, y: number, z: number, r: number) {
   const path = new T.Shape();
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * tau,
@@ -41,7 +41,7 @@ function star(m: Model, x: number, y: number, z: number, r: number) {
   );
 }
 
-function crown(m: Model, x: number, y: number, z: number, rad: number, height: number, n: number) {
+export function crown(m: Model, x: number, y: number, z: number, rad: number, height: number, n: number) {
   for (let i = 0; i < n; i++) {
     const a = (tau * i) / n;
     const geo = new T.CylinderGeometry(0.065, rad, height, 4, 1, false, a, tau / n);
@@ -100,8 +100,6 @@ export function fairground() {
   coin(m, 0, 0.185, 3, 0.496, cream);
   for (const k of [-1, 1]) {
     kiosk(m, 14 * k, -12.66);
-    // Stands and flagpoles sit beyond the rails.
-    m.rod(turquoise, [-14, 6, -21.81], [-14 + k * 2.65, 0.17, -21.81], 0.29);
     for (let i = 0; i < 8; i++) {
       const a = (i / 7) * Math.PI;
       coin(m, k * (12 + Math.cos(a) * 6.26), 0.035, -Math.sin(a) * 6.26, 0.205, i % 2 ? cream : gold);
@@ -110,18 +108,9 @@ export function fairground() {
       coin(m, k * (4.64 + i * 0.648), 0.045, 11.67 + Math.sin(i * 0.4), 0.178, i % 2 ? turquoise : cream);
     }
   }
-  for (const [x, z, r] of [
-    [15, -24, 5.75],
-    [8, -24, 3.95],
-    [22, -23.9, 3.64],
-    [-23, -13, 4.43]
-  ]) {
-    m.add(cream, new T.CylinderGeometry(r * 0.879, r * 0.884, 4.26, 16), [x, 2.1, z], [0, 0, 0]);
-    crown(m, x, 4.24, z, r, r * 0.79, 16);
-  }
   // Garland along the far wall, far enough away never to obscure a player.
   for (const x of [-20, -10, 0, 10, 20]) {
-    m.rod(berry, [x, 0, -18], [x, 6.18, -18], 0.099);
+    if (x !== 0) m.rod(berry, [x, 0, -18], [x, 6.18, -18], 0.099);
     m.oval(gold, [x, 6.36, -18], [0.25, 0.25, 0.25]);
     if (x === 20) continue;
     for (let i = 0; i < 10; i++) {
@@ -264,22 +253,6 @@ function kiosk(m: Model, x: number, z: number) {
       m.oval(cream, [px, 2.25, z + 0.51], [0.202, 0.184, 0.182]);
     }
   }
-}
-
-export function fairWheel() {
-  const m = new Model();
-  for (const r of [3.65, 4.745]) m.add('#fff2c2', new T.TorusGeometry(r, 0.116, 6, 56), [0, 0, 0], [0, 0, 0]);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * tau;
-    const x = 4.745 * Math.sin(a),
-      y = 4.745 * Math.cos(a);
-    m.rod(i % 2 ? pink : turquoise, [0, 0, 0], [x, y, 0], 0.065);
-    m.oval(colours[i % 4], [x, y, 0.26], [0.683, 0.69, 0.52]);
-    m.oval(cream, [x, y, 0.69], [0.45, 0.45, 0.155]);
-  }
-  m.oval(pink, [0, 0, 0.125], [1.135, 1.135, 0.49]);
-  star(m, 0, 0, 0.607, 0.78);
-  return m.finish();
 }
 
 // A floor medallion and matching floating star. One mesh for all seven

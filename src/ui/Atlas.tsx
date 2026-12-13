@@ -69,8 +69,9 @@ function Memory({ id, owner, full = false }: { id: Find; owner: number | null; f
   );
 }
 
-const world = places.filter((p) => p !== 'forest' && p !== 'carnival');
-type Panel = 'main' | 'park' | 'islands' | 'trail' | 'stickers' | 'camera';
+import { WalkingMap } from './WalkingMap';
+const world = [...places.filter((p) => p !== 'forest' && p !== 'carnival' && p !== 'park'), 'walk', 'park'] as const;
+type Panel = 'walk' | 'main' | 'park' | 'islands' | 'trail' | 'stickers' | 'camera';
 const names = ['Kaart', 'Onze foto’s', 'Stickers'];
 const chapters = ['main', 'camera', 'stickers'] as const;
 
@@ -217,7 +218,7 @@ export function Atlas() {
     }
     if (home) {
       const place = world[i];
-      if (place === 'park' || place === 'islands') return show(place);
+      if (place === 'walk' || place === 'park' || place === 'islands') return show(place);
       if (place === 'moon' && !dreamOpen()) return narrate('Ontdek zes dingen om naar Dromenland te gaan.');
       travel(place);
       return;
@@ -255,7 +256,7 @@ export function Atlas() {
             ? 'Avonturenboek'
             : 'Kaart'
       : home
-        ? placeName(world[focus])
+        ? world[focus] === 'walk' ? 'Wandelkaart' : placeName(world[focus])
         : park
           ? parkCards[focus]?.[1]
           : book && cards[focus]
@@ -267,6 +268,17 @@ export function Atlas() {
     return () => window.clearTimeout(token);
   }, [spoken, detail, book, home, park, camera]);
   useEffect(() => {
+    if(panel==='walk'){
+      const back=()=>show('main',world.indexOf('walk'));
+      const off=onUiNav(dir=>{if(dir==='back'||dir==='confirm'||dir==='map')back()});
+      function key(e:KeyboardEvent){
+        if(!e.repeat&&canNavigateMap(e)&&['Escape','Enter','Space','NumpadEnter','KeyB'].includes(e.code)){
+          e.stopImmediatePropagation();e.preventDefault();back()
+        }
+      }
+      window.addEventListener('keydown',key,true);
+      return ()=>{off();window.removeEventListener('keydown',key,true)}
+    }
     if (!home && !book && !park && !camera) return;
     function navigate(dir: UiNav) {
       if (dir === 'back') return close();
@@ -324,6 +336,7 @@ export function Atlas() {
   useEffect(() => {
     document.querySelector('.atlas [data-focus="true"]')?.scrollIntoView?.({ block: 'nearest' });
   }, [panel, focus, sheet]);
+  if (panel === 'walk') return <WalkingMap back={()=>show('main',world.indexOf('walk'))}/>;
   if (panel === 'islands') return <IslandMap onBack={() => show('main', world.indexOf('islands'))} />;
   if (panel === 'trail') return <ParkMap onBack={() => show('park', parkCards.length - 1)} />;
   if (panel === 'stickers')
@@ -442,6 +455,9 @@ export function Atlas() {
         ) : home ? (
           <div className="destinations">
             {world.map((place, i) => {
+              if(place==='walk') return <button key={place} data-place={place} data-focus={focus===i} onClick={()=>choose(i)} onMouseEnter={()=>set(i)}>
+                <span className="postmark" style={{background:'#9ae2ee',display:'grid',placeItems:'center'}}><MapIcon/></span><b>Wandelkaart ›</b>
+              </button>;
               const ids = finds.filter((id) => homeOf(id) === place || (place === 'park' && ['forest', 'carnival'].includes(homeOf(id))));
               const done = ids.filter((id) => shared.includes(id)).length;
               const locked = place === 'moon' && !dreamOpen();

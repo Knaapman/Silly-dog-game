@@ -1,3 +1,4 @@
+import {location} from '../game/worldspace';
 import { canCatchPail } from '../game/lands/partners';
 import { useEffect, useRef, useState } from 'react';
 import { Vector3 } from 'three';
@@ -130,7 +131,7 @@ function CuePicture({ id }: { id: Cue }) {
 // Match the real interaction radii. Occupied vehicles own the action even if
 // they pass a different attraction. Never use another child's control legend.
 function nearby(p: PlayerRuntime, stage: number | null): Cue | null {
-  const { x, y, z } = p.position;
+  const {x,z}=location(useJourney.getState().island,p.position); const {y}=p.position;
   if (stage === VILLAGE) {
     const engine = debugInfo.fireTruck as { riders: PlayerRuntime[] } | undefined;
     if (engine?.riders.includes(p)) return 'water';
@@ -207,7 +208,7 @@ export function IndividualCues() {
       if (!root) return;
       const W = root.clientWidth,
         H = root.clientHeight;
-      const stage = useJourney.getState().island;
+      const anchor = useJourney.getState().island;
       let next = prev;
       const occupied: { x: number; y: number }[] = [];
       for (const kid of roster) {
@@ -223,6 +224,7 @@ export function IndividualCues() {
           el.style.visibility = 'hidden';
           continue;
         }
+        const stage=location(anchor,p.position).id;
         let id = nearby(p, stage);
         let fill = id === 'home' ? returnCharge(slot) : 0;
         const held = getInput(source).held.noise;

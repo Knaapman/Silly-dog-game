@@ -1,3 +1,5 @@
+import {localPoint} from '../worldspace';
+import {worldPoint} from '../worldspace';
 import { CylinderCollider, RigidBody, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import { useMemo, useRef, useEffect } from 'react';
 import * as T from 'three';
@@ -171,10 +173,10 @@ export function FireTruck() {
     } else if ((s.idle += dt) > 24 && Math.hypot(s.x - bay.x, s.z - bay.z) > 1 && !blocked(bay.x, bay.z)) {
       poof([s.x, 1, s.z], '#ace5ff', 15);
       Object.assign(s, bay, { idle: 0 });
-      body.current.setTranslation({ x: s.x, y: 0, z: s.z }, true);
+      body.current.setTranslation(worldPoint({ x: s.x, y: 0, z: s.z }), true);
       poof([s.x, 1, s.z], '#ace5ff', 15);
     }
-    body.current.setNextKinematicTranslation({ x: s.x, y: 0, z: s.z });
+    body.current.setNextKinematicTranslation(worldPoint({ x: s.x, y: 0, z: s.z }));
     const bob = 0.025 * Math.sin(3 * s.speed);
     const dx = Math.sin(s.yaw),
       dz = Math.cos(s.yaw);
@@ -281,7 +283,7 @@ export function FireTruck() {
           if (!prop.enabled || prop.heldBy != null || (prop.kind !== 'ball' && prop.kind !== 'beachball')) continue;
           const ball = prop.getBody();
           if (!ball?.isDynamic()) continue;
-          const pos = ball.translation();
+          const pos = localPoint(ball.translation());
           if (pos.y > 1.4 || Math.hypot(pos.x - s.hit.x, pos.z - s.hit.z) > 1.2 + prop.radius) continue;
           if (ball.linvel().y < 1) ball.setLinvel({ x: a * 4.8, y: 5.8, z: b * 4.8 }, true);
         }

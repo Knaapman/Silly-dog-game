@@ -46,14 +46,14 @@ Kies **A** of **B**. Met Git (A) is bijwerken later één dubbelklik.
 2. Open Opdrachtprompt en typ (de map mag je zelf kiezen; zet de naam tussen aanhalingstekens als er een spatie in zit):
 
    ```
-   git clone --branch remaster/vertrouwde-buurt https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
+   git clone --branch remaster/wereldpark https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
    ```
 
    Is de repository privé, dan vraagt Git om in te loggen bij GitHub. Er opent een venster, log daar in.
 
 ### B. Als ZIP-bestand
 
-1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game/tree/remaster/vertrouwde-buurt), klik op de groene knop
+1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game/tree/remaster/wereldpark), klik op de groene knop
    **Code** en dan op **Download ZIP**.
 2. Klik met de rechtermuisknop op het ZIP-bestand, kies **Alles uitpakken...** en kies een map, bijvoorbeeld
    `C:\games\silly dogs`.
@@ -91,6 +91,12 @@ npm run play
 - Op de boerderij loopt de een over een wortel die de ander net water gaf. Een gouden wortel blijft staan tot het oogstfeest.
 
 Alle activiteiten kunnen ook alleen. Vondsten en herinneringen blijven bewaard in dezelfde browser op hetzelfde adres.
+
+## Wandelen door het Wereldpark
+
+Vanaf huis loop je via de bruggen naar links voor Dinovallei, rechts voor Spetterbaai, omhoog voor de Sneeuwberg en omlaag voor de Boerderij. Via de buitenste bruggen kom je ook bij de Bouwplaats, de Kermis en Dromenland. Voor Dromenland heb je samen zes verschillende ontdekkingen nodig.
+
+Open **V** of druk de rechterstick in en kies **Wandelkaart** om te zien waar iedereen is. Loop gerust ieder een andere kant op. Kies je een bestemming op de gewone kaart, dan reist iedereen mee. Het oorspronkelijke speelpark en de drie eilanden blijven aparte uitjes via die kaart.
 
 ## De buurt verkennen
 
@@ -241,7 +247,7 @@ Alles wordt in de **browser** op deze pc bewaard, bij het adres `http://localhos
 Installeer Node.js LTS (en Git) en gebruik de Terminal:
 
 ```
-git clone --branch remaster/vertrouwde-buurt https://github.com/Knaapman/Silly-dog-game.git silly-park
+git clone --branch remaster/wereldpark https://github.com/Knaapman/Silly-dog-game.git silly-park
 cd silly-park
 npm install
 npm run play

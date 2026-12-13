@@ -1,5 +1,6 @@
 import { practice } from '../assist';
-import { useJourney, VILLAGE, DREAM } from '../islands/journey';
+import {onLand} from '../worldspace';
+import { useJourney } from '../islands/journey';
 import { pickSpawn } from './physics';
 import type * as RAPIER from '@dimforge/rapier3d-compat';
 import type { useRapier } from '@react-three/rapier';
@@ -55,11 +56,12 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 /** Is there room for an animal standing here (no wall, no water, not on a cliff edge)? */
 function roomAt(world: RAPIER.World, rapier: Rapier, ball: RAPIER.Ball, x: number, z: number, near?: number) {
   const scene=useJourney.getState().island;
-  if(scene===VILLAGE && (Math.abs(x)>28 || Math.abs(z)>22)) return false;
-  if(scene!==null&&scene<=-3&&(Math.abs(x)>20.4||Math.abs(z)>20.4))return false;
-  if(scene===DREAM && Math.hypot(x,z)>19) return false;
-  if(scene!=null && scene>=0 && Math.hypot(x+8.5,z)>12) return false;
-  if (Math.abs(x) > WORLD_HALF_X - 3 || Math.abs(z) > WORLD_HALF_Z - 3 || (scene===null && isInWater(x, z))) return false;
+  if(scene!==null&&scene<0){
+    if(!onLand(scene,{x,z}))return false;
+  }else{
+    if(scene!=null && Math.hypot(x+8.5,z)>12) return false;
+    if (Math.abs(x) > WORLD_HALF_X - 3 || Math.abs(z) > WORLD_HALF_Z - 3 || (scene===null && isInWater(x, z))) return false;
+  }
   const g = groundHeight(x, z);
   if (near != null && Math.abs(g - near) > 1.2) return false;
   // not on a steep slope (the ground itself isn't checked for overlaps below)
@@ -179,7 +181,8 @@ export function autoUnstick(f: FrameCtx, world: RAPIER.World, rapier: Rapier) {
   const { s, input, rt } = f;
   const pushing = Math.hypot(input.x, input.z) > 0.6 && !input.rescue;
   const free = !s.holdAt && s.ridingOn == null && rt?.grabbedBy == null && !s.flopped && s.launched <= 0 && !s.pendingLaunch && s.climbTree < 0 && !f.heavyDrag;
-  const atEdge = Math.abs(s.pos.x) > WORLD_HALF_X - 2.5 || Math.abs(s.pos.z) > WORLD_HALF_Z - 2.5;
+  const anchor=useJourney.getState().island;
+  const atEdge = anchor!==null&&anchor<0?false:Math.abs(s.pos.x) > WORLD_HALF_X - 2.5 || Math.abs(s.pos.z) > WORLD_HALF_Z - 2.5;
   if (!pushing || !free || atEdge || Math.hypot(s.pos.x - s.stuckFrom.x, s.pos.z - s.stuckFrom.z) > STUCK_RADIUS) {
     s.stuckFor = 0;
     s.stuckFrom.copy(s.pos);

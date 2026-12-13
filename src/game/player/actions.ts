@@ -1,5 +1,6 @@
 import { assistance, grabScore, practice, simpleControls } from '../assist';
-import { inAdventure } from '../islands/journey';
+import { onLand } from '../worldspace';
+import { inAdventure,useJourney } from '../islands/journey';
 import type * as THREE from 'three';
 import {
   playAnimalNoise,
@@ -53,6 +54,13 @@ function throwFriend(f: FrameCtx) {
     0,
     Math.max(-WORLD_HALF_Z + 3, Math.min(WORLD_HALF_Z - 3, s.pos.z + tmp.fwd.z * FRIEND_THROW))
   );
+  const anchor=useJourney.getState().island;
+  if(anchor!==null&&anchor<0){
+    for(let d=FRIEND_THROW;d>=0;d--){
+      tmp.c.set(s.pos.x+tmp.fwd.x*d,0,s.pos.z+tmp.fwd.z*d);
+      if(onLand(anchor,tmp.c))break;
+    }
+  }
   tmp.c.y = groundHeight(tmp.c.x, tmp.c.z);
   friend.launchTo(tmp.c, Math.max(s.pos.y, friend.position.y) + 3.5);
   earnSticker('throw');
@@ -223,8 +231,8 @@ function lickingWater(f: FrameCtx) {
   tmp.c.copy(tmp.mouth).addScaledVector(tmp.fwd, 1.4);
   // (never past the park's edge: the sea goes on beyond it, and a fish that leapt out of there
   // landed on the far side of the wall, out of reach)
-  tmp.c.x = Math.max(-WORLD_HALF_X + 0.5, Math.min(WORLD_HALF_X - 0.5, tmp.c.x));
-  tmp.c.z = Math.max(-WORLD_HALF_Z + 0.5, Math.min(WORLD_HALF_Z - 0.5, tmp.c.z));
+  if(!inAdventure())tmp.c.x = Math.max(-WORLD_HALF_X + 0.5, Math.min(WORLD_HALF_X - 0.5, tmp.c.x));
+  if(!inAdventure())tmp.c.z = Math.max(-WORLD_HALF_Z + 0.5, Math.min(WORLD_HALF_Z - 0.5, tmp.c.z));
   if (inAdventure() || !isInWater(tmp.c.x, tmp.c.z)) return false;
   const level = waterLevelAt(tmp.c.x, tmp.c.z);
   if (tmp.mouth.y - level > 1.6) return false;

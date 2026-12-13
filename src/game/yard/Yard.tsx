@@ -13,6 +13,7 @@ import { useSeeThrough } from '../world/seeThrough';
 import { makeMat } from './mat';
 import * as toys from './toys';
 import { Truck } from './Truck';
+import { Works, type TruckState } from './Works';
 
 const top = new T.Vector3(-1, 0.245, -4);
 const pedestal = new T.Vector3(-11, 0.941, -4);
@@ -29,7 +30,6 @@ function Site() {
   const mat = useMemo(makeMat, []);
   const art = useMemo(
     () => ({
-      surroundings: toys.backdrop(),
       gate: toys.gate(),
       pad: toys.pad(),
       mast: toys.base(),
@@ -50,20 +50,10 @@ function Site() {
   return (
     <>
       <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider position={[0, -0.8, 0]} args={[24, 0.8, 24]} />
         <CuboidCollider position={[-6, 3, -7]} args={[1.18, 3, 1.17]} />
-        {[-1, 1].map((s) => (
-          <group key={s}>
-            <CuboidCollider position={[23.5 * s, 25, 0]} args={[0.5, 26, 24]} />
-            <CuboidCollider position={[0, 25, 23.5 * s]} args={[24, 26, 0.5]} />
-          </group>
-        ))}
-        <mesh rotation-x={-Math.PI / 2} receiveShadow>
-          <planeGeometry args={[64, 64]} />
+        <mesh position-y={0.012} rotation-x={-Math.PI / 2} receiveShadow>
+          <planeGeometry args={[90, 90]} />
           <meshLambertMaterial map={mat} />
-        </mesh>
-        <mesh geometry={art.surroundings}>
-          <meshLambertMaterial vertexColors />
         </mesh>
         <mesh ref={mast} geometry={art.mast} position={[-6, 0, -7]} castShadow receiveShadow>
           <meshLambertMaterial vertexColors />
@@ -111,6 +101,7 @@ type Brick = { color: number; slots: number[]; from: T.Vector3; elapsed: number;
 function createGame() {
   return {
     bricks: [] as Brick[],
+    fleet: [] as TruckState[],
     launches: 0,
     lift: -1,
     angle: -toys.sweepAngle,
@@ -356,7 +347,9 @@ export function Yard() {
       <Site />
       <Tower game={game} blocks={blocks} />
       <Crane game={game} blocks={blocks} />
+      <Works blocks={blocks} fleet={game.fleet} />
       <Truck game={game} blocks={blocks} />
+      <Truck game={game} blocks={blocks} quarry />
     </>
   );
 }

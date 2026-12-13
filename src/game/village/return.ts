@@ -1,3 +1,4 @@
+import {location} from '../worldspace';
 import { useEffect } from 'react';
 import { useGameFrame } from '../clock';
 import { getInput, type SourceId } from '../input';
@@ -13,12 +14,12 @@ export function returnCharge(slot: number) {
   return p ? (progress.get(p) ?? 0) : 0;
 }
 export function byDoor(p: PlayerRuntime) {
-  const region = useJourney.getState().island;
+  const {id:region,x,z} = location(useJourney.getState().island,p.position);
   return (
     region !== null &&
     region <= DREAM &&
     p.position.y < 3 &&
-    Math.hypot(p.position.x, p.position.z - (region === DREAM ? 10 : 16)) < 2.6
+    Math.hypot(x, z - (region === DREAM ? 10 : 16)) < 2.6
   );
 }
 // Start the hold here. Walking onto the pad mid-trick must never move everyone.

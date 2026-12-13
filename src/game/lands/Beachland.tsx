@@ -1,3 +1,4 @@
+import { BeachCoast } from './BeachCoast';
 import { canCatchPail, relayDistance } from './partners';
 import { assistance, practice } from '../assist';
 import { useEffect, useMemo, useRef } from 'react';
@@ -372,6 +373,7 @@ export function Beachland() {
           </group>
         ))}
       </RigidBody>
+      <BeachCoast />
       <Lagoon />
       <Castle />
       <Prop kind="ball" color="#ff5751" position={[2.1, 0.5, -2.14]} />

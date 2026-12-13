@@ -1,3 +1,5 @@
+import {location,onLand} from '../worldspace';
+import {farmMud} from '../lands/farm-fields';
 import { footing, landingWeight } from './reactions';
 import { inPond, inPuddle } from '../village/talent-ground';
 import { inAdventure, useJourney, VILLAGE } from '../islands/journey';
@@ -103,10 +105,11 @@ export function waterAndMud(f: FrameCtx) {
   const { s, t, dt } = f;
   // wet feet: standing on ground that is under the water (not on a bridge or a stepping stone
   // over it), or splashing about in the fountain's basin
-  const village=useJourney.getState().island===VILLAGE;
+  const at=location(useJourney.getState().island,t);
+  const village=at.id===VILLAGE;
   const wl = village ? 0 : waterLevelAt(t.x, t.z);
-  const swimming = village ? inPond(t.x,t.z) && t.y<1.3 : !inAdventure() && ((isInFountain(t.x, t.z) && t.y < 1.3) || (isInWater(t.x, t.z) && s.groundY < wl - 0.1 && t.y < wl + 1.3));
-  const inMud = (village ? inPuddle(t.x,t.z) : !inAdventure() && isInMud(t.x, t.z)) && t.y < 1.3;
+  const swimming = village ? inPond(at.x,at.z) && t.y<1.3 : !inAdventure() && ((isInFountain(t.x, t.z) && t.y < 1.3) || (isInWater(t.x, t.z) && s.groundY < wl - 0.1 && t.y < wl + 1.3));
+  const inMud = (village ? inPuddle(at.x,at.z) : at.id===-5?farmMud(at.x,at.z): !inAdventure() && isInMud(t.x, t.z)) && t.y < 1.3;
   if (swimming && !s.swimming) {
     const w = wl;
     playSplash(s.pos);
@@ -296,7 +299,7 @@ export function landing(f: FrameCtx) {
     if (impact > 4.5 && !s.hidden && !s.holdAt && !s.picking && !f.napping) {
       s.landingForce = landingWeight(impact);
       s.landingAge = 0;
-      const ground = footing(useJourney.getState().island, t.x, t.z, s.inMud, s.swimming);
+      const ground = footing(location(useJourney.getState().island,t).id, t.x, t.z, s.inMud, s.swimming);
       // Mud and water already have their own contact sounds.
       if (ground !== 'water' && ground !== 'mud') playPawLanding(s.pos, ground, s.landingForce);
       if (impact > 7) {
@@ -351,7 +354,8 @@ export function keepAboveGround(f: FrameCtx, rb: RapierRigidBody) {
 /** Fell out of the world? Pop back in next to a friend (or in the plaza). */
 export function respawnIfLost(f: FrameCtx, rb: RapierRigidBody, world: World, rapier: Rapier) {
   const { t } = f;
-  if ((useJourney.getState().island===VILLAGE && (Math.abs(t.x)>30||Math.abs(t.z)>24)) || t.y < -8 || Math.abs(t.x) > WORLD_HALF_X + 6 || Math.abs(t.z) > WORLD_HALF_Z + 6) {
+  const anchor=useJourney.getState().island;
+  if (t.y < -8 || (anchor!==null&&anchor<0 ? !onLand(anchor,t,3) : Math.abs(t.x) > WORLD_HALF_X + 6 || Math.abs(t.z) > WORLD_HALF_Z + 6)) {
     const p = safeSpot(f.slot, f.s.pos, world, rapier);
     rb.setTranslation(p, true);
     rb.setLinvel({ x: 0, y: 0, z: 0 }, true);

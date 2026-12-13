@@ -155,46 +155,9 @@ export function nest() {
   return s.finish();
 }
 
-function palm(s: Sculpt, x: number, z: number, r: number) {
-  s.sweep(
-    '#a8623a',
-    [
-      [x, 0, z],
-      [x + 0.26 * r, 1.66 * r, z],
-      [x, 3.54 * r, z]
-    ],
-    [0.445 * r, 0.303 * r, 0.37 * r],
-    1,
-    [0, 0, 1],
-    9
-  );
-  for (let i = 0; i < 9; i++) {
-    const a = (tau * i) / 9;
-    const tip = i % 2 === 0;
-    const p = (d: number, h: number): Point => [x + Math.sin(a) * d * r, h * r, z + Math.cos(a) * d * r];
-    s.sweep(
-      tip ? '#8edd40' : '#1da976',
-      [p(0, 3.45), p(0.9, tip ? 4.38 : 3.98), p(1.7, tip ? 4.36 : 3.67), p(2.4, tip ? 3.77 : 2.6)],
-      [0.081 * r, 0.644 * r, 0.517 * r, 0.012 * r],
-      0.22,
-      [Math.sin(a), 0, Math.cos(a)],
-      7
-    );
-  }
-  for (const k of sides) s.oval('#e98531', [x + k * 0.309 * r, r * 3.27, z + 0.36 * r], [0.36 * r, 0.445 * r, 0.36 * r], undefined, 9);
-}
 export function cliffs() {
   const s = new Sculpt(),
     rand = seededRandom(735);
-  for (let i = 0; i < 16; i++) {
-    const x = i * 3.2 - 24,
-      h = 3 + rand() * 5;
-    s.oval(i % 2 ? '#5ea384' : '#319d8e', [x, 0, -24], [3.5, h, 3.95], undefined, 11);
-    s.oval('#7ec442', [x, h * 0.75, -24], [2.592, h * 0.33, 3], undefined, 10);
-    for (const k of sides) s.oval(i % 2 ? '#2aa685' : '#5cb85b', [24 * k, 0, x], [3, 1 + rand() * 3, 3.6], undefined, 9);
-    if (i % 2 === 0) for (const k of sides) palm(s, 21.5 * k, x, rand() * 0.45 + 0.78);
-  }
-  for (const i of [-17, -10, -6, 6, 11, 18]) palm(s, i, -20.4, rand() * 0.65 + 1);
   // A sherbet volcano with a dripping, peach-coloured rim.
   s.sweep(
     '#986051',
@@ -308,7 +271,7 @@ export function glade() {
     const a = (tau * i) / 48,
       x = 18 * Math.sin(a),
       z = 18 * Math.cos(a);
-    if (Math.abs(x) < 4 || (Math.abs(x) < 5 && z > 13)) continue;
+    if (Math.abs(x) < 4 || Math.abs(z) < 4 || Math.abs(Math.abs(x)-Math.abs(z)) < 3.8) continue;
     const r = 0.68 + rand() * 0.87;
     s.oval(i % 2 ? '#518d53' : '#369477', [x, 0.019, z], [r, 0.27, r * 0.73], undefined, 8);
     for (let j = -1; j < 2; j++)

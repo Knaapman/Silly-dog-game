@@ -1,3 +1,4 @@
+import { globalVector, worldPoint } from '../worldspace';
 import { useJourney } from '../islands/journey';
 import { BallCollider, RigidBody, useRapier, type RapierCollider, type RapierRigidBody } from '@react-three/rapier';
 import { closeup, PORTRAIT_LAYER } from './closeup';
@@ -96,13 +97,13 @@ export function Player({ info }: { info: PlayerInfo }) {
         s.pendingHop = vy;
       },
       launchTo: (target, apex) => {
-        s.pendingLaunch = { target: target.clone(), apex };
+        s.pendingLaunch = { target: globalVector(target), apex };
       },
       hold: (position, hidden = false, facing, vehicle) => {
         if (position && vehicle) vehicleOf.set(rt, vehicle);
         else vehicleOf.delete(rt);
-        if (position && s.holdAt) s.holdAt.copy(position);
-        else s.holdAt = position ? position.clone() : null;
+        if (position && s.holdAt) s.holdAt.copy(worldPoint(position));
+        else s.holdAt = position ? globalVector(position) : null;
         s.hidden = position ? hidden : false;
         if (facing != null) s.facing = s.targetFacing = facing;
       },

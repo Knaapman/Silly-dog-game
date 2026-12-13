@@ -16,7 +16,7 @@ export const shades = [cherry, sky, gold, sea, '#aa68ee', '#fd72a8'];
 const right = Math.PI / 2,
   zRotation: Vec3 = [0, 0, right];
 
-class Parts {
+export class Parts {
   parts: T.BufferGeometry[] = [];
   add(g: T.BufferGeometry, color: string, pos: Vec3, rotation: Vec3 = [0, 0, 0]) {
     const count = g.attributes.position.count;
@@ -197,72 +197,6 @@ export function stepButton() {
     m.box(milk, [s * 0.311, 0.322, -0.354], [0.836, 0.039, 0.249], 0.014, [0, -s * 0.672, 0]);
   }
   m.box(milk, [0, 0.324, 0.202], [0.356, 0.039, 0.95]);
-  return m.merge();
-}
-
-export function backdrop() {
-  const m = new Parts();
-  for (let i = 0; i < 36; i++) {
-    const a = (2 * Math.PI * i) / 36,
-      x = Math.sin(a) * 44,
-      z = Math.cos(a) * 44,
-      h = 5 + ((i * 7) % 11);
-    m.box(['#8acecc', '#f6a880', '#ffa2a9', '#6fbce1', '#f0b879'][i % 5], [x, h / 2, z], [6.5, h, 7], 0.45);
-    m.box('#fcdfc2', [x, h, z], [6.65, 0.46, 7.23], 0.13);
-    for (let j = 0; j < 3; j++)
-      for (let k = 0; k < Math.floor(h / 2.5); k++) {
-        const side = Math.abs(x) > Math.abs(z);
-        m.box(
-          i % 2 ? '#fff1c8' : '#c6f4f4',
-          [x + (side ? -Math.sign(x) * 3.25 : 1.75 * (j - 1)), h - 1.6 - 2.45 * k, z + (side ? 1.77 * (j - 1) : -Math.sign(z) * 3.49)],
-          side ? [0.16, 1.52, 1.11] : [1.11, 1.52, 0.16]
-        );
-      }
-  }
-  for (const s of [-1, 1]) {
-    for (let i = -5; i <= 5; i++) {
-      const h = 3 + Math.sin(7 * i + s);
-      for (const [x, z] of [
-        [i * 4.8, 27 * s],
-        [27 * s, i * 4.8]
-      ]) {
-        m.oval(i % 2 ? '#60b566' : '#80c14f', [x, h * 0.3, z], [3.3, h, 3.8], 10);
-        if (i % 3 === 0) {
-          m.box('#c98552', [x, 3, z], [0.62, 5.9, 0.63]);
-          m.oval('#31a660', [x, 5.9, z], [2.2, 3.25, 2.25]);
-          m.oval('#7bcb42', [x + 0.87, 5.4, z + 0.4], [1.84, 2.6, 1.98]);
-        }
-      }
-    }
-    for (let i = -5; i <= 5; i++) {
-      for (const a of [0, right]) {
-        const x = a ? 23.36 * s : i * 4.2,
-          z = a ? i * 4.2 : 23.36 * s;
-        m.box('#458598', [x, 0.62, z], [4.19, 1.24, 0.55], 0.124, [0, a, 0]);
-        m.box('#ffd569', [x, 1.239, z], [4.23, 0.154, 0.67], 0, [0, a, 0]);
-        for (let j = -1; j < 2; j++) {
-          const d = j * 1.1;
-          m.box(milk, [x + (a ? -s * 0.301 : d), 0.741, z + (a ? d : -s * 0.301)], [0.97, 0.45, 0.08], 0, [0, a, 0]);
-          m.box('#ff6e39', [x + (a ? -s * 0.345 : d), 0.741, z + (a ? d : -s * 0.345)], [0.438, 0.47, 0.093], 0, [0, a, 0.3]);
-        }
-      }
-    }
-  }
-  // Scaffold village with a toy house still open to the sky.
-  for (const x of [-15, -5, 5, 15]) {
-    const h = x === -5 ? 6 : 4,
-      c = shades[(x + 15) / 10];
-    m.box('#6d6171', [x, 0.4, -25.5], [8.9, 0.8, 4.2], 0.12);
-    for (let i = -2; i <= 2; i++) {
-      m.box('#f5b879', [x + 2 * i, h * 0.5, -24.18], [0.24, h, 0.28]);
-      for (let j = 1; j < h; j += 2) {
-        if ((i + j) % 3 !== 0) m.box(c, [x + i * 2, j, -24.5], [1.88, 1.78, 0.344], 0.05);
-      }
-    }
-    for (let y = 2; y <= h; y += 2) m.box('#f6cb83', [x, y, -24.18], [9, 0.19, 0.3]);
-    for (const s of [-1, 1]) m.rod(amber, [x + s * 4.674, h, -24], [x, h + 2.42, -24], 0.187);
-    if (x > 0) for (const s of [-1, 1]) m.box(c, [x + 2.28 * s, h + 1.27, -25], [5.41, 0.4, 3.85], 0.14, [0, 0, -s * 0.48]);
-  }
   return m.merge();
 }
 

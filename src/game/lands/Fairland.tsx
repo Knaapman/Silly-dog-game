@@ -1,3 +1,5 @@
+import { FairRides } from './FairRides';
+import { FairWalk } from './FairWalk';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -13,19 +15,7 @@ import { picnicCue } from '../village/market-models';
 import { mallard } from '../village/playtime-models';
 import { useSeeThrough } from '../world/seeThrough';
 import { melody, newSong, onStar, chime } from './star-shot';
-import {
-  booth,
-  starPad,
-  shootingStar,
-  duckRainbow,
-  boothBall,
-  carousel,
-  colours,
-  drum,
-  fairCup,
-  fairground,
-  fairWheel
-} from './fair-art';
+import { booth, starPad, shootingStar, duckRainbow, boothBall, carousel, colours, drum, fairCup, fairground } from './fair-art';
 
 const tau = Math.PI * 2;
 const active = (p: PlayerRuntime) => !p.bot && !p.asleep && !useGame.getState().players.find((q) => q.slot === p.slot)?.picking;
@@ -385,12 +375,9 @@ function BigDrum() {
 
 export function Fairland() {
   const art = useMemo(fairground, []);
-  const wheel = useMemo(fairWheel, []);
-  const spin = useRef<T.Mesh>(null);
   const snacking = useMemo(() => new WeakSet<PlayerRuntime>(), []);
   useGameFrame((_, dt) => {
     if (!dt) return;
-    if (spin.current) spin.current.rotation.z += dt * 0.15;
     // Each child gets a sample by walking up to the counter. Back away
     // and return for another, without any time limit or coins.
     for (const p of players.values()) {
@@ -423,9 +410,8 @@ export function Fairland() {
       <mesh geometry={art} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
-      <mesh position={[-14, 6, -21.42]} ref={spin} geometry={wheel}>
-        <meshLambertMaterial vertexColors />
-      </mesh>
+      <FairRides />
+      <FairWalk />
       <RigidBody type="fixed" colliders={false}>
         {[-14, 14].map((x) => (
           <CuboidCollider key={x} position={[x, 1.06, -12.66]} args={[2.41, 1.06, 1.25]} />
