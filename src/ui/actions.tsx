@@ -79,7 +79,7 @@ export const ACTION_UI: Record<ActionName, { color: string; shadow: string; icon
 };
 
 /** Controller "diamond" picture: shows which face button does what, by position + colour. */
-export function ButtonDiamond({ size = 44 }: { size?: number }) {
+export function ButtonDiamond({ size = 44, keys }: { size?: number; keys?: readonly string[] }) {
   const cell = (action: ActionName, style: React.CSSProperties) => (
     <div
       className="absolute flex items-center justify-center rounded-full border-2 border-white/80 text-white shadow-md"
@@ -87,6 +87,7 @@ export function ButtonDiamond({ size = 44 }: { size?: number }) {
       title={ACTION_UI[action].label}
     >
       {ACTION_UI[action].icon}
+      {keys&&<b style={{position:'absolute',right:-6,bottom:-3,width:18,lineHeight:'18px',textAlign:'center',background:'#0f2542',color:'#fff',borderRadius:10,fontSize:13}}>{keys[['jump','bonk','lick','noise'].indexOf(action)]}</b>}
     </div>
   );
   const span = size * 2.6;

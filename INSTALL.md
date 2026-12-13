@@ -102,6 +102,16 @@ Vanaf huis loop je via de bruggen naar links voor Dinovallei, rechts voor Spette
 
 Open **V** of druk de rechterstick in en kies **Wandelkaart** om te zien waar iedereen is. Loop gerust ieder een andere kant op. Kies je een bestemming op de gewone kaart, dan reist iedereen mee. Het oorspronkelijke speelpark en de drie eilanden blijven aparte uitjes via die kaart.
 
+## Een sprint proberen
+
+Zoek in elk van de zeven gebieden de zwart-wit geblokte vlag. Spring op de startcirkel. Volg je eigen gekleurde pijl en ga op volgorde door de ringen. De lichte ring laat alvast zien waar je daarna heen gaat. Sta je onder een ring, spring er dan doorheen. Met een tweede druk in de lucht maak je een dubbele sprong.
+
+Elke kleur houdt per parcours een eigen snelste tijd bij. De ster toont de tijd voor goud. Je kunt ook daarna nog finishen. Loop terug en spring opnieuw vanaf de start om te herkansen. Als je ver wegloopt, verdwijnt de poging. Je record blijft staan.
+
+## Knoppen van de HORI Pad Mini
+
+**B** onder is springen en kiezen. **A** rechts is kopstoot en terug. **Y** links is likken of vastpakken en wisselt tussen kaart en boek. **X** boven maakt geluid en gebruikt je talent. Houd **+** vast voor het oudermenu. Bij het controllerpictogram kun je de knopplaatjes per model op Switch zetten als de browser de naam van de controller niet herkent. Dat verandert alleen de plaatjes.
+
 ## De buurt verkennen
 
 Kies **Spelen** en tik op een dier. Met **WASD** loop je, met **Spatie** spring je en met **R**

@@ -1,3 +1,4 @@
+import { Sprint } from './lands/Sprint';
 import { WorldContext,district,location,zone,zones,distanceToZone,type Zone } from './worldspace';
 import { Footpaths } from './lands/Footpaths';
 import {useState} from 'react';
@@ -609,6 +610,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
           <Station /><Surprises/><Friends/><FireTruck/><Festival/><PortraitGarden/><PostCat /><WishGate /><Souvenir />
         </> : theme&&Toy ? <><LandFrame theme={theme}/><Toy/></> :
           b.id===YARD ? <><Yard/><YardDoor/></> : <Dreamland/>}
+        {b.id!==VILLAGE && <Sprint id={b.id}/>}
         <Powers area={b.id}/><PawTrail/>
       </Contained>
     </group>

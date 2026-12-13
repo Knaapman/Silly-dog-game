@@ -1,3 +1,4 @@
+import { clearSprints } from '../lands/courses';
 import {resetBuildings} from '../yard/buildings';
 import { useVillageMemory } from './memory';
 import { rumble, type SourceId } from '../input';
@@ -97,6 +98,7 @@ export const useBook = create<Book>((set) => ({
     removeKey(albumKey);
     for (let i = 0; i < 4; i++) for (const id of finds) removeKey('memory:' + i + ':' + id);
     removeKey('quilt:v1');
+    clearSprints();
     removeKey('home:v1');
     for (const id of finds) removeKey('memory:' + id);
     pending.length = 0;

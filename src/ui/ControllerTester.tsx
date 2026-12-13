@@ -1,3 +1,4 @@
+import {labels,layout,preference,styles,changeLabels,type Style} from './padLabels';
 import { useEffect, useRef, useState } from 'react';
 import { discardPendingPresses, padSnapshots, type ActionName, type PadSnapshot } from '../game/input';
 import { useGame } from '../game/store';
@@ -41,6 +42,7 @@ function Btn({ pad, i, x, y, w = 26, h = 26, round = true }: { pad: PadSnapshot;
       className={`absolute flex items-center justify-center border-2 text-[13px] text-white transition-transform ${round ? 'rounded-full' : 'rounded-md'} ${lit ? 'scale-125 border-amber-300 shadow-lg shadow-amber-300/60' : 'border-white/40 opacity-60'}`}
       style={{ left: x, top: y, width: w, height: h, background: ui?.color ?? '#64748b' }}
     >
+      {i<4 && <b data-letter={labels(pad.id)[i]} style={{position:'absolute',right:-6,bottom:-5,fontSize:12,lineHeight:'16px',width:16,borderRadius:10,textAlign:'center',background:'#10213b'}}>{labels(pad.id)[i]}</b>}
       {i === 17 ? <CameraIcon size={14} /> : ui ? <span className="scale-[0.55]">{ui.icon}</span> : null}
     </div>
   );
@@ -163,6 +165,10 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
               <p className="truncate text-[11px] text-white/60" title={pad.id}>
                 {pad.id}
               </p>
+              <label className="text-sm">Knopplaatjes <select aria-label={'Knopplaatjes '+(pad.index+1)} className="rounded bg-slate-800 p-1" value={preference(pad.id)} onChange={e=>changeLabels(pad.id,e.target.value as Style)}>
+                {styles.map((s,i)=><option key={s} value={s}>{['Automatisch','Switch','Xbox','Posities'][i]}</option>)}
+              </select></label>
+              <p className="text-xs" data-layout={layout(pad.id)}>{labels(pad.id)[0]} kiezen · {labels(pad.id)[1]} terug · {labels(pad.id)[2]} boek · {labels(pad.id)[3]} geluid</p>
               <div className="mt-2 flex flex-wrap gap-1" data-raw>
                 {pad.raw.map((down, i) => (
                   <span key={i} data-raw-button={i} data-lit={down} className={`min-w-6 rounded px-1 text-center text-[11px] font-bold ${down ? 'bg-amber-400 text-slate-900' : 'bg-white/10 text-white/50'}`}>

@@ -1,3 +1,5 @@
+import { labels } from './padLabels';
+import { padIdOf } from '../game/input';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
 import { useEffect, useRef, useState } from 'react';
@@ -134,6 +136,7 @@ export function Atlas() {
   const kids = useGame((s) => s.players).filter((p) => !p.bot && !p.asleep);
   const source = useGame((s) => s.mapSource);
   const pad = source?.startsWith('pad');
+  const keys = pad && source ? labels(padIdOf(source)) : null;
   const opener = kids.find((p) => p.source === source);
   const [owner, pickOwner] = useState<number | null>(null);
   const [panel, setPanel] = useState<Panel>('main');
@@ -400,7 +403,7 @@ export function Atlas() {
                   onClick={() => pick(slot)}
                   aria-pressed={slot === owner}
                   aria-label={slot === null ? 'Ons boek' : 'Foto’s van speler ' + (slot + 1)}
-                  title="Wisselen met Y of de bovenste actieknop"
+                  title="Wisselen met de bovenste actieknop"
                 >
                   {slot === null ? <BookIcon /> : <PlayerShapeIcon shape={PLAYER_SHAPES[slot]} color={PLAYER_COLORS[slot]} size={23} />}
                 </button>
@@ -426,7 +429,7 @@ export function Atlas() {
               </div>
             )}
             <button className="atlas-close" aria-label="Sluiten" onClick={close}>
-              <CloseIcon size={28} />
+              {keys ? <b style={{ fontSize: '1.2em' }}>{keys[1]}</b> : <CloseIcon size={28} />}
             </button>
           </div>
         </header>
@@ -555,6 +558,11 @@ export function Atlas() {
         )}
         {!detail && (
           <footer>
+            {keys && (
+              <span data-confirm={keys[0]} style={{ display: 'flex', gap: 4, alignItems: 'center', marginRight: 8 }}>
+                <b style={{ background: '#117853', color: 'white', borderRadius: '50%', padding: '.15em .38em' }}>{keys[0]}</b>✓
+              </span>
+            )}
             {home ? (
               <>
                 <BookIcon />

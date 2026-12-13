@@ -1,0 +1,43 @@
+import { dreamCourse } from './dream-course';
+import { yardCourse } from './yard-course';
+import { dinoCourse } from './dino-course';
+import { farmCourse } from './farm-course';
+import { winterCourse } from './winter-course';
+import { beachCourse } from './beach-course';
+import { fairCourse } from './fair-course';
+import { loadJson, saveJson, removeKey } from '../storage';
+
+export type Gate = readonly [number, number, number, number];
+export type Course = { name: string; seconds: number; points: readonly Gate[] };
+export const courses: Record<number, Course> = {
+  '-2': dreamCourse,
+  '-3': yardCourse,
+  '-4': dinoCourse,
+  '-5': farmCourse,
+  '-6': winterCourse,
+  '-7': beachCourse,
+  '-8': fairCourse
+};
+const key = 'sprints:v1';
+const saved = loadJson<Record<string, number>>(key);
+let records: Record<string, number> = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+export function clearSprints() {
+  records = {};
+  removeKey(key);
+}
+export function bestTime(id: number, slot: number) {
+  const value = records[id + '/' + slot];
+  return Number.isFinite(value) && value > 0 ? value : Infinity;
+}
+export function finish(id: number, slot: number, seconds: number) {
+  const time = Math.max(1, Math.round(seconds * 10)) / 10,
+    best = time < bestTime(id, slot);
+  if (best) {
+    records[id + '/' + slot] = time;
+    saveJson(key, records);
+  }
+  return { time, best, gold: time <= courses[id].seconds };
+}
+export function inside([a, b, c, r]: Gate, { x, y, z }: { x: number; y: number; z: number }) {
+  return Math.abs(y - b) < 1.2 && (x - a) ** 2 + (z - c) ** 2 <= r * r;
+}

@@ -1,3 +1,5 @@
+import {labels} from './padLabels';
+import {padIdOf} from '../game/input';
 import {location} from '../game/worldspace';
 import { canCatchPail } from '../game/lands/partners';
 import { useEffect, useRef, useState } from 'react';
@@ -70,6 +72,7 @@ function ActionButton({ source }: { source: SourceId }) {
     <svg viewBox="0 0 42 42" width="2em" height="2em" aria-label="Bovenste knop">
       <circle cx="21" cy="21" r="20" fill="#264562" />
       <circle cx="21" cy="11" r="8" fill="#ffce31" stroke="#fff" strokeWidth="2" />
+      <text x="21" y="15" fontWeight="bold" fill="#102c45" textAnchor="middle" fontSize="12">{labels(padIdOf(source))[3]}</text>
       <circle cx="10" cy="22" r="5" fill="#54b2ff" />
       <circle cx="32" cy="22" r="5" fill="#ff6678" />
       <circle cx="21" cy="32" r="5" fill="#50d680" />

@@ -42,3 +42,32 @@ test('controller tester: shows what a HORIPAD sends and what the game makes of i
   await expect(page.getByTestId('grown-up-menu')).toBeVisible();
   game.expectNoErrors();
 });
+
+test('Switch and Xbox show their own letters without changing positions', async ({ page }) => {
+  const g = new Game(page);
+  await g.withPads();
+  await g.open();
+  await page.evaluate(() => {
+    (window as any).__addPad(0, '', 'HORIPAD S');
+    (window as any).__addPad(1, 'standard', 'Xbox');
+  });
+  await g.pad(0, 1);
+  await g.seconds(1);
+  await expect(page.getByTestId('animal-picker-go-0')).toHaveText('B');
+  await g.pad(0, 1);
+  await g.seconds(0.5);
+  await g.pad(0, 11);
+  await expect(page.locator('[data-confirm]')).toHaveAttribute('data-confirm', 'B');
+  await expect(page.locator('.atlas-close')).toHaveText('A');
+  await g.pad(0, 2);
+  await g.seconds(0.3);
+  await page.keyboard.press('Escape');
+  await page.getByTitle('Test controllers').click();
+  for (const [i, letters] of ['BAYX', 'ABXY'].entries()) {
+    for (const [b, key] of [...letters].entries())
+      await expect(page.locator('[data-pad="' + i + '"] [data-button="' + b + '"] [data-letter]')).toHaveText(key);
+  }
+  await page.getByLabel('Knopplaatjes 2').selectOption('switch');
+  await expect(page.locator('[data-pad="1"] [data-button="0"] [data-letter]')).toHaveText('B');
+  g.expectNoErrors();
+});

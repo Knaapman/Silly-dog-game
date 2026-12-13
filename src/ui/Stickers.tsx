@@ -1,3 +1,5 @@
+import {labels} from './padLabels';
+import {padIdOf} from '../game/input';
 import { inAdventure } from '../game/islands/journey';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MapIcon } from './ParkMap';
@@ -85,8 +87,11 @@ export function StickerPop({ now }: { now: number }) {
 }
 
 export function PadHint({ side }: { side: 'up' | 'left' }) {
+  const source=useGame(s=>s.mapSource);
+  const key=source?.startsWith('pad')?labels(padIdOf(source))[side==='up'?3:2]:null;
+  if(key)return <b style={{display:'inline-grid',placeItems:'center',background:'#193963',color:'#fff',borderRadius:'50%',width:'1.45em',height:'1.45em'}}>{key}</b>;
   return (
-    <svg viewBox="0 0 24 24" width="1.35em" height="1.35em" aria-hidden>
+    <svg viewBox="0 0 24 24" width="1.35em"  height="1.35em" aria-hidden>
       <circle cx="12" cy="12" r="12" fill="#18385c" />
       <circle cx="12" cy="5.6" r={side === 'up' ? 4 : 2.6} fill={side === 'up' ? '#ffde53' : '#aec6df'} />
       <circle cx="5.6" cy="12" r={side === 'left' ? 4 : 2.6} fill={side === 'left' ? '#ffde53' : '#aec6df'} />
