@@ -31,6 +31,7 @@ export function ballistic(from: THREE.Vector3, to: THREE.Vector3, apex: number, 
 /** Where a (re)spawning animal appears: next to the others, or on its own spawn point. */
 export function pickSpawn(slot: number) {
   const {island,arrival}=useJourney.getState();
+  if (island!==null && arrival==='carnival') return new THREE.Vector3(-27+[0,1.8,-1.8,0][slot],1.6,slot===3?-13:-15);
   if (island!==null && island<0) return new THREE.Vector3([0,1.9,-1.9,0][slot],1.6,slot===3?5:3);
   if(arrival) {
     const [x,z]=arrivals[arrival].at;

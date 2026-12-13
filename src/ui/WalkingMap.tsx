@@ -15,12 +15,12 @@ export function WalkingMap({ back }: { back: () => void }) {
   return (
     <div className="travel-overlay" role="dialog" aria-label="Wandelkaart" onClick={back}>
       <svg
-        viewBox="0 0 600 400"
-        style={{ width: 'min(94vw,135vh)', maxHeight: '92vh', fontFamily: '"Lilita One",sans-serif', cursor: 'pointer' }}
+        viewBox="-8 -72 616 504"
+        style={{ width: 'min(94vw,109vh)', maxHeight: '92vh', fontFamily: '"Lilita One",sans-serif', cursor: 'pointer' }}
         role="img"
         aria-label="Wandelkaart van het park"
       >
-        <rect width="600" height="400" fill="#9ae2ee" rx="26" />
+        <rect x="-8" y="-72" width="616" height="504" fill="#9ae2ee" rx="26" />
         {crossings.map((c) => (
           <g key={c.a.id + ',' + c.b.id}>
             {['#965539', '#ffcd76', '#f7a849'].map((stroke, i) => (
@@ -59,7 +59,7 @@ export function WalkingMap({ back }: { back: () => void }) {
               const px = a.x + p.position.x,
                 pz = a.z + p.position.z;
               return (
-                <g key={p.slot} transform={`translate(${x(px)} ${z(pz)})`}>
+                <g key={p.slot} data-walker={p.slot} transform={`translate(${x(px)} ${z(pz)})`}>
                   <circle r="13" fill="white" stroke="#36234c" strokeWidth="2" />
                   <g transform="translate(-10 -10)">
                     <PlayerShapeIcon shape={PLAYER_SHAPES[p.slot]} color={PLAYER_COLORS[p.slot]} size={20} />

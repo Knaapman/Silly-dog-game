@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seededRandom } from '../clock';
 import type { Vec3 } from '../layout';
 import { Model } from './market-models';
@@ -78,11 +79,12 @@ export function turrets() {
   return m.finish();
 }
 export function garden() {
-  const m = new Model();
+  const parts: T.BufferGeometry[] = [];
   for (const [index, [x, y, z, r]] of islands.entries()) {
+    const m = new Model();
     const color = rainbow[index % 6];
     const depth = Math.min(y, 0.76);
-    m.add('#dbaaff', new T.CylinderGeometry(r * 0.99, r * 0.72, depth, 32), [x, y - depth / 2, z], [0, 0, 0]);
+    m.add('#dbaaff', new T.CylinderGeometry(r * 0.99, r * 0.72, depth, 32), [x, y - depth / 2 - 0.02, z], [0, 0, 0]);
     m.add(milk, new T.CylinderGeometry(r, r, 0.18, 32), [x, y - 0.09, z], [0, 0, 0]);
     m.add(color, new T.TorusGeometry(r * 0.74, 0.072, 5, 32), [x, y, z], [Math.PI / 2, 0, 0]);
     const n = index === 0 ? 32 : 10;
@@ -104,13 +106,17 @@ export function garden() {
         m.oval('#dfb5ff', [x + Math.sin(a) * 9.1, 2.4, z + Math.cos(a) * 9.1], [1.2, 2.75, 1.2]);
       }
     }
+    parts.push(m.finish());
   }
+  let m = new Model();
   // The level landing reaches out from the curved edge so even the outer lanes connect.
-  m.box(milk, [-34, 5.84, -27], [6, 0.32, 2]);
+  m.box(milk, [-34, 5.83, -27], [6, 0.32, 2]);
   rainbow.forEach((c, i) => m.box(c, [ramp[0] + i - 2.5, ramp[1], ramp[2]], [1, 0.32, Math.hypot(19, 6)], 0, [slope, 0, 0]));
   for (const s of [-1, 1]) {
     for (let i = 0; i <= 7; i++) gem(m, milk, [-34 + s * 2.85, (i * 6) / 7 + 0.43, -7 - (19 / 7) * i], 0.29);
   }
+  parts.push(m.finish());
+  m = new Model();
   for (const [i, j] of lines) {
     const [x, z] = plough[i],
       [a, b] = plough[j];
@@ -135,7 +141,26 @@ export function garden() {
   }
   m.add('#f5baff', new T.CylinderGeometry(4, 4, 0.06, 36), [-30, 0.03, 20], [0, 0, 0]);
   m.add(milk, new T.TorusGeometry(3.6, 0.105, 6, 32), [-30, 0.08, 20], [Math.PI / 2, 0, 0]);
-  return m.finish();
+  parts.push(m.finish());
+  const geometry = mergeGeometries(parts, true);
+  parts.forEach((part) => part.dispose());
+  // Keep the entire garden in one draw unless a child is hidden by a cloud.
+  // Reuse the same buffers and only split out the occluding pieces.
+  const ranges = geometry.groups.slice();
+  let old = -1;
+  function fade(mask: number) {
+    if (mask === old) return;
+    old = mask;
+    geometry.clearGroups();
+    for (const [i, range] of ranges.entries()) {
+      const material = (mask >> i) & 1;
+      const previous = geometry.groups[geometry.groups.length - 1];
+      if (previous?.materialIndex === material) previous.count += range.count;
+      else geometry.addGroup(range.start, range.count, material);
+    }
+  }
+  fade(0);
+  return { geometry, fade };
 }
 export function canopy() {
   const m = new Model(),

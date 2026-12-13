@@ -127,7 +127,7 @@ export function narrate(text: string) {
   }
 }
 
-export function travel(place: Place, target: Find | null = null, owner: number | null = null) {
+export function travel(place: Place, target: Find | null = null, owner: number | null = null, wheel = false) {
   const b = useBook.getState();
   if (place === 'moon' && !dreamOpen()) return;
   const journey = useJourney.getState();
@@ -143,15 +143,15 @@ export function travel(place: Place, target: Find | null = null, owner: number |
             : place === 'islands'
               ? resumeIsland()
               : null;
-  const arrival = island === null && place in trips ? (place as Trip) : undefined;
-  const hint = target ?? (place in trips && !b.found.includes(place as Trip) ? (place as Trip) : null);
+  const arrival = wheel ? 'carnival' : island === null && place in trips ? (place as Trip) : undefined;
+  const hint = wheel ? null : target ?? (place in trips && !b.found.includes(place as Trip) ? (place as Trip) : null);
   useGuide.getState().stop();
   const away = island !== null && island < 0 && [...players.values()].some(p => !p.bot && Math.hypot(p.position.x, p.position.z) > 21);
   if (away || arrival || journey.island !== island || journey.arrival !== (arrival ?? null)) journey.visit(island, arrival);
   useBook.setState({ page: 'places', target: hint, owner, last: null });
   useGame.getState().setMapOpen(false);
   playTap();
-  narrate(hint ? keepsakes[hint][1] : placeName(place));
+  narrate(wheel ? 'Loop naar de pijl om mee te gaan in het reuzenrad!' : hint ? keepsakes[hint][1] : placeName(place));
 }
 
 export function parkHop(id: keyof typeof challenges) {

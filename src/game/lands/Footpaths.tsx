@@ -1,3 +1,4 @@
+import { BridgeStars } from './BridgeStars';
 import { useEffect, useMemo } from 'react';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as T from 'three';
@@ -207,6 +208,7 @@ export function Footpaths({ anchor }: { anchor: number }) {
         <planeGeometry args={[980, 980]} />
         <meshBasicMaterial color="#55c9d5" />
       </mesh>
+      <BridgeStars anchor={anchor} open={open}/>
       {zones.map((b) => (
         <Floor key={b.id} b={b} />
       ))}

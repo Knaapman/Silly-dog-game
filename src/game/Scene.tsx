@@ -204,6 +204,7 @@ function CameraRig() {
   const desiredPos = useMemo(() => new THREE.Vector3(), []);
   const lookAt = useMemo(() => new THREE.Vector3(0, 0, 4), []);
   const choosing = useRef(0);
+  const forwardView = useRef(1.65);
   const viewOf = useMemo(() => new Map<number, View>(), []);
   /** How long (s) the children have been close enough to join up again, with nobody flying. */
   const joinFor = useRef(0);
@@ -359,7 +360,11 @@ function CameraRig() {
       camera.position.y += (random() - 0.5) * s;
     }
     lookAt.lerp(focus, 1 - Math.exp(-6 * dt));
-    camera.lookAt(lookAt.x, lookAt.y + 0.6 + choosing.current * 0.052, lookAt.z - (inAdventure() ? (useJourney.getState().island===VILLAGE ? 1.65 : useJourney.getState().island===DREAM ? 2.4 : 3.25) * (1 - choosing.current) : 0));
+    const neighbourhood = location(useJourney.getState().island, focus).id;
+    const ahead = neighbourhood === VILLAGE ? 1.65 : neighbourhood === DREAM ? 2.4 : 3.25;
+    forwardView.current = THREE.MathUtils.lerp(forwardView.current, ahead, 1 - Math.exp(-5 * dt));
+    const lookAhead = inAdventure() ? forwardView.current * (1 - choosing.current) : 0;
+    camera.lookAt(lookAt.x, lookAt.y + 0.6 + choosing.current * 0.052, lookAt.z - lookAhead);
     camState.focus.copy(focus);
     if (game.phase === 'play') updateSplit(camera, size.width, size.height, dt);
     else if (views.split) updateSplit(camera, size.width, size.height, 0);

@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { bunny, canopy, garden, islands, ramp, slope, turrets, wing } from '../../src/game/village/dream-gardens';
 
 test('Dreamland scenery batches have finite geometry and fit inside the park boundary', () => {
-  for (const build of [garden, canopy, turrets, bunny, wing]) {
+  for (const build of [() => garden().geometry, canopy, turrets, bunny, wing]) {
     const geometry = build();
     geometry.computeBoundingBox();
     const { min, max } = geometry.boundingBox!;
@@ -19,4 +19,15 @@ test('Cloud islands leave all four walking paths clear and both ends of the rain
   expect(lip(1).y).toBeCloseTo(0);
   expect(lip(-1).y).toBeCloseTo(islands[0][1]);
   expect(lip(-1).z).toBeCloseTo(-26);
+});
+
+test('Fading a cloud on each side keeps one complete index stream and restores batching on departure', () => {
+  const { geometry, fade } = garden();
+  expect(geometry.groups).toHaveLength(1);
+  fade(1 | (1 << 6));
+  expect(geometry.groups.filter((group) => group.materialIndex === 1)).toHaveLength(2);
+  expect(geometry.groups.reduce((n, group) => n + group.count, 0)).toEqual(geometry.index?.count);
+  fade(0);
+  expect(geometry.groups).toHaveLength(1);
+  geometry.dispose();
 });

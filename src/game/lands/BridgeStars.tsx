@@ -1,0 +1,82 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { Group } from 'three';
+import { crossings, zone } from '../worldspace';
+import { gameClock, useGameFrame } from '../clock';
+import { players, canBoard } from '../runtime';
+import { playXylo, playCheer } from '../audio';
+import { burstConfetti, emit } from '../fx';
+import { shootingStar } from './fair-art';
+
+// Short bridges introduce jumping. Longer bridges ask for steering between
+// jumps. Both directions count, and a friend can finish a missing note.
+export function bridgeStars(c: (typeof crossings)[number]) {
+  const count = c.len < 12 ? 1 : c.len < 24 ? 2 : c.len < 39 ? 3 : 5;
+  const dx = (c.bx - c.ax) / c.len,
+    dz = (c.bz - c.az) / c.len;
+  return Array.from({ length: count }, (_, i) => {
+    const offset = count === 1 ? 0 : (i % 2 ? -1 : 1) * (count === 5 ? 2.45 : 1.55);
+    const d = (c.len * (i + 0.5)) / count;
+    return { x: c.ax + dx * d + dz * offset, z: c.az + dz * d - dx * offset };
+  });
+}
+export function BridgeStars({ anchor, open }: { anchor: number; open: boolean }) {
+  const art = useMemo(shootingStar, []);
+  useEffect(() => () => art.dispose(), [art]);
+  const trails = useMemo(() => crossings.map((c) => ({ points: bridgeStars(c), found: 0, restart: 0 })), []);
+  const group = useRef<Group>(null);
+  const origin = zone(anchor);
+  useGameFrame((_, dt) => {
+    if (!group.current || !dt) return;
+    for (const [i, t] of trails.entries()) {
+      const row = group.current.children[i];
+      if (!row.visible) continue;
+      if (t.restart > 0) {
+        t.restart -= dt;
+        if (t.restart <= 0) t.found = 0;
+      }
+      for (const [j, point] of t.points.entries()) {
+        const star = row.children[j],
+          bit = 1 << j;
+        star.visible = !(t.found & bit);
+        if (!star.visible) continue;
+        star.position.y = 2.38 + 0.12 * Math.sin(gameClock.time * 3 + j);
+        star.rotation.y = 0.55 * Math.sin(gameClock.time * 2 + j);
+        for (const p of players.values()) {
+          const { x, y, z } = p.position;
+          if (
+            p.asleep ||
+            p.bot ||
+            y < 1.6 ||
+            y > 3.64 ||
+            !canBoard(p) ||
+            Math.hypot(x + origin.x - point.x, z + origin.z - point.z) > 1.02
+          )
+            continue;
+          t.found |= bit;
+          star.visible = false;
+          playXylo(j + 1, p.position);
+          emit('star', p.position, { color: '#ffd336', count: 9, up: 3 });
+          if (t.found === (1 << t.points.length) - 1) {
+            burstConfetti(p.position, 36, 4);
+            playCheer();
+            t.restart = 10;
+          }
+          break;
+        }
+      }
+    }
+  });
+  return (
+    <group ref={group} name="Brugsterren">
+      {trails.map((t, i) => (
+        <group key={i} visible={open || crossings[i].a.id !== -2}>
+          {t.points.map(({ x, z }, j) => (
+            <mesh key={j} position={[x, 2.4, z]} geometry={art} scale={1.22}>
+              <meshBasicMaterial vertexColors />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}

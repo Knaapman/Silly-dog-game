@@ -94,6 +94,10 @@ Alle activiteiten kunnen ook alleen. Vondsten en herinneringen blijven bewaard i
 
 ## Wandelen door het Wereldpark
 
+Op de eerste pagina van de kaart vind je nu ook **Reuzenrad**. Loop naar de grote pijl om in te stappen. Er is plek voor vier. Met springen stap je eerder uit.
+
+Op de bruggen kun je samen de sterren pakken. Spring naar de sterren en stuur op de langere bruggen afwisselend naar links en rechts. Een gemiste ster blijft liggen tot iemand haar pakt. De route blijft altijd vrij.
+
 Vanaf huis loop je via de bruggen naar links voor Dinovallei, rechts voor Spetterbaai, omhoog voor de Sneeuwberg en omlaag voor de Boerderij. Via de buitenste bruggen kom je ook bij de Bouwplaats, de Kermis en Dromenland. Voor Dromenland heb je samen zes verschillende ontdekkingen nodig.
 
 Open **V** of druk de rechterstick in en kies **Wandelkaart** om te zien waar iedereen is. Loop gerust ieder een andere kant op. Kies je een bestemming op de gewone kaart, dan reist iedereen mee. Het oorspronkelijke speelpark en de drie eilanden blijven aparte uitjes via die kaart.

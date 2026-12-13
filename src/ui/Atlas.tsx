@@ -70,7 +70,7 @@ function Memory({ id, owner, full = false }: { id: Find; owner: number | null; f
 }
 
 import { WalkingMap } from './WalkingMap';
-const world = [...places.filter((p) => p !== 'forest' && p !== 'carnival' && p !== 'park'), 'walk', 'park'] as const;
+const world = [...places.filter((p) => p !== 'forest' && p !== 'carnival' && p !== 'park'), 'wheel', 'park'] as const;
 type Panel = 'walk' | 'main' | 'park' | 'islands' | 'trail' | 'stickers' | 'camera';
 const names = ['Kaart', 'Onze foto’s', 'Stickers'];
 const chapters = ['main', 'camera', 'stickers'] as const;
@@ -158,6 +158,7 @@ export function Atlas() {
     .slice(sheet * PER_PAGE, (sheet + 1) * PER_PAGE);
   const pages = Math.max(1, Math.ceil((camera ? photos.length : sequence.length) / PER_PAGE));
   const tabs = park ? parkCards.length : home ? world.length : camera ? Math.max(film.length, 1) : cards.length;
+  const tabsForWalk = world.length + 1;
   const columns = window.matchMedia('(max-aspect-ratio:4/5)').matches ? 2 : home ? 5 : 4;
   function set(n: number) {
     moved.current = true;
@@ -212,13 +213,15 @@ export function Atlas() {
   function choose(i: number) {
     if (selected) return go(selected);
     if (zoom !== null) return close();
+    if (home && i === tabsForWalk) return show('walk');
     if (i >= tabs) {
       if (!book || i === tabs) return change();
       return show(chapters[i - tabs]);
     }
     if (home) {
       const place = world[i];
-      if (place === 'walk' || place === 'park' || place === 'islands') return show(place);
+      if (place === 'wheel') return travel('carnival', null, null, true);
+      if (place === 'park' || place === 'islands') return show(place);
       if (place === 'moon' && !dreamOpen()) return narrate('Ontdek zes dingen om naar Dromenland te gaan.');
       travel(place);
       return;
@@ -253,10 +256,14 @@ export function Atlas() {
         : camera
           ? 'Terug naar je boek'
           : home
-            ? 'Avonturenboek'
+            ? focus === tabsForWalk
+              ? 'Wandelkaart'
+              : 'Avonturenboek'
             : 'Kaart'
       : home
-        ? world[focus] === 'walk' ? 'Wandelkaart' : placeName(world[focus])
+        ? world[focus] === 'wheel'
+          ? 'Reuzenrad'
+          : placeName(world[focus])
         : park
           ? parkCards[focus]?.[1]
           : book && cards[focus]
@@ -268,16 +275,27 @@ export function Atlas() {
     return () => window.clearTimeout(token);
   }, [spoken, detail, book, home, park, camera]);
   useEffect(() => {
-    if(panel==='walk'){
-      const back=()=>show('main',world.indexOf('walk'));
-      const off=onUiNav(dir=>{if(dir==='back'||dir==='confirm'||dir==='map')back()});
-      function key(e:KeyboardEvent){
-        if(!e.repeat&&canNavigateMap(e)&&['Escape','Enter','Space','NumpadEnter','KeyB'].includes(e.code)){
-          e.stopImmediatePropagation();e.preventDefault();back()
+    if (panel === 'walk') {
+      const back = () => show('main', tabsForWalk);
+      const off = onUiNav((dir) => {
+        if (dir === 'back' || dir === 'confirm' || dir === 'map') back();
+      });
+      function key(e: KeyboardEvent) {
+        if (
+          !e.repeat &&
+          canNavigateMap(e) &&
+          (['Escape', 'KeyB', 'Tab', 'Numpad4'].includes(e.code) || keyNav[e.code] === 'back' || keyNav[e.code] === 'confirm')
+        ) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          back();
         }
       }
-      window.addEventListener('keydown',key,true);
-      return ()=>{off();window.removeEventListener('keydown',key,true)}
+      window.addEventListener('keydown', key, true);
+      return () => {
+        off();
+        window.removeEventListener('keydown', key, true);
+      };
     }
     if (!home && !book && !park && !camera) return;
     function navigate(dir: UiNav) {
@@ -287,6 +305,7 @@ export function Atlas() {
       if (dir === 'confirm') return choose(i);
       if (detail) return;
       if (i >= tabs) {
+        if (home && (dir === 'left' || dir === 'right')) return set(i === tabs ? tabsForWalk : tabs);
         if (!tabs) return;
         if (book && (dir === 'left' || dir === 'right')) return set(tabs + ((i - tabs + (dir === 'left' ? 2 : 1)) % 3));
         if (book && i === tabs + 1 && dir === 'up') return set(Math.max(0, tabs - columns));
@@ -295,6 +314,7 @@ export function Atlas() {
       }
       if (dir === 'down' || dir === 'up') {
         const j = i + (dir === 'up' ? -columns : columns);
+        if (home && j < 0 && i > 0) return set(tabsForWalk);
         if (book && j >= tabs) return set(tabs + (i % columns < columns / 2 ? 1 : 2));
         return set(j < 0 || j >= tabs ? tabs : j);
       }
@@ -336,7 +356,7 @@ export function Atlas() {
   useEffect(() => {
     document.querySelector('.atlas [data-focus="true"]')?.scrollIntoView?.({ block: 'nearest' });
   }, [panel, focus, sheet]);
-  if (panel === 'walk') return <WalkingMap back={()=>show('main',world.indexOf('walk'))}/>;
+  if (panel === 'walk') return <WalkingMap back={() => show('main', tabsForWalk)} />;
   if (panel === 'islands') return <IslandMap onBack={() => show('main', world.indexOf('islands'))} />;
   if (panel === 'trail') return <ParkMap onBack={() => show('park', parkCards.length - 1)} />;
   if (panel === 'stickers')
@@ -386,6 +406,16 @@ export function Atlas() {
                 </button>
               ))}
             </div>
+          ) : home ? (
+            <button
+              className="turn-page"
+              data-place="walk"
+              data-focus={focus === tabsForWalk}
+              onClick={() => show('walk')}
+              onMouseEnter={() => set(tabsForWalk)}
+            >
+              <MapIcon /> Wandelkaart
+            </button>
           ) : (
             <h2>{selected ? keepsakes[selected][0] : camera ? 'Onze foto’s' : park ? 'In het speelpark' : 'Waar gaan we heen?'}</h2>
           )}
@@ -455,10 +485,18 @@ export function Atlas() {
         ) : home ? (
           <div className="destinations">
             {world.map((place, i) => {
-              if(place==='walk') return <button key={place} data-place={place} data-focus={focus===i} onClick={()=>choose(i)} onMouseEnter={()=>set(i)}>
-                <span className="postmark" style={{background:'#9ae2ee',display:'grid',placeItems:'center'}}><MapIcon/></span><b>Wandelkaart ›</b>
-              </button>;
-              const ids = finds.filter((id) => homeOf(id) === place || (place === 'park' && ['forest', 'carnival'].includes(homeOf(id))));
+              if (place === 'wheel')
+                return (
+                  <button key={place} data-place={place} data-focus={focus === i} onClick={() => choose(i)} onMouseEnter={() => set(i)}>
+                    <span className="postmark">
+                      <Postmark place="carnival" />
+                    </span>
+                    <b>Reuzenrad</b>
+                  </button>
+                );
+              const ids = finds.filter(
+                (id) => homeOf(id) === place || (place === 'park' && ['forest', 'carnival'].includes(homeOf(id)))
+              );
               const done = ids.filter((id) => shared.includes(id)).length;
               const locked = place === 'moon' && !dreamOpen();
               return (

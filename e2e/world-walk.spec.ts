@@ -58,3 +58,77 @@ test('each bridge has a walkable floor, on both banks and the middle, including 
   }
   g.expectNoErrors();
 });
+
+test('HORIPAD sticks can follow every bridge in both directions and the map shows both friends', async ({ page }) => {
+  test.setTimeout(300000);
+  const g = new Game(page);
+  await g.withPads();
+  await g.open();
+  await page.evaluate(() => {
+    (window as any).__addPad(0, '', 'HORIPAD S (Vendor: 0f0d Product: 00c1)');
+    (window as any).__silly.useBook.setState({ found: ['wake', 'egg', 'cart', 'ducks', 'water', 'mud'] });
+  });
+  await g.state("g=>g.start('pad0',false,-1)");
+  await g.seconds(0.7);
+  await g.join('kb2');
+  const stick = (x: number, z: number) =>
+    page.evaluate(
+      ([x, z]) => {
+        const axes = (window as any).__pads[0].axes;
+        axes[0] = x;
+        axes[1] = z;
+      },
+      [x, z]
+    );
+  for (const c of crossings) {
+    for (const d of [1, -1]) {
+      const dx = (d * (c.bx - c.ax)) / c.len,
+        dz = (d * (c.bz - c.az)) / c.len;
+      const x = d > 0 ? c.ax : c.bx,
+        z = d > 0 ? c.az : c.bz;
+      await g.teleport(0, x - 2 * dx, 1, z - 2 * dz);
+      await g.seconds(0.6);
+      await stick(dx, dz);
+      let dist = 0;
+      for (let i = 0; i < 24 && dist < c.len + 1; i++) {
+        await g.seconds(0.4);
+        const p = await g.player(0);
+        expect(p.y).toBeGreaterThan(0.25);
+        dist = (p.x - x) * dx + (p.z - z) * dz;
+      }
+      await stick(0, 0);
+      await g.seconds(0.3);
+      expect.soft(dist, c.a.name + ' to ' + c.b.name + ' direction ' + d).toBeGreaterThan(c.len + 0.5);
+    }
+  }
+  await page.getByTestId('map-button').click();
+  await page.locator('[data-place=walk]').click();
+  const map = page.getByRole('dialog', { name: 'Wandelkaart' });
+  await expect(map.locator('[data-walker]')).toHaveCount(2);
+  await map.getByText('Terug', { exact: false }).click();
+  await page.locator('[data-place=home]').click();
+  await g.seconds(0.8);
+  expect(Math.abs((await g.player(0)).z)).toBeLessThan(12);
+  g.expectNoErrors();
+});
+
+test('bridge stars require manual jumps, keep partial progress and can be shared', async ({ page }) => {
+  const g = new Game(page);
+  await g.open();
+  await g.state("g=>g.start('kb1',false,-1)");
+  await g.seconds(0.7);
+  await g.join('kb2');
+  const row = () =>
+    page.evaluate(() => (window as any).__silly.scene.getObjectByName('Brugsterren').children[8].children.map((s: any) => s.visible));
+  await g.teleport(0, 2.45, 1, 28.1);
+  await g.teleport(1, -2.45, 1, 36.3);
+  await g.seconds(1);
+  expect(await row()).toEqual([true, true, true, true, true]);
+  await g.tap('Space');
+  await g.seconds(1);
+  expect(await row()).toEqual([false, true, true, true, true]);
+  await g.tap('Numpad0');
+  await g.seconds(1);
+  expect(await row()).toEqual([false, false, true, true, true]);
+  g.expectNoErrors();
+});

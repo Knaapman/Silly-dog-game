@@ -34,8 +34,18 @@ function CloudCastle() {
     if (!dt) return;
     const t = gameClock.time;
     if (sky.current) sky.current.position.y = 0.57 * Math.cos(t * 0.69);
+    let obscured = 0;
     for (const p of players.values()) {
-      if (!awake(p) || !p.grounded || !canBoard(p)) continue;
+      if (!awake(p)) continue;
+      const eye = p.position;
+      for (const [i, [x, y, z, r]] of art.islands.entries()) {
+        const gap = y - eye.y;
+        if (gap > 0 && Math.abs(eye.x - x) < r + 0.7 && z - eye.z >= -r && z - eye.z < r + gap * 1.6) obscured |= 1 << i;
+      }
+      if (Math.abs(eye.x + 34) < 3.6 && eye.z > -34 && eye.z < -7 && eye.y < (-7 - eye.z) * Math.tan(art.slope)) {
+        obscured |= 1 << art.islands.length;
+      }
+      if (!p.grounded || !canBoard(p)) continue;
       const { x, y, z } = p.position;
       const i = art.islands.findIndex(([a, b, c, r]) => y > b - 0.1 && y < b + 1.6 && Math.hypot(x - a, z - c) < (b === 6 ? 4 : r));
       if (i === last.current.get(p)) continue;
@@ -47,11 +57,13 @@ function CloudCastle() {
       ring([a, b + 0.12, c], { radius: r, color: rainbow[i % 6], duration: 0.65 });
       emit('star', [a, b + 0.4, c], { color: rainbow, count: big ? 28 : 6, speed: big ? 5 : 1.6, up: big ? 8 : 4, gravity: 5 });
     }
+    garden.fade(obscured);
   });
   return (
     <>
-      <mesh geometry={garden} receiveShadow>
-        <meshLambertMaterial vertexColors />
+      <mesh geometry={garden.geometry} receiveShadow>
+        <meshLambertMaterial attach="material-0" vertexColors />
+        <meshLambertMaterial attach="material-1" vertexColors transparent opacity={0.21} depthWrite={false} />
       </mesh>
       <mesh ref={castle} geometry={towers}>
         <meshLambertMaterial vertexColors />

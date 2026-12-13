@@ -45,3 +45,43 @@ test('fairground: ride together, exit independently, then find the mirror and th
   expect(high).toBe(true);
   g.expectNoErrors();
 });
+
+test('two HORIPAD players choose the wheel, walk straight on and ride to the top without a jump', async ({ page }) => {
+  const g = new Game(page);
+  await g.withPads();
+  await g.open();
+  await page.evaluate(() => {
+    for (const i of [0, 1]) (window as any).__addPad(i, '', 'HORIPAD S (Vendor: 0f0d Product: 00c1)');
+  });
+  await g.state("g=>g.start('pad0',false,-1)");
+  await g.seconds(0.7);
+  await g.join('pad1');
+  await g.pad(0, 11);
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => {
+      (window as any).__pads[0].axes[9] = 0.714;
+    });
+    await g.seconds(0.1);
+    await page.evaluate(() => {
+      (window as any).__pads[0].axes[9] = 1.2857;
+    });
+    await g.seconds(0.15);
+  }
+  await expect(page.locator('[data-place=wheel]')).toHaveAttribute('data-focus', 'true');
+  await g.pad(0, 1);
+  await g.seconds(1);
+  await page.evaluate(() => {
+    for (const p of (window as any).__pads.slice(0, 2)) p.axes[1] = -1;
+  });
+  await g.seconds(1.2);
+  await page.evaluate(() => {
+    for (const p of (window as any).__pads.slice(0, 2)) p.axes[1] = 0;
+  });
+  await g.seconds(9.35, true);
+  for (const slot of [0, 1]) expect((await g.player(slot)).y).toBeGreaterThan(14);
+  await g.pad(0, 1);
+  await g.seconds(2.4);
+  expect((await g.player(0)).launched).toBe(false);
+  expect((await g.player(1)).launched).toBe(true);
+  g.expectNoErrors();
+});
