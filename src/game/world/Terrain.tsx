@@ -53,8 +53,8 @@ function groundMaterial() {
   return m;
 }
 
-/** The ground is drawn in chunks this many grid cells across (20 m). */
-const CHUNK = 40;
+/** The ground is drawn in chunks this many grid cells across (10 m). */
+const CHUNK = 20;
 
 function Ground() {
   const material = useMemo(groundMaterial, []);

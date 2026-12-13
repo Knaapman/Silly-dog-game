@@ -1,3 +1,4 @@
+import { useSettings, effectiveQuality } from '../settings';
 import { useMemo, useEffect } from 'react';
 import { plush, satin } from './sculpt';
 import { body, paw, tail, SPECIES_SPECS } from './bodies';
@@ -113,17 +114,18 @@ export function AnimalModel({ species, hat, color, coat, rig }: ModelProps) {
   const { hip, head, eyes, ears, radius: r } = shape;
   rig.current.eyeRadius = r;
   const duck = species === 'duck';
+  const compact = useSettings(effectiveQuality) === 'low';
   const parts = useMemo(
     () => ({
-      face: face(species, coat),
-      body: body(species, coat, color),
-      left: ear(species, coat, -1),
-      right: ear(species, coat, 1),
-      paw: paw(species, coat),
-      pupil: pupil(species),
-      tail: tail(species, coat)
+      face: face(species, coat, compact),
+      body: body(species, coat, color, compact),
+      left: ear(species, coat, -1, compact),
+      right: ear(species, coat, 1, compact),
+      paw: paw(species, coat, compact),
+      pupil: pupil(species, compact),
+      tail: tail(species, coat, compact)
     }),
-    [species, coat, color]
+    [species, coat, color, compact]
   );
   useEffect(
     () => () => {

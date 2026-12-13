@@ -46,14 +46,14 @@ Kies **A** of **B**. Met Git (A) is bijwerken later één dubbelklik.
 2. Open Opdrachtprompt en typ (de map mag je zelf kiezen; zet de naam tussen aanhalingstekens als er een spatie in zit):
 
    ```
-   git clone --branch remaster/avonturenboek https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
+   git clone --branch remaster/vertrouwde-buurt https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
    ```
 
    Is de repository privé, dan vraagt Git om in te loggen bij GitHub. Er opent een venster, log daar in.
 
 ### B. Als ZIP-bestand
 
-1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game/tree/remaster/avonturenboek), klik op de groene knop
+1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game/tree/remaster/vertrouwde-buurt), klik op de groene knop
    **Code** en dan op **Download ZIP**.
 2. Klik met de rechtermuisknop op het ZIP-bestand, kies **Alles uitpakken...** en kies een map, bijvoorbeeld
    `C:\games\silly dogs`.
@@ -82,6 +82,15 @@ cd /d "C:\games\silly dogs"
 npm install
 npm run play
 ```
+
+## Een buurt die jullie herkent
+
+- Neem opa in de winkelwagen mee naar de trampoline. Na zijn salto wacht hij bij een volgend bezoek in de kar. Bij zijn stoel kun je hem nog steeds opzoeken.
+- Geef alle bloemen water of bouw de boomhut en kijk wat er in de buurt verandert. Ook de post, de bouwplaats en Dromenland laten iets achter.
+- Op het strand haalt de een een volle emmer. De ander roept bij het kasteel met geel om hem over te laten gooien.
+- Op de boerderij loopt de een over een wortel die de ander net water gaf. Een gouden wortel blijft staan tot het oogstfeest.
+
+Alle activiteiten kunnen ook alleen. Vondsten en herinneringen blijven bewaard in dezelfde browser op hetzelfde adres.
 
 ## De buurt verkennen
 
@@ -232,7 +241,7 @@ Alles wordt in de **browser** op deze pc bewaard, bij het adres `http://localhos
 Installeer Node.js LTS (en Git) en gebruik de Terminal:
 
 ```
-git clone --branch remaster/avonturenboek https://github.com/Knaapman/Silly-dog-game.git silly-park
+git clone --branch remaster/vertrouwde-buurt https://github.com/Knaapman/Silly-dog-game.git silly-park
 cd silly-park
 npm install
 npm run play

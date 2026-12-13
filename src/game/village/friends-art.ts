@@ -97,6 +97,13 @@ function hen() {
 }
 
 export function makeFriends() {
+  // Mirror the same half and hinge the wings at their inner edge.
+  const butterfly = new Sculpt();
+  butterfly.oval('#5e297d', [0.26, 0, -0.07], [0.29, 0.06, 0.23]);
+  butterfly.oval('#fd53a1', [0.26, 0, -0.07], [0.23, 0.07, 0.17]);
+  butterfly.oval('#fff19b', [0.36, 0, -0.1], [0.071, 0.079, 0.071]);
+  butterfly.oval('#ff9935', [0.18, 0, 0.18], [0.19, 0.051, 0.14]);
+  butterfly.oval('#482757', [0.01, 0, 0], [0.043, 0.067, 0.25]);
   const wing = new Sculpt();
   wing.oval('#fffef3', [0.183, -0.058, 0], [0.276, 0.144, 0.265]);
   for (let i = 0; i < 3; i++) wing.oval('#ffe5a7', [0.389, -0.087, 0.139 * (i - 1)], [0.199, 0.113, 0.093]);
@@ -122,6 +129,7 @@ export function makeFriends() {
     asleep: eyes(false),
     hen: hen(),
     wing: wing.finish(),
+    butterfly: butterfly.finish(),
     egg: egg.finish(),
     chick: chick(),
     bubble: bubble.finish()

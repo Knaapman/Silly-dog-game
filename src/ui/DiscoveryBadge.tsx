@@ -1,3 +1,4 @@
+import { canCatchPail } from '../game/lands/partners';
 import { useEffect, useRef, useState } from 'react';
 import { Vector3 } from 'three';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
@@ -77,6 +78,7 @@ function ActionButton({ source }: { source: SourceId }) {
 
 const hints = {
   bus: 'Toeter voor de bus!',
+  catchPail: 'Roep om de emmer!',
   home: 'Houd vast om naar huis te gaan',
   closed: 'Vind zes foto’s!',
   moon: 'Roep om te dromen!',
@@ -112,6 +114,8 @@ function CuePicture({ id }: { id: Cue }) {
       return <FindArt id="dream" />;
     case 'furniture':
       return <FindArt id="decor" />;
+    case 'catchPail':
+      return <FindArt id="castle" />;
     case 'ride':
       return <FindArt id="wake" />;
     case 'onward':
@@ -141,6 +145,7 @@ function nearby(p: PlayerRuntime, stage: number | null): Cue | null {
   if (!canBoard(p)) return null;
   if (byDoor(p)) return 'home';
   if (stage === DREAM && y <= 4 && Math.hypot(x + 10, z) < 4.4) return 'dream';
+  if (stage === lands.beach.id && canCatchPail.has(p)) return 'catchPail';
   if (stage === lands.winter.id && Math.hypot(x + 8, z + 4) < 2.9) return 'winter';
   if (stage === lands.carnival.id && Math.abs(x) < 5.9 && z >= -9 && z <= -2.27 && y < 3) return 'carnival';
   if (stage !== VILLAGE) return null;

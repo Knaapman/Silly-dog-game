@@ -694,6 +694,21 @@ export function playClack(position?: AudioPosition, sharpness = 0.5) {
   v.finish();
 }
 
+/** Two soft paw contacts. Snow crunches, loose sand has a longer brushing sound. */
+export function playPawLanding(position: AudioPosition, surface: 'snow' | 'sand' | 'dry', weight: number) {
+  if (throttled('paws', 95)) return;
+  const v = voice('world', { position });
+  if (!v) return;
+  const snow = surface === 'snow';
+  const sand = surface === 'sand';
+  const gain = 0.025 + weight * 0.06;
+  v.tone({ type: 'triangle', from: 275 - weight * 65, to: 95, dur: 0.11, gain });
+  v.tone({ type: 'sine', from: 185, to: 100, at: 0.052, dur: 0.09, gain: gain * 0.65 });
+  v.noise({ dur: sand ? 0.21 : 0.095, gain: gain * (snow ? 1.1 : 0.6),
+    filter: { type: 'bandpass', freq: snow ? 3100 : sand ? 1600 : 680, to: snow ? 1100 : 320, q: 0.8 } });
+  v.finish();
+}
+
 export function playBounce(position?: AudioPosition, sharpness = 0.5) {
   if (throttled('bounce', 90)) return;
   const v = voice('world', { position });

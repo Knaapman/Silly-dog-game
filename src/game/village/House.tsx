@@ -123,7 +123,10 @@ function Grandpa() {
     if(takingGrandpa(trip,bear.current,grandpa)){
       eyes.current.scale.y=1;
       kiss.current.visible=snore.current.visible=false;
-      for(const arm of paws.current.children)arm.rotation.z=Math.sign(arm.position.x)*1.02;
+      for (const arm of paws.current.children) {
+        arm.rotation.x = -0.42;
+        arm.rotation.z = Math.sign(arm.position.x) * (trip.phase === 'home' && arm.position.x > 0 ? 1.7 + 0.56 * Math.sin(10 * t) : 1.02);
+      }
       alarm.current=t;
       return;
     }

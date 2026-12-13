@@ -115,6 +115,35 @@ test('Drive Grandpa from his house to the trampoline and back to his chair', asy
   await g.seconds(3.65);
   expect(await page.evaluate(() => (window as any).__silly.usePhotos.getState().photos.filter((p: any) => p.stunt).length)).toBe(1);
   expect((await position()).opa[0]).toBe(-16);
+
+  // The actual trolley only moves on a new visit. The extra passenger
+  // leaves both seats free, and a child at the chair can still wake him.
+  for (const place of ['yard', 'home']) {
+    await page.keyboard.press('v');
+    await page.locator('[data-place=' + place + ']').click();
+    await g.seconds(1.1);
+  }
+  const reunion = await position();
+  expect(reunion.x).toBeCloseTo(8.6);
+  expect(reunion.z).toBeCloseTo(-2.35);
+  expect(Math.hypot(reunion.opa[0] - reunion.x, reunion.opa[2] - reunion.z)).toBeLessThan(1.3);
+  await g.teleport(0, reunion.x, 1, reunion.z);
+  await g.seconds(0.65);
+  expect((await position()).aboard).toBe(true);
+  await g.join('kb2');
+  await g.teleport(1, -16, 1, -9);
+  await g.seconds(0.6);
+  expect((await position()).opa[0]).toBe(-16);
+  expect(await photos(g, 1)).toContain('wake');
+
+  await page.evaluate(() => {
+    const s = (window as any).__silly;
+    s.useBook.getState().reset();
+    s.useGame.getState().resetPark();
+  });
+  await g.seconds(1.1);
+  expect(await position()).toMatchObject({ x: 6, z: -3, aboard: false });
+  expect((await position()).opa[0]).toBe(-16);
   g.expectNoErrors();
 });
 

@@ -12,8 +12,10 @@ import { discover } from './book';
 import { assistance } from '../assist';
 import { Picnic, picnicState } from './market-picnic';
 import { bunnyModel, trolleyModel } from './market-models';
+import { useVillageMemory } from './memory';
+import { cartStart } from './encore';
 
-const HOME = { x: 6, z: -3, yaw: -0.75 };
+const HOME = cartStart(false);
 const CHECKOUT = new T.Vector3(7.85, 1.28, -12.22);
 const RETURN_AFTER = 25;
 const identity = new T.Quaternion();
@@ -26,9 +28,12 @@ export function ShoppingCart() {
   const bunny = useRef<T.Mesh>(null);
   const trolley = useMemo(trolleyModel, []);
   const rabbit = useMemo(bunnyModel, []);
+  const encore = useMemo(() => useVillageMemory.getState().flip, []);
+  const start = useMemo(() => cartStart(encore), [encore]);
   const cart = useMemo(
     () => ({
-      ...HOME,
+      ...start,
+      waiting: encore,
       picnic: picnicState(),
       steering: 0,
       grandpaCall:-100,grandpaAboard:false,
@@ -41,7 +46,7 @@ export function ShoppingCart() {
       wheel: 0,
       cooling: new Map<number, number>()
     }),
-    []
+    [start, encore]
   );
   const collision = useMemo(() => new rapier.Cylinder(0.68, 1.14), [rapier]);
   const seat = useMemo(() => new T.Vector3(), []);
@@ -139,7 +144,7 @@ export function ShoppingCart() {
         pushNoise(driver.position, driver.slot);
       }
     } else {
-      s.idle += dt;
+      if (!s.waiting) s.idle += dt;
       s.bunnyAt = 0;
       if (s.idle > RETURN_AFTER && Math.hypot(s.x - HOME.x, s.z - HOME.z) > 1) {
         poof([s.x, 1, s.z], '#ffeec7', 12);
@@ -214,9 +219,9 @@ export function ShoppingCart() {
   return (
     <>
       <Picnic cart={cart} />
-      <RigidBody ref={body} type="kinematicPosition" colliders={false} position={[HOME.x, 0, HOME.z]}>
+      <RigidBody ref={body} type="kinematicPosition" colliders={false} position={[start.x, 0, start.z]}>
         <CylinderCollider args={[0.53, 1.08]} position={[0, 0.65, 0]} collisionGroups={HAMSTER_GROUPS} />
-        <mesh geometry={trolley} ref={model} rotation={[0, HOME.yaw, 0]} castShadow receiveShadow>
+        <mesh geometry={trolley} ref={model} rotation={[0, start.yaw, 0]} castShadow receiveShadow>
           <meshLambertMaterial vertexColors />
         </mesh>
       </RigidBody>

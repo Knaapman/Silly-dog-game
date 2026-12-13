@@ -89,8 +89,8 @@ export const SPECIES_SPECS: Record<Species, Build> = {
   }
 };
 
-export function body(animal: Species, c: Coat, band: string) {
-  const s = new Sculpt();
+export function body(animal: Species, c: Coat, band: string, compact = false) {
+  const s = new Sculpt(compact);
   const { size, head, hip } = SPECIES_SPECS[animal];
   const y = hip[1] + 0.128;
   const duck = animal === 'duck',
@@ -170,8 +170,8 @@ export function body(animal: Species, c: Coat, band: string) {
   return s.finish();
 }
 
-export function paw(species: Species, c: Coat) {
-  const s = new Sculpt();
+export function paw(species: Species, c: Coat, compact = false) {
+  const s = new Sculpt(compact);
   const [, y] = SPECIES_SPECS[species].hip;
   const soft = species === 'dog' || species === 'cat';
   const r = species === 'dog' ? 0.121 : species === 'cow' || species === 'pig' ? 0.115 : species === 'duck' ? 0.052 : 0.094;
@@ -191,8 +191,8 @@ export function paw(species: Species, c: Coat) {
   return s.finish();
 }
 
-export function tail(species: Species, c: Coat) {
-  const s = new Sculpt();
+export function tail(species: Species, c: Coat, compact = false) {
+  const s = new Sculpt(compact);
   switch (species) {
     case 'dog':
       s.sweep(

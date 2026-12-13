@@ -20,7 +20,11 @@ jobs:
       - run: npm run build
 
   e2e:
-    name: Browser tests
+    name: Browser tests (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [realtime, chaos, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     needs: check
     # This Playwright release ships Chromium for Ubuntu 24.04.
     runs-on: ubuntu-24.04
@@ -33,13 +37,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Run browser tests
         env:
-          CI: 'true'
+          PART: ${{ matrix.part }}
+        run: |
+          case "$PART" in
+            realtime) npx playwright test --project=realtime --workers=1 ;;
+            chaos) npx playwright test --project=sim --workers=1 e2e/chaos.spec.ts ;;
+            *) npx playwright test --project=sim --workers=1 --shard="$PART/10" --grep-invert 'chaos\.spec\.ts' ;;
+          esac
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             playwright-report
             test-results

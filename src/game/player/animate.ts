@@ -4,6 +4,7 @@ import { playGurgle, playStomp } from '../audio';
 import { gameNow } from '../clock';
 import type { Species } from '../config';
 import { usePhotos } from '../photo';
+import { landingBeat, shakeBeat } from './reactions';
 import { foamScale } from './foam';
 import { emit, ring } from '../fx';
 import { players, propPosition, props, shakeCamera } from '../runtime';
@@ -60,6 +61,12 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
   // Ease out past the shutter, which clears startedAt on the very frame that gets captured.
   const pose = free && (photo || (still && call));
   r.pose = THREE.MathUtils.lerp(r.pose, pose ? 1 : 0, 1 - Math.exp(-(pose ? 15 : 9) * dt));
+  s.landingAge += dt;
+  s.shakeAge += dt;
+  const react = free && !photo && !s.hidden && !s.holdAt && !s.swimming && s.ridingOn == null;
+  const land = react && s.grounded ? s.landingForce * landingBeat(s.landingAge) : 0;
+  const shake = react && !airborne ? shakeBeat(s.shakeAge) : 0;
+  const brace = react && airborne ? Math.min(1, Math.max(0, -lv.y / 9)) : 0;
   const side = f.slot % 2 ? -1 : 1;
   const beat = time + f.slot * 1.37;
   const wave = r.pose * (0.95 + 0.17 * Math.sin(beat * 15));
@@ -120,13 +127,13 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
     const bob = moving ? Math.abs(Math.sin(s.walkPhase)) * stride.lift : Math.sin(beat * 2.2) * 0.012;
     // Squatting: bottom down, nose up, with a little straining shiver.
     const targetPitch = pooping ? -0.3 : bonking ? 0.35 : airborne ? THREE.MathUtils.clamp(-lv.y * 0.03, -0.35, 0.35) : 0;
-    r.body.position.y = pooping ? -0.12 : bob + 0.045 * r.pose;
+    r.body.position.y = pooping ? -0.12 : bob + 0.045 * r.pose - 0.062 * land;
     r.body.position.x = pooping ? Math.sin(time * 70) * 0.012 : 0;
     r.body.position.z = THREE.MathUtils.lerp(r.body.position.z, bonking ? 0.28 : 0, 1 - Math.exp(-25 * dt));
     r.body.rotation.x = THREE.MathUtils.lerp(r.body.rotation.x, targetPitch, 1 - Math.exp(-(pooping ? 30 : 12) * dt));
     // A full tummy waddles.
     const waddle = stride.sway + 0.03 * s.belly;
-    r.body.rotation.z = THREE.MathUtils.lerp(r.body.rotation.z, moving ? -Math.sin(s.walkPhase) * waddle : side * r.pose * 0.072, 1 - Math.exp(-13 * dt));
+    r.body.rotation.z = THREE.MathUtils.lerp(r.body.rotation.z, moving ? -Math.sin(s.walkPhase) * waddle : side * r.pose * 0.072 + 0.24 * shake, 1 - Math.exp(-13 * dt));
   }
 
   // Belly: a springy size that jiggles on every bite and shrinks with every poop.
@@ -182,11 +189,11 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
     const bonking = s.bonkTime > 0;
     const lookAround = s.picking ? Math.sin(time*1.65)*.235 : curious ? Math.sin(beat * 0.9) * 0.5 : 0;
     const chewing = s.chew > 0 ? Math.sin(time * 30) * 0.12 : 0;
-    const targetX = (napping ? 0.7 : bonking ? 0.55 : s.noiseTime > 0 ? -0.5 + Math.sin(time * 40) * 0.05 : s.held != null ? 0.15 : curious ? -0.19 : -0.1) + chewing + sniff - 0.13 * r.pose;
+    const targetX = (napping ? 0.7 : bonking ? 0.55 : s.noiseTime > 0 ? -0.5 + Math.sin(time * 40) * 0.05 : s.held != null ? 0.15 : curious ? -0.19 : -0.1) + chewing + sniff - 0.13 * r.pose + 0.37 * land + 0.18 * brace;
     r.head.rotation.x = THREE.MathUtils.lerp(r.head.rotation.x, targetX, 1 - Math.exp(-18 * dt));
-    r.head.rotation.y = THREE.MathUtils.lerp(r.head.rotation.y, lookAround, 1 - Math.exp(-4 * dt));
+    r.head.rotation.y = THREE.MathUtils.lerp(r.head.rotation.y, lookAround + 0.65 * shake, 1 - Math.exp(-(shake ? 38 : 6) * dt));
     const tilt = curious ? Math.sin(beat * 2.4) * 0.19 + listen * 0.15 : side * r.pose * 0.32;
-    r.head.rotation.z = s.flopped ? Math.sin(time * 9) * 0.3 : THREE.MathUtils.lerp(r.head.rotation.z, tilt, 1 - Math.exp(-7 * dt));
+    r.head.rotation.z = s.flopped ? Math.sin(time * 9) * 0.3 : THREE.MathUtils.lerp(r.head.rotation.z, tilt + 0.37 * shake, 1 - Math.exp(-(shake ? 30 : 7) * dt));
   }
 
   const legAmp = Math.min(1, hSpeed / 5) * 0.75;
@@ -203,13 +210,13 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
     else target = 0;
     const waving = species !== 'duck' && i === (side > 0 ? 1 : 0);
     if (waving) target = THREE.MathUtils.lerp(target, -1.83, r.pose);
-    leg.rotation.z = waving ? side * wave : 0;
+    leg.rotation.z = (waving ? side * wave : 0) + (i % 2 ? 1 : -1) * (0.32 * land + 0.13 * brace);
     leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, target, 1 - Math.exp(-20 * dt));
   });
 
   if (r.tail) {
     // Integrate speed rather than multiplying elapsed time by velocity (that made tails snap on turns).
-    const excited = s.noiseTime > 0 || pose;
+    const excited = s.noiseTime > 0 || pose || (react && (s.shakeAge < 0.7 || s.landingAge < 0.6));
     const rate = napping ? 0.85 : stride.wag + Math.min(hSpeed, 9) * 0.65 + (excited ? 7 : 0);
     r.wagPhase = (r.wagPhase + dt * rate) % (2 * Math.PI);
     const wag = Math.sin(r.wagPhase + f.slot) * (napping ? 0.08 : excited || hSpeed > 1 ? 0.82 : 0.35);
@@ -236,7 +243,7 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
     } else if (species === 'cat' || species === 'unicorn') {
       lift *= -1;
     }
-    ear.rotation.z = THREE.MathUtils.lerp(ear.rotation.z, sign * lift, follow);
+    ear.rotation.z = THREE.MathUtils.lerp(ear.rotation.z, sign * (lift + 0.58 * land) - 0.73 * shake, follow);
     ear.rotation.x = THREE.MathUtils.lerp(ear.rotation.x, flop + (s.flopped ? Math.sin(time * 20 + i) : 0), follow);
   });
 
@@ -246,13 +253,13 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
     const eye = r.eyes[i];
     if (!eye) continue;
     const wink = i === (side > 0 ? 1 : 0) ? r.pose : 0;
-    const closed = Math.max(wink, blink * (1 - r.pose));
-    eye.scale.y = napping ? 0.075 : 1 - 0.935 * closed;
+    const closed = Math.max(wink, blink * (1 - r.pose), land, 0.94 * Math.abs(shake));
+    eye.scale.y = napping ? 0.075 : (1 + 0.17 * brace) * (1 - 0.935 * closed);
     eye.rotation.z = -side * wink * 0.21;
   }
   if (r.pant) {
     const pant = Math.sin(time * (7 + Math.min(7,hSpeed)));
-    r.pant.scale.y = s.chew > 0 || s.held != null ? .35 : 1 + .085 * pant;
+    r.pant.scale.y = s.chew > 0 || s.held != null ? .35 : 1 + .085 * pant - 0.38 * land;
     r.pant.rotation.x = -.06 + .15 * pant - Math.min(.38,hSpeed*.04);
     r.pant.rotation.z = -.27 + .075 * Math.sin(time*4);
   }

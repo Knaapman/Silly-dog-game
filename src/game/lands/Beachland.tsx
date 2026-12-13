@@ -1,3 +1,4 @@
+import { canCatchPail, relayDistance } from './partners';
 import { assistance, practice } from '../assist';
 import { useEffect, useMemo, useRef } from 'react';
 import { CylinderCollider, RigidBody } from '@react-three/rapier';
@@ -161,12 +162,14 @@ function Castle() {
       shell: crab(),
       sail: kite(),
       built: 0,
+      waiting: new Set<PlayerRuntime>(),
       celebrate: -1,
       buckets: buckets.map(([x, z], i) => ({
         rest: new T.Vector3(x, 0.097, z),
         model: pail(i),
         kid: null as PlayerRuntime | null,
-        hideUntil: 0
+        hideUntil: 0,
+        pass: null as null | { start: number; from: T.Vector3; to: T.Vector3; catcher: PlayerRuntime }
       })),
       spark: 0
     }),
@@ -174,6 +177,7 @@ function Castle() {
   );
   useEffect(
     () => () => {
+      for (const p of s.waiting) canCatchPail.delete(p);
       for (const g of [s.base, ...s.towers, s.shell, s.sail, ...s.buckets.map((b) => b.model)]) g.dispose();
     },
     [s]
@@ -191,10 +195,44 @@ function Castle() {
     banner.current.position.set(5.66 + 1.18 * Math.sin(now * 0.578), 6.01 + 0.456 * Math.sin(now * 1.02), -2.54 + 0.51 * Math.sin(now));
     banner.current.rotation.z = 0.419 * Math.cos(now * 1.393);
     const trail = now > s.spark;
+    for (const p of s.waiting) canCatchPail.delete(p);
+    s.waiting.clear();
+    // A caller can catch one pail per press. The carrier can still finish
+    // directly by walking to the castle, even if nobody calls.
+    for (const p of players.values()) {
+      if (!playing(p) || !canBoard(p) || p.position.distanceTo(castlePos) > 3.65) continue;
+      const bucket = s.buckets.find((b) => {
+        const kid = b.kid;
+        return (
+          kid &&
+          kid !== p &&
+          !b.pass &&
+          players.get(kid.slot) === kid &&
+          playing(kid) &&
+          canBoard(kid) &&
+          relayDistance(kid.position.distanceTo(castlePos))
+        );
+      });
+      if (!bucket?.kid) continue;
+      if (getInput(p.source as SourceId).pressed.noise) {
+        const from = bucket.kid.position.clone();
+        from.x += 1.032 * bucket.kid.size;
+        from.y += 0.159;
+        from.z -= 0.32;
+        bucket.pass = { start: now, from, to: p.position.clone(), catcher: p };
+        bucket.pass.to.y += 0.7;
+        playSlideWhistle('up', from);
+        ring(p.position, { color: '#ffcf2d', radius: 1.5 });
+      } else {
+        s.waiting.add(p);
+        canCatchPail.add(p);
+        if (trail) ring([p.position.x, 0.15, p.position.z], { color: '#ffcf2d', radius: 1.15 });
+      }
+    }
     for (let i = 0; i < s.buckets.length; i++) {
       const b = s.buckets[i],
         m = pails.current.children[i];
-      if (b.kid && (players.get(b.kid.slot) !== b.kid || !playing(b.kid))) b.kid = null;
+      if (!b.pass && b.kid && (players.get(b.kid.slot) !== b.kid || !playing(b.kid))) b.kid = null;
       m.visible = b.hideUntil <= now;
       if (!m.visible) continue;
       if (!b.kid) {
@@ -220,7 +258,16 @@ function Castle() {
       const pos = p.position;
       m.position.set(pos.x + 1.032 * p.size, pos.y + 0.159 + 0.128 * Math.sin(now * 4), pos.z - 0.32);
       m.rotation.z = -0.194 + 0.096 * Math.sin(now * 5);
-      if (trail) {
+      if (b.pass) {
+        const f = Math.min(1, (now - b.pass.start) / 0.82);
+        m.position.lerpVectors(b.pass.from, b.pass.to, f);
+        m.position.y += 3.7 * Math.sin(Math.PI * f);
+        m.rotation.z = Math.PI * 2 * f;
+        if (f < 1) continue;
+        const { catcher } = b.pass;
+        if (players.get(catcher.slot) === catcher && playing(catcher)) discover('castle', catcher.slot);
+        emit('heart', m.position, { count: 5, up: 3.2 });
+      } else if (trail) {
         const r = pos.distanceTo(castlePos);
         for (let j = 1; j <= 4; j++) {
           const f = Math.min(1, (j * 1.17) / Math.max(r, 0.01));
@@ -236,8 +283,9 @@ function Castle() {
           });
         }
       }
-      if (pos.distanceTo(castlePos) < 3.628 + 0.756 * assistance(p.slot)) {
-        discover('castle', p.slot);
+      if (b.pass || pos.distanceTo(castlePos) < 3.628 + 0.756 * assistance(p.slot)) {
+        if (players.get(p.slot) === p && playing(p)) discover('castle', p.slot);
+        b.pass = null;
         s.built = Math.min(4, s.built + 1);
         emit('chunk', m.position, { color: ['#f6c463', '#ffe3aa', '#e88d38'], count: 24, speed: 3.26, up: 6.48 });
         playTwinkle(pos, 0.75 + 0.1 * s.built);

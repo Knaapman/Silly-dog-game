@@ -1,8 +1,9 @@
+import { footing, landingWeight } from './reactions';
 import { inPond, inPuddle } from '../village/talent-ground';
 import { inAdventure, useJourney, VILLAGE } from '../islands/journey';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { Ray, World } from '@dimforge/rapier3d-compat';
-import { playBoing, playBounce, playPower, playSlideWhistle, playSplash, playSquelch, playThud } from '../audio';
+import { playBoing, playPawLanding, playPower, playSlideWhistle, playSplash, playSquelch, playThud } from '../audio';
 import { ANIMAL_GROUPS, SOLID_SOLVER } from '../collision';
 import { MOVE, PARTY_POINTS, WORLD_HALF_X, WORLD_HALF_Z } from '../config';
 import { emit, poof, ring } from '../fx';
@@ -118,6 +119,19 @@ export function waterAndMud(f: FrameCtx) {
   if (inMud && !s.inMud) {
     playSquelch(s.pos);
     emit('chunk', [t.x, 0.2, t.z], { count: 16, color: ['#6b4a2b', '#4d341e'], speed: 3, up: 5, size: 0.14 });
+  }
+  // Wait for dry ground after a real swim. Leaping out and immediately
+  // splashing back in, or grazing the waterline, should not trigger a shake.
+  if (swimming) {
+    s.wetTime += dt;
+    s.shakeAge = 1;
+  } else if (s.grounded) {
+    if (s.wetTime > 0.35 && !s.hidden && !s.holdAt && !s.picking && !f.napping) {
+      s.shakeAge = 0;
+      emit('drop', [t.x, t.y + 0.55, t.z], { count: 10, color: ['#87e2ff', '#eafcff'], speed: 2.4, up: 2.6, size: 0.095 });
+      playSplash(s.pos, false);
+    }
+    s.wetTime = 0;
   }
   s.swimming = swimming;
   s.inMud = inMud;
@@ -278,10 +292,18 @@ export function landing(f: FrameCtx) {
   const { s, t, lv, tmp } = f;
   if (s.grounded && !f.wasGrounded) {
     const impact = -s.lastVy;
-    if (impact > 7) {
-      s.squash = Math.min(0.5, impact * 0.025);
-      emit('puff', [t.x, s.groundY + 0.1, t.z], { count: 8, color: s.inMud ? '#6b4a2b' : s.swimming ? '#bfe9ff' : '#f5f0e6', speed: 3, up: 0.6, size: 0.3 });
-      playBounce(s.pos, 0.3);
+    if (impact > 7) s.squash = Math.min(0.5, impact * 0.025);
+    if (impact > 4.5 && !s.hidden && !s.holdAt && !s.picking && !f.napping) {
+      s.landingForce = landingWeight(impact);
+      s.landingAge = 0;
+      const ground = footing(useJourney.getState().island, t.x, t.z, s.inMud, s.swimming);
+      // Mud and water already have their own contact sounds.
+      if (ground !== 'water' && ground !== 'mud') playPawLanding(s.pos, ground, s.landingForce);
+      if (impact > 7) {
+        const color = ground === 'snow' ? '#edfcff' : ground === 'sand' ? '#ffda8b' :
+          ground === 'mud' ? '#6b4a2b' : ground === 'water' ? '#bfe9ff' : '#f5f0e6';
+        emit('puff', [t.x, s.groundY + 0.1, t.z], { count: 8, color, speed: 3, up: 0.6, size: 0.3 });
+      }
     }
     if (impact > 16) {
       // Belly-flop shockwave: everything nearby jumps.

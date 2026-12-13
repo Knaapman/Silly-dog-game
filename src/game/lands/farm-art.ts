@@ -280,10 +280,10 @@ export function chick() {
   return t.finish();
 }
 
-export function carrot() {
+export function carrot(golden = false) {
   const t = new Toys();
   for (let i = 0; i < 6; i++)
-    t.egg(i % 2 ? '#ff8224' : '#ff9224', [0, 0.14 + i * 0.239, 0], [0.203 + 0.082 * i, 0.258, 0.203 + 0.082 * i]);
+    t.egg(golden ? (i % 2 ? '#ffcf1d' : '#ffeb5d') : i % 2 ? '#ff8224' : '#ff9224', [0, 0.14 + i * 0.239, 0], [0.203 + 0.082 * i, 0.258, 0.203 + 0.082 * i]);
   for (const d of [-1, 1]) {
     t.egg(coal, [d * 0.186, 1.233, 0.538], [0.054, 0.084, 0.05]);
     t.egg(rose, [d * 0.332, 1.124, 0.423], [0.118, 0.05, 0.056]);

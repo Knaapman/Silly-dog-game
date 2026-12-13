@@ -35,6 +35,13 @@ Call under the camera arch for a group portrait or by the campfire to dance.
 The neighbourhood cycles from daylight to fireflies. Surprise events can be turned off.
 On devices with a local Dutch voice, the picker explains powers and discoveries are read aloud.
 
+The neighbourhood remembers Grandpa’s trampoline flip. On your next visit he waves from the cart.
+Approach his chair to bring him home. Deliveries, gardening, building and Dreamland leave little
+souvenirs in the streets. A butterfly can even set off a sneeze by the trampoline.
+
+At the beach a friend by the castle can call for a full bucket with yellow. On the farm step on
+a carrot watered by a friend to turn it gold until harvest. Both activities still work alone.
+
 ## Playing together
 
 The left badge in the animal picker cycles through available profiles (shoulder button, **F** or **.**).

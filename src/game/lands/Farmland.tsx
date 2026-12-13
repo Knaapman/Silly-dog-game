@@ -1,3 +1,4 @@
+import { tend } from './partners';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef, useEffect } from 'react';
 import * as T from 'three';
@@ -251,9 +252,18 @@ function Tractor({ machine: s }: { machine: Machine }) {
 
 function Veggies({ machine }: { machine: Machine }) {
   const crop = useRef<T.Group>(null);
-  const carrots = useMemo(art.carrot, []);
+  const carrots = useMemo(() => art.carrot(), []);
+  const golden = useMemo(() => {
+    const model = art.carrot(true);
+    model.name = 'Golden carrot';
+    return model;
+  }, []);
+  useEffect(() => () => golden.dispose(), [golden]);
   const blossom = useMemo(art.blossom, []);
-  const beds = useMemo(() => art.roots.map(([x, z]) => ({ x, z, wet: 0, h: 0 })), []);
+  const beds = useMemo(
+    () => art.roots.map(([x, z]) => ({ x, z, wet: 0, h: 0, golden: false, gardener: null as PlayerRuntime | null })),
+    []
+  );
   const helpers = useRef(new Set<PlayerRuntime>());
   const party = useRef(0);
   useEffect(() => {
@@ -282,7 +292,11 @@ function Veggies({ machine }: { machine: Machine }) {
     if (party.current && party.current < now) {
       party.current = 0;
       helpers.current.clear();
-      for (const b of beds) b.wet = 0;
+      for (const b of beds) {
+        b.wet = 0;
+        b.gardener = null;
+        b.golden = false;
+      }
     }
     // Stepping on a patch works, too. The watering tractor reaches several
     // beds at once. There is no clock on screen or loss of earned discoveries.
@@ -299,12 +313,18 @@ function Veggies({ machine }: { machine: Machine }) {
             playXylo(i, [b.x, 1, b.z]);
             emit('drop', [b.x, 0.4, b.z], { count: 13, up: 4, color: ['#69cdff', '#fff8b6'] });
           }
-          b.wet = Math.max(b.wet, now + 9.4 + 5.6 * help);
+          const touching = !watering && distance <= 1.81 + help && p.position.y < 2.2 && canBoard(p);
+          if (tend(b, p, now, 9.4 + 5.6 * help, touching)) {
+            playBell(p.position);
+            ring([b.x, 0.18, b.z], { color: '#ffe64c', radius: 2.1, duration: 0.72 });
+            emit('star', [b.x, 1.85, b.z], { count: 10, color: gold, speed: 2.5, up: 3.1 });
+          }
           helpers.current.add(p);
         }
       const grown = now < b.wet || party.current > 0;
       const u = party.current ? Math.abs(Math.sin((party.current - now) * 5.5 + i * 0.56)) : 0;
       b.h += ((grown ? 1 : 0) - b.h) * (1 - Math.exp(-dt * 8));
+      (mesh as T.Mesh).geometry = b.golden ? golden : carrots;
       mesh.children[0].visible = b.h > 0.42;
       mesh.children[0].scale.setScalar(b.h);
       mesh.position.y = -1.426 + 1.53 * b.h + u * 1.52;
@@ -320,7 +340,7 @@ function Veggies({ machine }: { machine: Machine }) {
   return (
     <group ref={crop}>
       {beds.map((b, i) => (
-        <mesh key={i} position={[b.x, -1.426, b.z]} geometry={carrots} castShadow>
+        <mesh key={i} name={'Carrot ' + i} position={[b.x, -1.426, b.z]} geometry={carrots} castShadow>
           <meshLambertMaterial vertexColors />
           <mesh geometry={blossom} position={[0, 2.184, 0.175]} visible={false}>
             <meshLambertMaterial vertexColors />

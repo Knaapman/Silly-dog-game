@@ -176,8 +176,8 @@ function snout(s: Sculpt, color: string, wide: number, y: number) {
   );
 }
 
-export function face(species: Species, c: Coat) {
-  const s = new Sculpt();
+export function face(species: Species, c: Coat, compact = false) {
+  const s = new Sculpt(compact);
   switch (species) {
     case 'dog':
       puppy(s, c);
@@ -306,8 +306,8 @@ export function face(species: Species, c: Coat) {
 }
 
 // Local origin at the pinna root (the duck's wings use the same joints).
-export function ear(species: Species, c: Coat, k: number) {
-  const s = new Sculpt();
+export function ear(species: Species, c: Coat, k: number, compact = false) {
+  const s = new Sculpt(compact);
   switch (species) {
     case 'dog':
       s.sweep(
@@ -385,8 +385,8 @@ export function ear(species: Species, c: Coat, k: number) {
   return s.finish();
 }
 
-export function pupil(species: Species) {
-  const s = new Sculpt();
+export function pupil(species: Species, compact = false) {
+  const s = new Sculpt(compact);
   const iris =
     species === 'cat'
       ? '#22bca1'

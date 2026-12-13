@@ -9,6 +9,7 @@ import { useSettings } from '../settings';
 import { useGame } from '../store';
 import { discover } from './book';
 import { makeFriends } from './friends-art';
+import { KeepsakeDecor } from './KeepsakeDecor';
 import { lastBounce } from './friends-events';
 
 const teddy = new T.Vector3(15.25, 0, 4.7);
@@ -29,12 +30,14 @@ export function Friends() {
     },
     [art]
   );
+  const butterfly = useRef<T.Group>(null);
   const hen = useRef<T.Group>(null),
     bear = useRef<T.Group>(null),
     head = useRef<T.Group>(null),
     brood = useRef<T.Group>(null);
   const state = useMemo(
     () => ({
+      flutter: -100,
       perched: -100,
       awake: -100,
       snore: 0,
@@ -132,6 +135,38 @@ export function Friends() {
       s.participants.clear();
     }
 
+    // A butterfly tickles the bear's nose. His sneeze blows it onto the
+    // hen's comb. Children's own calls and launches always take precedence.
+    const fly = butterfly.current;
+    if (fly) {
+      if (!useSettings.getState().surprises || age < 6.65 || !nearby || waking) {
+        s.flutter = -100;
+      } else if (t - s.flutter > 28 && t - s.awake > 4 && s.demo - t > 7) {
+        s.flutter = t;
+      }
+      const a = t - s.flutter;
+      fly.visible = a < 5.7;
+      if (fly.visible) {
+        const approach = unit(a / 2.3);
+        const blown = unit((a - 3.27) / 0.94);
+        const leave = unit((a - 4.65) / 1.05);
+        const perch = s.direction.copy(bird.position);
+        perch.y += 1.72;
+        fly.position.set(14.94, 1.68, 5.44).lerp(perch, 1 - approach + blown);
+        fly.position.y += 1.34 * flight(approach) + 1.65 * flight(blown) + leave * 2.5;
+        fly.position.z += Math.sin(approach * Math.PI * 3) * 0.55 + leave * 1.8;
+        fly.position.x -= leave * 2.4;
+        fly.rotation.y = Math.PI * (blown - 0.5) + 0.32 * Math.sin(a * 4);
+        fly.scale.setScalar(Math.min(1, a * 4, (1 - leave) * 2));
+        for (const wing of fly.children) wing.rotation.z = wing.scale.x * (0.66 + 0.54 * Math.sin(a * 25));
+        if (a >= 2.6 && a - dt < 2.6) waking = true;
+        if (a > 4.21 && a < 4.65) {
+          bird.rotation.x = -0.26;
+          bird.rotation.z = 0.22 * Math.sin(a * 19);
+          if (a - dt <= 4.21) playCluck(bird.position);
+        }
+      }
+    }
     if (age >= 1.97 && age - dt < 1.97) waking = true;
     if (waking) {
       s.awake = t;
@@ -196,6 +231,10 @@ export function Friends() {
   });
   return (
     <>
+      <KeepsakeDecor />
+      <group name="Neuskriebel" ref={butterfly} visible={false}>
+        {[-1, 1].map(side => <mesh key={side} geometry={art.butterfly} material={plush} scale-x={side} />)}
+      </group>
       <group ref={bear} position={teddy} rotation-y={-0.41}>
         <mesh geometry={art.teddy} material={plush} castShadow />
         <group ref={head} position-y={1.56}>

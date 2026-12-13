@@ -8,6 +8,9 @@ const tau = 2 * Math.PI;
 // Each independently moving piece has a single vertex-coloured mesh. The pattern is
 // painted on its surface, so stripes, socks and patches wrap around without seams.
 export class Sculpt {
+  // At normal play distance on low graphics, small features only cover a few pixels.
+  constructor(private readonly compact = false) {}
+
   private parts: T.BufferGeometry[] = [];
 
   private add(geo: T.BufferGeometry, color: Paint) {
@@ -24,7 +27,8 @@ export class Sculpt {
   }
 
   oval(color: Paint, at: Point, radii: Point, tilt: Point = [0, 0, 0], segments = 16, cheeks = 0) {
-    const g = new T.SphereGeometry(1, segments, Math.max(7, Math.round(segments * 0.68)));
+    if (this.compact) segments = Math.max(8, Math.round(segments * 0.53));
+    const g = new T.SphereGeometry(1, segments, Math.max(this.compact ? 5 : 7, Math.round(segments * 0.68)));
     if (cheeks) {
       const p = g.getAttribute('position');
       for (let i = 0; i < p.count; i++) {
@@ -44,7 +48,8 @@ export class Sculpt {
   // instead of letting the frame flip at an inflection point.
   sweep(color: Paint, points: Point[], widths: number[], depth = 1, axis: Point = [0, 0, 1], sides = 12) {
     const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
-    const n = (points.length - 1) * 5;
+    if (this.compact) sides = Math.max(7, Math.round(sides * 0.6));
+    const n = (points.length - 1) * (this.compact ? 3 : 5);
     const pos: number[] = [],
       indices: number[] = [];
     const up = new T.Vector3(...axis).normalize();
