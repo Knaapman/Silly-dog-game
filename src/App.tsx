@@ -1,3 +1,4 @@
+import { rebuildGraphics, useGraphics } from './game/graphicsRecovery';
 import { VILLAGE } from './game/islands/journey';
 import { Atlas } from './ui/Atlas';
 import { Canvas } from '@react-three/fiber';
@@ -40,6 +41,7 @@ export default function App() {
   const setMenuOpen = useGame((s) => s.setMenuOpen);
   const setTouchUi = useGame((s) => s.setTouchUi);
   const start = useGame((s) => s.start);
+  const generation = useGraphics(s => s.generation);
   const quality = useSettings(effectiveQuality);
 
   useEffect(() => {
@@ -53,6 +55,11 @@ export default function App() {
       unlock();
       const game = useGame.getState();
       if (e.repeat || game.phase !== 'play') return;
+      if (e.code === 'F8') {
+        e.preventDefault();
+        rebuildGraphics(true);
+        return;
+      }
       if (!canNavigateMap(e)) return;
       if (e.code === 'KeyV' && !game.menuOpen && !e.ctrlKey && !e.metaKey) {
         const secondOnly = !game.players.some((p) => p.source === 'kb1') && game.players.some((p) => p.source === 'kb2');
@@ -90,12 +97,13 @@ export default function App() {
   return (
     <div className="app-root relative h-full w-full overflow-hidden bg-sky-300">
       <Canvas
+        key={generation}
         className="game-canvas"
         frameloop="never"
         shadows="percentage"
-        dpr={qualityDpr(quality, window.devicePixelRatio, window.innerWidth)}
+        dpr={generation ? 1 : qualityDpr(quality, window.devicePixelRatio, window.innerWidth)}
         camera={{ position: [0, 44, 62], fov: 45, near: 0.5, far: 700 }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: generation === 0, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 1.05;

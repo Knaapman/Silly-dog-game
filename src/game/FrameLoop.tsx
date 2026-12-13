@@ -1,3 +1,4 @@
+import { drawGuard } from './graphicsRecovery';
 import { advance, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { unstable_IdlePriority, unstable_scheduleCallback } from 'scheduler';
@@ -25,10 +26,16 @@ function GameClockTick() {
 
 /** Normal play: one frame per animation frame, never stepping more than MAX_STEP. */
 function RealtimeDriver() {
+  const guarded = useRef(drawGuard());
   // (drawing is ours, so split screen can draw a view per child)
   useFrame(({ gl, scene, camera }) => {
     // The full-screen illustration covers the canvas. Keep input polling and shader warmup.
-    if (useGame.getState().phase === 'play') renderViews(gl, scene, camera);
+    if (useGame.getState().phase !== 'play' || gl.getContext().isContextLost()) return;
+    guarded.current(
+      () => renderViews(gl, scene, camera),
+      () => document.hidden || !gl.domElement.width || !gl.domElement.height ||
+        (gl.info.render.triangles > 0 && camera.matrixWorld.elements.every(Number.isFinite))
+    );
   }, 1);
   useEffect(() => {
     let raf = 0;

@@ -42,7 +42,8 @@ test('auto graphics steps down by itself when the frame rate is low', async ({ p
   expect(await page.evaluate(() => (window as any).__silly.perf.fps)).toBeLessThan(48);
 });
 
-const ready = (page: import('@playwright/test').Page) => page.waitForFunction(() => (window as any).__silly?.runtime?.props.size > 50, null, { timeout: 60_000 });
+const ready = (page: import('@playwright/test').Page) =>
+  page.waitForFunction(() => (window as any).__silly?.runtime?.props.size > 50, null, { timeout: 60_000 });
 const gameTime = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__silly.clock.gameClock.time as number);
 
 test('a part of the park that keeps throwing never stops the real-time game', async ({ page }) => {
@@ -58,7 +59,7 @@ test('a part of the park that keeps throwing never stops the real-time game', as
   expect(f.messages[0]).toContain('game frame');
 });
 
-test('the graphics card dropping out: the picture comes back, or the game starts afresh', async ({ page }) => {
+test('the graphics card dropping out: restore the view without losing the session', async ({ page }) => {
   await page.goto('/');
   await ready(page);
   await page.evaluate(() => {
@@ -77,10 +78,63 @@ test('the graphics card dropping out: the picture comes back, or the game starts
   await page.waitForTimeout(3500);
   expect(await page.evaluate(() => (window as any).__marker)).toBe('still the same page');
 
-  // it drops out for good: after a few seconds the page reloads and the park is back
-  const reloaded = page.waitForEvent('load', { timeout: 20_000 });
-  await page.evaluate(() => (window as any).__lose.loseContext());
-  await reloaded;
+  // The old context stays lost. Restore only the 3D canvas.
+  await page.evaluate(() => {
+    const w = window as any;
+    w.oldGl = w.__silly.gl;
+    w.__lose.loseContext();
+  });
+  await waitForReplacement(page);
+  expect(await page.evaluate(() => (window as any).__marker)).toBe('still the same page');
+});
+
+async function waitForReplacement(page: import('@playwright/test').Page) {
+  await page.waitForFunction(
+    () => {
+      const w = window as any,
+        s = w.__silly;
+      return s.gl !== w.oldGl && !s.gl.getContext().isContextLost() && s.gl.info.render.triangles > 0 && s.runtime.players.size > 0;
+    },
+    null,
+    { timeout: 60000 }
+  );
+  const t = await gameTime(page);
+  await page.waitForFunction((start) => (window as any).__silly.clock.gameClock.time > start + 0.2, t, { timeout: 60000 });
+  await expect(page.locator('.game-canvas canvas')).toHaveCount(1);
+}
+
+test('a silent renderer failure, manual recovery and travel keep both players', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('/');
   await ready(page);
-  expect(await page.evaluate(() => (window as any).__marker)).toBeUndefined();
+  await page.evaluate(() => {
+    const w = window as any,
+      s = w.__silly;
+    s.useGame.getState().start('kb1', false, -1);
+    s.useGame.getState().join('kb2');
+  });
+  await page.waitForFunction(() => (window as any).__silly.runtime.players.size >= 2);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.oldGl = w.__silly.gl;
+    w.oldGl.render = () => {};
+  });
+  await waitForReplacement(page);
+  await page.keyboard.press('v');
+  await page.locator('[data-place=dino]').click();
+  await page.waitForFunction(() => (window as any).__silly.useJourney.getState().island === -4);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.oldGl = w.__silly.gl;
+  });
+  await page.keyboard.press('F8');
+  await waitForReplacement(page);
+  expect(
+    await page.evaluate(() => {
+      const s = (window as any).__silly;
+      return [s.useJourney.getState().island, s.runtime.players.get(0)?.source, s.runtime.players.get(1)?.source];
+    })
+  ).toEqual([-4, 'kb1', 'kb2']);
+  expect(errors).toEqual([]);
 });

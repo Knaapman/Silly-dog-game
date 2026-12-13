@@ -48,7 +48,7 @@ test('one part of the park throwing every frame is switched off; everything else
   expect((await page.evaluate(() => (window as any).__silly.faults)).count).toBe(30);
 });
 
-test('a broken sticker album closes itself (the game isn\'t left paused behind it) and opens fine once mended', async ({ page }) => {
+test("a broken sticker album closes itself (the game isn't left paused behind it) and opens fine once mended", async ({ page }) => {
   const game = new Game(page);
   await game.open();
   await game.start();
@@ -79,4 +79,43 @@ test('a broken sticker album closes itself (the game isn\'t left paused behind i
   await game.seconds(0.5);
   expect(await page.evaluate(() => (window as any).__silly.useGame.getState().albumOpen)).toBe(true);
   await expect(page.getByLabel(/of \d+/).first()).toBeVisible();
+});
+
+test('a failed split view cannot leave a cropped frame after travelling', async ({ page }) => {
+  const game = new Game(page);
+  await game.open();
+  await game.state("g=>g.start('kb1',false,-1)");
+  await game.seconds(0.65);
+  await game.join('kb2');
+  await game.teleport(1, 0, 1, 86);
+  await game.seconds(1.2, true);
+  await expect(page.getByTestId('split-frames')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const s = (window as any).__silly,
+      gl = s.gl;
+    const original = gl.render;
+    let calls = 0,
+      caught = false;
+    gl.render = function (...args: any[]) {
+      if (++calls === 2) throw new Error('test split');
+      return original.apply(this, args);
+    };
+    try {
+      await s.step(1, true);
+    } catch (e) {
+      caught = String(e).includes('test split');
+    } finally {
+      gl.render = original;
+    }
+    const viewport = gl.getViewport({ copy: (v: any) => [v.x, v.y, v.z, v.w] });
+    const size = gl.getSize({ set: (w: number, h: number) => [w, h] });
+    return { caught, cropped: gl.getScissorTest(), viewport, size, screen: gl.getRenderTarget() === null };
+  });
+  expect(result).toMatchObject({ caught: true, cropped: false, screen: true, viewport: [0, 0, ...result.size] });
+  await page.keyboard.press('v');
+  await page.locator('[data-place=dino]').click();
+  await game.seconds(1.2, true);
+  await expect(page.getByTestId('split-frames')).toBeHidden();
+  expect(await page.evaluate(() => (window as any).__silly.gl.info.render.triangles)).toBeGreaterThan(100);
+  game.expectNoErrors();
 });

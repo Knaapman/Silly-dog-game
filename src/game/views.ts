@@ -150,7 +150,18 @@ export function renderViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared:
   gl.info.autoReset = false;
   gl.info.reset();
   views.shared = shared;
-  drawViews(gl, scene, shared);
+  try {
+    drawViews(gl, scene, shared);
+  } catch (error) {
+    // A shadow pass can throw with a framebuffer still bound. Never let a
+    // failed draw redirect the next shared frame to an offscreen texture.
+    gl.resetState();
+    gl.setRenderTarget(null);
+    gl.getSize(size);
+    gl.setScissorTest(false);
+    gl.setViewport(0, 0, size.x, size.y);
+    throw error;
+  }
   captureMemory(gl.domElement, (slot) => viewFor(slot)?.rect);
   perf.calls = gl.info.render.calls;
   perf.triangles = gl.info.render.triangles;
@@ -164,23 +175,26 @@ function drawViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared: THREE.Ca
   }
   gl.getSize(size);
   gl.setScissorTest(true);
-  for (const v of views.list) {
-    const x = Math.round(v.rect.x * size.x);
-    const w = Math.round((v.rect.x + v.rect.w) * size.x) - x;
-    const top = Math.round(v.rect.y * size.y);
-    const h = Math.round((v.rect.y + v.rect.h) * size.y) - top;
-    const y = size.y - top - h;
-    gl.setViewport(x, y, w, h);
-    gl.setScissor(x, y, w, h);
-    const aspect = w / Math.max(1, h);
-    if (Math.abs(v.cam.aspect - aspect) > 1e-4) {
-      v.cam.aspect = aspect;
-      v.cam.updateProjectionMatrix();
+  try {
+    for (const v of views.list) {
+      const x = Math.round(v.rect.x * size.x);
+      const w = Math.round((v.rect.x + v.rect.w) * size.x) - x;
+      const top = Math.round(v.rect.y * size.y);
+      const h = Math.round((v.rect.y + v.rect.h) * size.y) - top;
+      const y = size.y - top - h;
+      gl.setViewport(x, y, w, h);
+      gl.setScissor(x, y, w, h);
+      const aspect = w / Math.max(1, h);
+      if (Math.abs(v.cam.aspect - aspect) > 1e-4) {
+        v.cam.aspect = aspect;
+        v.cam.updateProjectionMatrix();
+      }
+      aimSun(v.focus);
+      gl.render(scene, v.cam);
     }
-    aimSun(v.focus);
-    gl.render(scene, v.cam);
+  } finally {
+    gl.setScissorTest(false);
+    gl.setViewport(0, 0, size.x, size.y);
+    aimSun(camState.focus);
   }
-  gl.setScissorTest(false);
-  gl.setViewport(0, 0, size.x, size.y);
-  aimSun(camState.focus);
 }

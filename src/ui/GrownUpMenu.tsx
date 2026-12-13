@@ -1,3 +1,4 @@
+import { rebuildGraphics } from '../game/graphicsRecovery';
 import {labels,layout} from './padLabels';
 import {getConnectedPads} from '../game/input';
 import { useSaveWarning } from '../game/storage';
@@ -351,7 +352,7 @@ export function GrownUpMenu() {
   // Controller navigation, row by row: the round buttons, the volume, then each setting.
   // D-pad / stick up-down picks a row, left-right moves (or changes the setting), A presses,
   // B or Start closes.
-  const BUTTONS = 9;
+  const BUTTONS = 10;
   const SLIDER_ROW = 1;
   const ZOOM_ROW = 2;
   const FIRST_SETTING = 3;
@@ -452,7 +453,10 @@ export function GrownUpMenu() {
               🌙
             </span>
           </RoundButton>
-          <RoundButton buttonRef={btnRef(8)} focused={focused(8)} onClick={() => setMenuOpen(false)} title="Close" color="bg-emerald-500 text-white">
+          <RoundButton buttonRef={btnRef(8)} focused={focused(8)} onClick={() => { setMenuOpen(false); rebuildGraphics(true); }} title="Beeld herstellen (F8)">
+            <span className="text-xs leading-tight">Beeld<br/>herstel</span>
+          </RoundButton>
+          <RoundButton buttonRef={btnRef(9)} focused={focused(9)} onClick={() => setMenuOpen(false)} title="Close" color="bg-emerald-500 text-white">
             <CloseIcon size={30} />
           </RoundButton>
         </div>
