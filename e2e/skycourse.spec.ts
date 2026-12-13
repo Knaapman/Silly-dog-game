@@ -118,7 +118,7 @@ test('climb the sky course with the stick and the jump button, ring the bell, ra
   const period = c.slider.period;
   const t = await time(game);
   await game.seconds(period - (t % period) - 0.2);
-  const aboard = await jumpTo(game, { x: c.slider.from + 0.6, z: c.slider.z }, { jumpAt: 3 });
+  const aboard = await jumpTo(game, { x: c.slider.from + 1.1, z: c.slider.z }, { jumpAt: 3 });
   // (on the slider: at its height, east of the second platform, and it carries us along)
   expect(aboard.y).toBeGreaterThan(c.slider.top);
   expect(aboard.x).toBeGreaterThan(c.p2.x + 1.6);
