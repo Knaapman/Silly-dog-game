@@ -1,7 +1,7 @@
 import { Sprint } from './lands/Sprint';
 import { WorldContext,district,location,zone,zones,distanceToZone,type Zone } from './worldspace';
 import { Footpaths } from './lands/Footpaths';
-import {useState} from 'react';
+import {useState, useLayoutEffect, type ReactNode} from 'react';
 import { takeFlip } from './village/stunt';
 import {themeFor} from './lands/themes';
 import {LandFrame} from './lands/LandFrame';
@@ -586,6 +586,31 @@ function Players() {
   );
 }
 
+// Models passed as geometry props aren't owned by the renderer. Release their
+// GPU buffers before React detaches the descendants. A second player's region
+// or a player model may still be using a shared geometry.
+function DistrictModels({ children, name, x, z }: { children: ReactNode; name: string; x: number; z: number }) {
+  const group = useRef<THREE.Group>(null);
+  const scene = useThree(s => s.scene);
+  useLayoutEffect(() => {
+    const root = group.current!;
+    return () => {
+      const owned = new Set<THREE.BufferGeometry>();
+      root.traverse(node => {
+        if (node instanceof THREE.Mesh) owned.add(node.geometry);
+      });
+      const preserve = (node: THREE.Object3D) => {
+        if (node === root) return;
+        if (node instanceof THREE.Mesh) owned.delete(node.geometry);
+        for (const child of node.children) preserve(child);
+      };
+      preserve(scene);
+      for (const geometry of owned) geometry.dispose();
+    };
+  }, [scene]);
+  return <group ref={group} position={[x, 0, z]} name={name}>{children}</group>;
+}
+
 // Ground, bridges and fences are always present. Activities are mounted before
 // they come into view. Each player keeps their own neighbourhood alive.
 function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
@@ -603,7 +628,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
   const Toy=theme&&{Dinoland,Farmland,Beachland,Winterland,Fairland}[theme.scene];
   if(!present)return null;
   return <WorldContext.Provider value={area}>
-    <group position={[area.x,0,area.z]} name={'World '+b.name}>
+    <DistrictModels x={area.x} z={area.z} name={'World '+b.name}>
       <Contained>
         {b.id===VILLAGE ? <>
           <Streets /><House /><Market /><Playtime /><Talents />
@@ -613,7 +638,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
         {b.id!==VILLAGE && <Sprint id={b.id}/>}
         <Powers area={b.id}/><PawTrail/>
       </Contained>
-    </group>
+    </DistrictModels>
   </WorldContext.Provider>
 }
 function WorldPark({anchor}:{anchor:number}){
