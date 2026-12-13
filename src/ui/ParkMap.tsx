@@ -1,7 +1,7 @@
 import { keyNav } from './mapKeys';
 import { useBook } from '../game/village/book';
 import { travel } from '../game/village/places';
-import { useJourney } from '../game/islands/journey';
+import { inAdventure, useJourney } from '../game/islands/journey';
 import { useEffect, useRef, useState } from 'react';
 import { playTap } from '../game/audio';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
