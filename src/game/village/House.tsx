@@ -107,7 +107,7 @@ function Grandpa() {
   const heart = useMemo(art.heart, []);
   const paws = useRef<T.Group>(null);
   const kiss = useRef<T.Mesh>(null);
-  const visits = useRef(new WeakMap<PlayerRuntime, { near: number; hugged: boolean }>());
+  const visits = useRef(new WeakMap<PlayerRuntime, { hugged: boolean }>());
   const hug = useRef(-Infinity);
   const trip=useMemo(newTrip,[]);
   const bear = useRef<T.Group>(null);
@@ -180,10 +180,10 @@ function Grandpa() {
       }
       if (!close) continue;
       if (!visitor) {
-        visitor = { near: t, hugged: false };
+        visitor = { hugged: false };
         visits.current.set(p, visitor);
       }
-      if (visitor.hugged || t - visitor.near < 1.45) continue;
+      if (visitor.hugged || !bark) continue;
       visitor.hugged = true;
       if (t - hug.current > 0.85) {
         hug.current = t;

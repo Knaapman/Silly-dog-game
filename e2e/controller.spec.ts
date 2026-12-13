@@ -61,3 +61,43 @@ test('HORI Pad Mini (Switch layout, not recognised by the browser): bottom butto
   expect(await game.maxY(0, 0.5)).toBeLessThan(y1 + 0.3);
   game.expectNoErrors();
 });
+
+test('mouse start, two pads and a shared atlas controlled by the opener', async ({ page }) => {
+  const game = new Game(page);
+  await game.withPads();
+  await game.open();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await game.seconds(0.3);
+  await page.evaluate(() => {
+    (window as any).__addPad(0, '', 'HORIPAD S');
+    (window as any).__addPad(1);
+  });
+  const hat = async (direction: number) => {
+    await page.evaluate(value => ((window as any).__pads[0].axes[9] = value), direction);
+    await game.seconds(0.1);
+    await page.evaluate(() => ((window as any).__pads[0].axes[9] = 1.2857));
+    await game.seconds(0.1);
+  };
+  await hat(-0.428);
+  await game.pad(1, 0);
+  expect(await players(game)).toMatchObject([{ source: 'pad0' }, { source: 'pad1' }]);
+  await expect(page.locator('.picker-preview')).toHaveCount(2);
+  await game.seconds(0.65);
+  await game.pad(0, 1);
+  await game.pad(1, 0);
+  await game.seconds(0.3);
+  await game.pad(0, 11);
+  const atlas = page.getByTestId('atlas');
+  await expect(atlas).toBeVisible();
+  const focus = atlas.locator('[data-place][data-focus=true]');
+  const initial = await focus.getAttribute('data-place');
+  await game.pad(1, 15);
+  await game.pad(1, 0);
+  await page.keyboard.press('Space');
+  await expect(focus).toHaveAttribute('data-place', initial!);
+  await hat(-0.428);
+  await expect(focus).not.toHaveAttribute('data-place', initial!);
+  await game.pad(0, 2);
+  await expect(atlas).toBeHidden();
+  game.expectNoErrors();
+});

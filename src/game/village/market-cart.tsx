@@ -188,7 +188,7 @@ export function ShoppingCart() {
     s.riders.forEach((p, i) => {
       const offset = i === 0 ? -0.63 : 0.62;
       seat.set(s.x + fx * offset, 0.67 + 0.5 * p.size + bob, s.z + fz * offset);
-      p.hold(seat, false, s.yaw);
+      p.hold(seat, false, s.yaw, s);
     });
 
     // A child playing by themselves can pick up the baker too.

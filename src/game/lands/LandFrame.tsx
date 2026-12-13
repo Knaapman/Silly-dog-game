@@ -1,14 +1,12 @@
 import {useMemo} from 'react';
 import {CuboidCollider,RigidBody} from '@react-three/rapier';
 import {Sculpt} from '../player/sculpt';
-import {gameNow,useGameFrame} from '../clock';
-import {players} from '../runtime';
-import {travel} from '../village/places';
 import type {lands,Land} from './themes';
 
 type Theme=typeof lands[Land];
-function landscape(t:Theme){
+function landscape(t?:Theme){
  const s=new Sculpt();
+ if(t){
  for(let side=0;side<4;side++){
    const angle=side*Math.PI/2, a=Math.round(Math.cos(angle)),b=Math.round(Math.sin(angle));
    for(let i=0;i<15;i++){
@@ -32,6 +30,7 @@ function landscape(t:Theme){
    s.oval('#fff9dc',[x,.007,z],[.17,.02,.15]);
    for(let k=-1;k<=1;k++)s.oval('#fff9dc',[x+k*.15,.007,z+.19-.06*Math.abs(k)],[.064,.018,.069]);
  }
+ }
  // A miniature model of the red-roofed home on the glowing return pad.
  s.oval('#49c5be',[0,.015,16],[2.12,.10,2.12]);
  s.oval('#fff6de',[0,.055,16],[1.84,.09,1.84]);
@@ -44,14 +43,6 @@ function landscape(t:Theme){
 }
 export function LandFrame({theme}:{theme:Theme}){
  const ground=useMemo(()=>landscape(theme),[theme]);
- useGameFrame((_,dt)=>{
-  if(!dt)return;
-  for(const p of players.values()){
-    if(!p.bot&&!p.asleep&&Math.hypot(p.position.x,p.position.z-16)<2.6&&p.noiseAt>0&&gameNow()-p.noiseAt<90){
-      travel('home');break;
-    }
-  }
- });
  return <>
   <mesh receiveShadow rotation-x={-Math.PI/2}><planeGeometry args={[56,56]}/><meshLambertMaterial color={theme.floor}/></mesh>
   <mesh receiveShadow castShadow geometry={ground}><meshLambertMaterial vertexColors/></mesh>
@@ -61,4 +52,9 @@ export function LandFrame({theme}:{theme:Theme}){
    {[-22,22].map(d=><CuboidCollider key={'z'+d} args={[23,24,1]} position={[0,16,d]}/>)}
   </RigidBody>
  </>
+}
+
+export function YardDoor(){
+ const door=useMemo(()=>landscape(),[]);
+ return <mesh geometry={door}><meshLambertMaterial vertexColors/></mesh>
 }

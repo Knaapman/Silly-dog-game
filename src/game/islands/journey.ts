@@ -1,6 +1,6 @@
 import { themeFor } from '../lands/themes';
 import { dreamOpen, forgetPendingPhotos, useBook } from '../village/book';
-import type { Trip } from '../village/trips';
+import type { Arrival } from '../village/trips';
 
 // Nonnegative numbers are the original islands. Null is the big park.
 export const VILLAGE = -1;
@@ -86,11 +86,12 @@ export function readPassport(raw: unknown): Passport {
 
 type Journey = {
   island: number | null;
-  arrival:Trip|null;
+  arrival:Arrival|null;
+  visitId:number;
   passport: Passport;
   found: number[];
   won: boolean;
-  visit: (id: number | null, arrival?:Trip) => void;
+  visit: (id: number | null, arrival?:Arrival) => void;
   find: (i: number) => boolean;
   win: () => boolean;
   party: boolean;
@@ -101,7 +102,7 @@ type Journey = {
 
 export const useJourney = create<Journey>((set, get) => ({
   island: null,
-  arrival:null,
+  arrival:null,visitId:0,
   passport: readPassport(loadJson(KEY)),
   found: [],
   won: false,
@@ -123,7 +124,7 @@ export const useJourney = create<Journey>((set, get) => ({
     if (island !== null && island!==DREAM && island!==YARD && !themeFor(island) && island!==VILLAGE && (!ISLANDS[island] || island > passport.cleared)) return;
     forgetPendingPhotos();
     useBook.setState({page:'places',last:null,target:null,owner:null});
-    set({ island,arrival:island===null ? arrival??null : null, party: false, found: island === passport.cleared ? passport.collected : [], won: false });
+    set({ island,visitId:get().visitId+1,arrival:island===null ? arrival??null : null, party: false, found: island === passport.cleared ? passport.collected : [], won: false });
   },
   find: (i) => {
     const { island, found, passport } = get();

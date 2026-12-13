@@ -58,7 +58,7 @@ test('sticker guide: pick a sticker in the album and an arrow shows the way ther
   await expect(page.getByTestId('guide-badge')).toBeHidden();
 
   // with a controller: Home for the album, D-pad to move, A to pick, B to close (pressing the
-  // sticks in, as small hands do all the time while steering, doesn't open it)
+  // sticks in as a spectator does not open the album)
   await page.evaluate(() => (window as any).__addPad(0, 'standard', 'Pad'));
   await game.pad(0, 10);
   await game.pad(0, 11);

@@ -186,7 +186,7 @@ export function HotAirBalloon() {
       const flying = z.mode === 'rise' || z.mode === 'fly' || z.mode === 'land';
       const wantsOut = (flying || z.mode === 'boarding') && (p.bot ? kids === 0 : getInput(p.source as SourceId).pressed.jump);
       if (!wantsOut) {
-        p.hold(tmp.seat, false, Math.atan2(sx, sz));
+        p.hold(tmp.seat, false, Math.atan2(sx, sz), z);
         return;
       }
       z.riders[i] = null;

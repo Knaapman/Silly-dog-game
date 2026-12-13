@@ -10,6 +10,8 @@ import { canBoard, debugInfo, players, props, rider, type PlayerRuntime } from '
 import { useGame } from '../store';
 import { assistance } from '../assist';
 import { discover } from './book';
+import { makeDashboard } from './fire-badges';
+import { PLAYER_COLORS } from '../config';
 import { fireModels } from './fire-models';
 
 const bay = { x: 16, z: 9, yaw: -1.28 };
@@ -25,6 +27,13 @@ const makeTruck = () => ({
   speed: 0,
   aim: 1.9,
   spray: 0,
+  demo: 0,
+  readyAt: 0,
+  lastSteer: 0,
+  swappedAt: -1,
+  readyStick: false,
+  markAt: 0,
+  helpers: new Map<PlayerRuntime, number>(),
   start: 0,
   splash: 0,
   splashed: new WeakMap<PlayerRuntime, number>(),
@@ -34,7 +43,7 @@ const makeTruck = () => ({
     [21, 4.2],
     [19, 13.4],
     [5, 5]
-  ].map(([x, z]) => ({ x, z, open: false, charge: 0 })),
+  ].map(([x, z]) => ({ x, z, open: false, charge: 0, guided: false })),
   seat: new T.Vector3(),
   bead: new T.Object3D(),
   hit: new T.Vector3()
@@ -49,6 +58,9 @@ export function FireTruck() {
   const flowers = useRef<T.Group>(null),
     bow = useRef<T.Group>(null);
   const art = useMemo(fireModels, []);
+  const panel = useMemo(makeDashboard, []);
+  const dashboard = useRef<T.Sprite>(null);
+  useEffect(() => () => panel.texture.dispose(), [panel]);
   const s = useMemo(makeTruck, []);
   const shape = useMemo(() => new rapier.Cylinder(0.75, 1.3), [rapier]);
   useEffect(() => {
@@ -88,6 +100,7 @@ export function FireTruck() {
     const t = gameClock.time;
     const active = (p: PlayerRuntime) => !p.bot && !p.asleep && game.players.some((info) => info.slot === p.slot && !info.picking);
     const close = (p: PlayerRuntime) => Math.hypot(s.x - p.position.x, s.z - p.position.z);
+    let changed = false;
     // A passenger automatically inherits the wheel when the driver hops out.
     for (let i = s.riders.length - 1; i >= 0; i--) {
       const p = s.riders[i];
@@ -106,6 +119,7 @@ export function FireTruck() {
         p.launchTo(s.seat, p.position.y + 2);
       }
       s.riders.splice(i, 1);
+      changed = true;
       s.cool.set(p.slot, t + 1.8);
     }
     for (const p of players.values()) {
@@ -115,16 +129,35 @@ export function FireTruck() {
       playBell(p.position);
       rumble(p.source as SourceId, 0.2, 0.3, 110);
       discover('firetruck', p.slot);
-      // A quick demonstration. Leave the other blooms for the passenger to aim at.
-      s.spray = t + (s.riders.length === 2 ? 0.66 : 1.1);
+      // A short fountain demonstrates the toy without winning a flower.
+      s.demo = t + 0.6;
+      changed = true;
+    }
+    if (s.riders.length === 2 && !changed) {
+      const [a, b] = s.riders;
+      const steering = input(a);
+      if (Math.hypot(steering.x, steering.z) <= 0.16 && t - s.swappedAt > 0.75 && (steering.pressed.bonk || input(b).pressed.bonk)) {
+        s.swappedAt = t;
+        s.riders.reverse();
+        changed = true;
+        playXylo(5, a.position);
+        ring([s.x, 0.35, s.z], { color: PLAYER_COLORS[b.slot], radius: 2.6 });
+      }
     }
     const [driver, helper] = s.riders;
+    if (changed) {
+      s.spray = 0;
+      s.readyAt = t + 0.15;
+      s.lastSteer = t;
+      s.readyStick = false;
+    }
     const wheel = driver && input(driver),
       nozzle = helper && input(helper);
     if (wheel) {
       s.idle = 0;
       const mag = Math.hypot(wheel.x, wheel.z);
       if (mag > 0.16) {
+        s.lastSteer = t;
         const d = Math.atan2(wheel.x, wheel.z) - s.yaw;
         s.yaw += T.MathUtils.clamp(Math.atan2(Math.sin(d), Math.cos(d)), -dt * 8, dt * 8);
         const step = (dt * 8.6) / Math.max(1, mag);
@@ -157,32 +190,62 @@ export function FireTruck() {
       s.reset = 0;
       s.watered = 0;
     }
-    // The passenger may aim independently in world space. A short tap with no
-    // direction, or driving alone, automatically finds the nearest thirsty bloom.
-    const manual = nozzle && Math.hypot(nozzle.x, nozzle.z) > 0.22;
+    // A child at a thirsty flower can guide the jet from further away.
+    // Wait until a newly seated helper releases their approach direction.
+    s.helpers.clear();
+    for (const f of s.blooms) f.guided = false;
+    if (driver)
+      for (const p of players.values()) {
+        if (!active(p) || s.riders.includes(p) || p.position.y > 2.3 || !canBoard(p)) continue;
+        const index = s.blooms.findIndex((f) => !f.open && Math.hypot(f.x - p.position.x, f.z - p.position.z) < 1.9);
+        if (index < 0) continue;
+        s.helpers.set(p, index);
+        const f = s.blooms[index];
+        f.guided = true;
+        if (t >= s.markAt) ring([f.x, 0.32, f.z], { radius: 1.75, color: PLAYER_COLORS[p.slot], duration: 0.95 });
+      }
+    if (t >= s.markAt && s.helpers.size) s.markAt = t + 1.1;
+    const aiming = nozzle && Math.hypot(nozzle.x, nozzle.z) > 0.22;
+    if (!aiming) s.readyStick = true;
+    const manual = nozzle && s.readyStick && aiming;
     const angle = manual ? Math.atan2(nozzle.x, nozzle.z) : s.yaw;
     const help = driver ? assistance((helper ?? driver).slot) : 0;
     let target: (typeof s.blooms)[number] | undefined;
-    let range = 8.5 + help;
+    const reach = 8.5 + help;
+    let range = 0,
+      best = Infinity;
     for (const f of s.blooms) {
       const distance = Math.hypot(f.x - x, f.z - z);
-      if (f.open || distance > range) continue;
+      const guided = f.guided;
+      if (f.open || distance > reach + (guided ? 5 : 0)) continue;
       if (manual && Math.cos(Math.atan2(f.x - x, f.z - z) - angle) < 0.77 - 0.21 * help) continue;
+      const score = distance - (guided && !manual ? 15 : 0);
+      if (score >= best) continue;
+      best = score;
       range = distance;
       target = f;
     }
     s.aim = target ? Math.atan2(target.x - x, target.z - z) : angle;
-    if (
-      wheel &&
-      (manual || wheel.held.noise || wheel.pressed.noise || nozzle?.held.noise || nozzle?.pressed.noise || (!helper && target))
-    )
-      s.spray = t + 1;
+    const call = wheel?.pressed.noise || nozzle?.pressed.noise;
+    const ongoing = wheel?.held.noise || nozzle?.held.noise || manual;
+    if (wheel && !changed && (call || (t > s.readyAt && ongoing))) {
+      s.spray = t + 0.66;
+      s.demo = 0;
+    }
+    if (dashboard.current) {
+      dashboard.current.visible = !!driver;
+      if (driver) {
+        dashboard.current.position.set(s.x, 3.98 + bob, s.z);
+        panel.update(driver, helper, s.watered, (t - s.lastSteer) % 5 > 3.1 && s.spray < t && !s.reset);
+      }
+    }
     pipe.current.position.set(x, 2.75 + bob, z);
     pipe.current.rotation.y = s.aim;
-    if (driver) driver.hold(s.seat.set(s.x + dx * 0.53, 1.23 + bob + 0.5 * driver.size, s.z + dz * 0.53), false, s.yaw);
-    if (helper) helper.hold(s.seat.set(x, 1.58 + bob + 0.5 * helper.size, z), false, s.aim);
+    if (driver) driver.hold(s.seat.set(s.x + dx * 0.53, 1.23 + bob + 0.5 * driver.size, s.z + dz * 0.53), false, s.yaw, s);
+    if (helper) helper.hold(s.seat.set(x, 1.58 + bob + 0.5 * helper.size, z), false, s.aim, s);
     const w = water.current;
-    const spray = !!driver && s.spray > t;
+    const demo = s.demo > t;
+    const spray = !!driver && (s.spray > t || demo);
     if (spray && !w.visible) {
       s.start = t;
       playSplash(driver.position, false);
@@ -191,7 +254,7 @@ export function FireTruck() {
     if (spray) {
       const a = Math.sin(s.aim),
         b = Math.cos(s.aim);
-      const length = target ? range : 6.4;
+      const length = demo ? 2.55 : target ? range : 6.4;
       s.hit.set(x + a * length, 0.25, z + b * length);
       const bead = s.bead;
       if (!w.instanceColor) {
@@ -230,16 +293,24 @@ export function FireTruck() {
           playSplash(child.position, false);
         }
       }
-      if (progress === 1 && target && (target.charge += dt) > 0.28) {
+      if (!demo && progress === 1 && target && (target.charge += dt) > 0.28) {
         target.open = true;
         s.watered++;
         playXylo(s.watered * 2, s.hit);
         ring(s.hit, { color: '#59deff', radius: 2.2 });
         emit('heart', s.hit, { count: 8, up: 3.4, color: '#ff5f79' });
+        for (const [spotter, index] of s.helpers)
+          if (s.blooms[index] === target) {
+            discover('water', spotter.slot);
+            emit('heart', spotter.position, { count: 5, color: PLAYER_COLORS[spotter.slot] });
+          }
         for (const p of s.riders) {
           discover('water', p.slot);
           rumble(p.source as SourceId, 0.2, 0.36, 155);
         }
+        // One tap waters one flower. Holding continues the stream.
+        if (!ongoing) s.spray = 0;
+        for (const bud of s.blooms) if (!bud.open) ring([bud.x, 0.22, bud.z], { radius: 1.45, duration: 1.6, color: '#7beaff' });
         if (s.watered === s.blooms.length) {
           s.reset = t + 42;
           bow.current.position.set(s.x, 0, s.z - 2.6);
@@ -256,7 +327,9 @@ export function FireTruck() {
       flower.scale.setScalar(T.MathUtils.damp(flower.scale.x, scale, 8, dt));
       flower.rotation.z = Math.sin(t * 2.3 + i) * 0.11;
       icon.visible = !f.open;
-      icon.position.y = 1.21 + 0.094 * Math.sin(t * 3 + i);
+      const guided = f.guided;
+      icon.position.y = (guided ? 2.6 : 1.21) + 0.094 * Math.sin(t * 3 + i);
+      icon.scale.setScalar(guided ? 1.57 : driver && target === f ? 1.32 + 0.17 * Math.sin(t * 5) : 1);
     });
   });
   return (
@@ -274,6 +347,9 @@ export function FireTruck() {
         <sphereGeometry args={[1, 8, 5]} />
         <meshBasicMaterial />
       </instancedMesh>
+      <sprite ref={dashboard} name="Fire engine roles" visible={false} scale={[4.2, 0.945, 1]}>
+        <spriteMaterial map={panel.texture} transparent depthWrite={false} toneMapped={false} />
+      </sprite>
       <group ref={flowers}>
         {s.blooms.map((f, i) => (
           <group position={[f.x, 0, f.z]} key={i}>

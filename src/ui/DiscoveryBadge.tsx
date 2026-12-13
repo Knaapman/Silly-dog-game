@@ -1,0 +1,447 @@
+import { useEffect, useRef, useState } from 'react';
+import { Vector3 } from 'three';
+import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
+import { playTap } from '../game/audio';
+import { gameNow } from '../game/clock';
+import { getInput, type SourceId } from '../game/input';
+import { DREAM, useJourney, VILLAGE } from '../game/islands/journey';
+import { isPaused, useGame } from '../game/store';
+import { DREAM_COST, friends, keepsakes, useBook, type Find } from '../game/village/book';
+import { narrate } from '../game/village/places';
+import { nearestSpot, stageX, stageZ } from '../game/village/home-spots';
+import { byDoor, returnCharge } from '../game/village/return';
+import { reservedCall } from '../game/village/talent-actions';
+import { lands } from '../game/lands/themes';
+import { canBoard, players, debugInfo, type PlayerRuntime } from '../game/runtime';
+import { callFriend, regroupTarget } from '../game/player/rescue';
+import { useViews, views, viewFor } from '../game/views';
+import { PlayerShapeIcon } from './PlayerShapeIcon';
+import { FindArt } from './FindArt';
+import { ACTION_UI } from './actions';
+import { CloseIcon, HomeIcon } from './Icons';
+import { SpeciesIcon } from './SpeciesIcon';
+import './atlas.css';
+import './individual-cues.css';
+
+function BookIcon() {
+  return (
+    <svg viewBox="0 0 42 38" width="1.4em" height="1.35em" aria-hidden>
+      <g transform="rotate(-9 20 20)">
+        <rect x="4" y="5" width="33" height="32" rx="5" fill="#75375d" />
+        <rect x="6" y="5" width="31" height="30" rx="5" fill="#fff6d2" />
+        <rect x="4" y="2" width="33" height="30" rx="4" fill="#ff6653" />
+        <path d="M10 3V31" stroke="#cf4155" strokeWidth="3" />
+        <path fill="#fff7cf" d="M23 26C1 11 22 6 23 14C29 5 41 13 23 26" />
+      </g>
+    </svg>
+  );
+}
+
+function Photo({ filled }: { filled: boolean }) {
+  return (
+    <svg viewBox="0 0 22 22" width="1em" height="1em" aria-hidden>
+      <rect
+        x="1.5"
+        y="1.5"
+        width="19"
+        height="19"
+        rx="3.5"
+        fill={filled ? '#fff' : '#ece7dc'}
+        stroke={filled ? '#177f81' : '#bcb3a6'}
+        strokeWidth="2"
+      />
+      {filled && (
+        <>
+          <rect x="4" y="4" width="14" height="12" rx="2" fill="#73d9fa" />
+          <circle cx="14" cy="8" r="2.3" fill="#fff060" />
+          <path d="M4 13L9 8L13 13L15 11L18 14V16H4Z" fill="#248860" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function ActionButton({ source }: { source: SourceId }) {
+  if (source === 'kb1' || source === 'kb2' || source === 'touch')
+    return <span className="noise-key">{source === 'kb1' ? 'R' : source === 'kb2' ? '/' : ACTION_UI.noise.icon}</span>;
+  return (
+    <svg viewBox="0 0 42 42" width="2em" height="2em" aria-label="Bovenste knop">
+      <circle cx="21" cy="21" r="20" fill="#264562" />
+      <circle cx="21" cy="11" r="8" fill="#ffce31" stroke="#fff" strokeWidth="2" />
+      <circle cx="10" cy="22" r="5" fill="#54b2ff" />
+      <circle cx="32" cy="22" r="5" fill="#ff6678" />
+      <circle cx="21" cy="32" r="5" fill="#50d680" />
+    </svg>
+  );
+}
+
+const hints = {
+  bus: 'Toeter voor de bus!',
+  home: 'Houd vast om naar huis te gaan',
+  closed: 'Vind zes foto’s!',
+  moon: 'Roep om te dromen!',
+  furniture: 'Roep voor een ander meubel!',
+  ride: 'Toeter voor opa!',
+  onward: 'Rijd naar de trampoline!',
+  call: 'Houd vast voor je truc'
+};
+type Cue = keyof typeof hints | Find;
+const label = (id: Cue) => (id in hints ? hints[id as keyof typeof hints] : keepsakes[id as Find][1]);
+
+function CuePicture({ id }: { id: Cue }) {
+  switch (id) {
+    case 'home':
+      return <HomeIcon size={22} />;
+    case 'bus':
+      return (
+        <svg viewBox="0 0 32 32" width="1.7em" height="1.7em" aria-hidden>
+          <rect x="4" y="3" width="24" height="24" rx="6" fill="#ffbd2a" stroke="#363760" strokeWidth="2" />
+          <rect x="7" y="7" width="18" height="11" rx="3" fill="#66e3ee" stroke="#363760" strokeWidth="2" />
+          <path d="M9 26v2m14-2v2" stroke="#363760" strokeWidth="5" strokeLinecap="round" />
+          <circle cx="10" cy="22" r="2" fill="#fff" />
+          <circle cx="22" cy="22" r="2" fill="#fff" />
+        </svg>
+      );
+    case 'closed':
+      return (
+        <>
+          <Photo filled />6
+        </>
+      );
+    case 'moon':
+      return <FindArt id="dream" />;
+    case 'furniture':
+      return <FindArt id="decor" />;
+    case 'ride':
+      return <FindArt id="wake" />;
+    case 'onward':
+      return <FindArt id="bounce" />;
+    case 'call':
+      return <FindArt id="magic" />;
+    default:
+      return <FindArt id={id} />;
+  }
+}
+
+// Match the real interaction radii. Occupied vehicles own the action even if
+// they pass a different attraction. Never use another child's control legend.
+function nearby(p: PlayerRuntime, stage: number | null): Cue | null {
+  const { x, y, z } = p.position;
+  if (stage === VILLAGE) {
+    const engine = debugInfo.fireTruck as { riders: PlayerRuntime[] } | undefined;
+    if (engine?.riders.includes(p)) return 'water';
+    const cart = debugInfo.cart as { riders: PlayerRuntime[]; grandpaAboard: boolean; x: number; z: number } | undefined;
+    if (cart?.riders[0] === p) {
+      if (cart.grandpaAboard) return 'onward';
+      if (Math.hypot(cart.x + 10, cart.z + 4.4) < 6.65) return 'ride';
+      return null;
+    }
+    if (cart?.riders[1] === p) return 'delivery';
+  }
+  if (!canBoard(p)) return null;
+  if (byDoor(p)) return 'home';
+  if (stage === DREAM && y <= 4 && Math.hypot(x + 10, z) < 4.4) return 'dream';
+  if (stage === lands.winter.id && Math.hypot(x + 8, z + 4) < 2.9) return 'winter';
+  if (stage === lands.carnival.id && Math.abs(x) < 5.9 && z >= -9 && z <= -2.27 && y < 3) return 'carnival';
+  if (stage !== VILLAGE) return null;
+  if ((x - 1.9) ** 2 + (y - 0.65) ** 2 + (z + 14.25) ** 2 <= 10) return 'bus';
+  if (Math.hypot(x, z - 18) < 1.86) return useBook.getState().found.length >= DREAM_COST ? 'moon' : 'closed';
+  if (Math.hypot(x + 13, z - 0.7) < 2.4) return 'portrait';
+  if (Math.hypot(x + 21, z - 19) < 3.2 && y < 3) return 'disco';
+  if (Math.hypot(x - 12, z - 1) < 2.55) return 'egg';
+  if (Math.hypot(x - 15.25, z - 4.7) < 2.75) return 'bear';
+  if (y > 2.82 && Math.abs(x - stageX) < 2.78 && Math.abs(z - stageZ) < 2) return 'treehouse';
+  if (y <= 2.53) {
+    const spot = nearestSpot(p);
+    if (spot >= 0) return spot === 3 ? 'treehouse' : spot === 2 ? 'adopt' : 'furniture';
+  }
+  if (y <= 3 && Math.hypot(x + 16, z + 10) < 2.78) return 'cuddle';
+  return null;
+}
+
+function CueIcon({ slot, source, id }: { slot: number; source: SourceId; id: Cue }) {
+  return (
+    <>
+      <span className="cue-owner">
+        <PlayerShapeIcon shape={PLAYER_SHAPES[slot]} color={PLAYER_COLORS[slot]} size={20} />
+      </span>
+      <CuePicture id={id} />
+      {id === 'onward' ? (
+        <span className="cue-direction">➜</span>
+      ) : (
+        id !== 'closed' && (
+          <span className="cue-ring">
+            <ActionButton source={source} />
+          </span>
+        )
+      )}
+    </>
+  );
+}
+
+const sharedRect = { x: 0, y: 0, w: 1, h: 1 };
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
+
+/** Draw DOM hints above their owners, with one projection per player.
+ * Only crossing a trigger boundary causes React to update. */
+export function IndividualCues() {
+  const roster = useGame((s) => s.players);
+  const kids = roster.filter((k) => !k.bot && !k.asleep && !k.picking);
+  const box = useRef<HTMLDivElement>(null);
+  const [icons, setIcons] = useState<(Cue | null)[]>([]);
+  const split = useViews((s) => s.split);
+  const paused = useGame(isPaused);
+  useEffect(() => {
+    if (paused) return;
+    let raf = 0;
+    const projected = new Vector3();
+    let prev: (Cue | null)[] = [];
+    function layout() {
+      raf = requestAnimationFrame(layout);
+      const root = box.current;
+      if (!root) return;
+      const W = root.clientWidth,
+        H = root.clientHeight;
+      const stage = useJourney.getState().island;
+      let next = prev;
+      const occupied: { x: number; y: number }[] = [];
+      for (const kid of roster) {
+        const { slot, source } = kid;
+        if (kid.bot || kid.asleep || kid.picking) continue;
+        const el = root.querySelector<HTMLElement>('[data-player-cue="' + slot + '"]');
+        const p = players.get(slot),
+          view = viewFor(slot),
+          cam = view?.cam ?? views.shared,
+          r = view?.rect ?? sharedRect;
+        if (!el) continue;
+        if (!p || !cam || isPaused()) {
+          el.style.visibility = 'hidden';
+          continue;
+        }
+        let id = nearby(p, stage);
+        let fill = id === 'home' ? returnCharge(slot) : 0;
+        const held = getInput(source).held.noise;
+        const age = gameNow() - p.noiseAt;
+        if (
+          !id &&
+          held &&
+          canBoard(p) &&
+          p.noiseAt > 0 &&
+          age >= 0 &&
+          age < 720 &&
+          p.power !== 'chili' &&
+          !(stage === VILLAGE && reservedCall(p))
+        ) {
+          id = 'call';
+          fill = Math.min(1, age / 320);
+        }
+        if (id !== prev[slot]) {
+          if (next === prev) next = prev.slice();
+          next[slot] = id;
+        }
+        if (!id) {
+          el.style.visibility = 'hidden';
+          continue;
+        }
+        projected.copy(p.position);
+        if (id === 'water') projected.x += 2.45 * ((debugInfo.fireTruck as { riders: PlayerRuntime[] }).riders[0] === p ? -1 : 1);
+        projected.y += 1.24 * p.size;
+        projected.project(cam);
+        if (projected.z > 1 || projected.z < -1) {
+          el.style.visibility = 'hidden';
+          continue;
+        }
+        const margin = Math.min(55, Math.max(42, H * 0.066));
+        const minY = r.y * H + (r.y > 0 ? 12 : margin + 8);
+        const maxY = (r.y + r.h) * H - margin;
+        const minX = r.x * W + 48,
+          maxX = (r.x + r.w) * W - 48;
+        let y = clamp((r.y + ((1 - projected.y) * r.h) / 2) * H - margin, minY, maxY);
+        let x = clamp((r.x + ((1 + projected.x) * r.w) / 2) * W, minX, maxX);
+        for (const other of occupied) {
+          if (Math.abs(y - other.y) < margin && Math.abs(x - other.x) < 90) {
+            if (y - margin >= minY) y -= margin;
+            else x = clamp(other.x + (other.x + 90 <= maxX ? 90 : -90), minX, maxX);
+          }
+        }
+        occupied.push({ x, y });
+        el.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0) translateX(-50%)';
+        el.style.visibility = 'visible';
+        if (id === 'onward') el.style.setProperty('--cue-turn', Math.atan2(1 - p.position.z, 12 - p.position.x) + 'rad');
+        el.style.setProperty('--cue-charge', Math.round(fill * 360) + 'deg');
+      }
+      if (next !== prev) {
+        prev = next;
+        setIcons(next);
+      }
+    }
+    layout();
+    return () => cancelAnimationFrame(raf);
+  }, [roster, paused]);
+  if (paused) return null;
+  return (
+    <div ref={box} className="personal-cues">
+      {kids.map((k) => {
+        const id = icons[k.slot];
+        return (
+          <div
+            key={k.slot}
+            data-player-cue={k.slot}
+            data-action={id ?? undefined}
+            aria-label={id ? label(id) : undefined}
+            className="personal-cue"
+            style={{ borderColor: k.color }}
+          >
+            {id && <CueIcon slot={k.slot} source={k.source} id={id} />}
+          </div>
+        );
+      })}
+      {split && (
+        <div className="cue-rejoins">
+          {kids.map((k) => (
+            <Rejoin key={k.slot} slot={k.slot} source={k.source} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Rejoin({ slot, source }: { slot: number; source: SourceId }) {
+  const [target, setTarget] = useState(() => regroupTarget(slot));
+  useEffect(() => {
+    const timer = window.setInterval(() => setTarget(regroupTarget(slot)), 140);
+    return () => window.clearInterval(timer);
+  }, [slot]);
+  const key = source === 'kb1' ? 'H' : source === 'kb2' ? 'N' : source === 'touch' ? '' : 'L';
+  const title = key === 'L' ? 'Druk de linker stick in' : key ? 'Naar een vriendje (' + key + ')' : 'Naar een vriendje';
+  return (
+    <button
+      data-testid={'rejoin-' + slot}
+      title={title}
+      aria-label={title}
+      disabled={target == null}
+      onClick={() => callFriend(slot)}
+      style={{ borderColor: PLAYER_COLORS[slot] }}
+    >
+      <PlayerShapeIcon color={PLAYER_COLORS[slot]} shape={PLAYER_SHAPES[slot]} size={23} />
+      {key === 'L' ? (
+        <svg width="22" height="28" viewBox="0 0 24 31" aria-hidden>
+          <path d="M12 1V9M8 5L12 9L16 5" stroke="#1b425f" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+          <circle cx="12" cy="21" r="10" fill="#214361" />
+          <path d="M10 16V25H16" stroke="white" fill="none" strokeWidth="2.7" strokeLinejoin="round" />
+        </svg>
+      ) : (
+        <span>{key}</span>
+      )}
+      <span>›</span>
+      {target != null ? <PlayerShapeIcon color={PLAYER_COLORS[target]} shape={PLAYER_SHAPES[target]} size={21} /> : <span>…</span>}
+    </button>
+  );
+}
+
+function useMoment() {
+  const last = useBook((s) => s.last);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!last) return;
+    const timer = window.setInterval(() => {
+      if (gameNow() - last.at < 3200) return;
+      tick((t) => t + 1);
+      window.clearInterval(timer);
+    }, 140);
+    return () => window.clearInterval(timer);
+  }, [last]);
+  const recent = last && gameNow() - last.at < 3200 ? last : null;
+  useEffect(() => {
+    if (!recent?.shared) return;
+    const token = window.setTimeout(() => narrate(recent.unlocked ? 'Dromenland is open!' : keepsakes[recent.id][0]), 420);
+    return () => window.clearTimeout(token);
+  }, [recent]);
+  return recent;
+}
+
+function Owners({ slots }: { slots: number[] }) {
+  return (
+    <span className="cue-owners">
+      {slots.map((slot) => (
+        <PlayerShapeIcon key={slot} shape={PLAYER_SHAPES[slot]} color={PLAYER_COLORS[slot]} size={23} />
+      ))}
+    </span>
+  );
+}
+
+export function DiscoveryBadge() {
+  const { found, target, owner } = useBook();
+  const kids = useGame((s) => s.players).filter((p) => !p.bot && !p.asleep);
+  const alert = useMoment();
+  const split = useViews((s) => s.split);
+  if (kids.some((p) => p.picking)) return null;
+  const story = alert?.unlocked ? 'Dromenland is open!' : alert ? keepsakes[alert.id][0] : target ? keepsakes[target][1] : '';
+  const pet = alert?.shared && friends[alert.id];
+  const book = () => {
+    useBook.setState({ page: 'photos' });
+    useGame.getState().setMapOpen(true);
+    playTap();
+  };
+  return (
+    <div className="discovery-widget" data-compact={split}>
+      <button
+        className="read-book"
+        onClick={book}
+        data-testid="book"
+        title="Foto’s en tips (B)"
+        aria-label={'Foto’s en tips, ' + found.length + ' ontdekt'}
+      >
+        <BookIcon />
+        {found.length >= DREAM_COST ? (
+          <>
+            <Photo filled />
+            {found.length}
+          </>
+        ) : (
+          <span className="cue-photos">
+            {Array.from({ length: DREAM_COST }, (_, i) => (
+              <Photo key={i} filled={found.length > i} />
+            ))}
+          </span>
+        )}
+      </button>
+      {story && (
+        <button
+          key={alert?.at ?? story}
+          className={'discovery-toast' + (alert ? ' new-find' : '')}
+          title={story}
+          onClick={
+            alert
+              ? book
+              : () => {
+                  useBook.setState({ target: null, owner: null });
+                  playTap();
+                }
+          }
+        >
+          {kids.length > 1 && (alert ? <Owners slots={alert.slots} /> : owner !== null && <Owners slots={[owner]} />)}
+          {pet ? <SpeciesIcon species={pet} /> : alert ? <FindArt id={alert.id} /> : target && <FindArt id={target} />}
+          <span className={alert?.unlocked ? 'cue-dream' : 'cue-story'}>{story}</span>
+          {target && !alert && <CloseIcon size={19} />}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function Excursion() {
+  const target = useBook((s) => s.target);
+  const alert = useMoment();
+  const id = alert?.id ?? target;
+  if (!id) return null;
+  return (
+    <button className="trip-card" onClick={() => useBook.setState({ target: null, owner: null, last: null })}>
+      {alert && <Owners slots={alert.slots} />}
+      <FindArt id={id} />
+      {alert?.unlocked ? 'Dromenland is open!' : keepsakes[id][alert ? 0 : 1]}
+      <CloseIcon size={16} />
+    </button>
+  );
+}

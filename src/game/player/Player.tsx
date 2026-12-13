@@ -1,3 +1,4 @@
+import { useJourney } from '../islands/journey';
 import { BallCollider, RigidBody, useRapier, type RapierCollider, type RapierRigidBody } from '@react-three/rapier';
 import { closeup, PORTRAIT_LAYER } from './closeup';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -10,7 +11,7 @@ import { BELLY_MAX, PARTY_POINTS, PLAYER_SHAPES } from '../config';
 import { emit, poof, ring } from '../fx';
 import { getInput, NO_INPUT, rumble } from '../input';
 import { lambert } from '../materials';
-import { players, props, type PlayerRuntime } from '../runtime';
+import { players, props, vehicleOf, type PlayerRuntime } from '../runtime';
 import { MAGIC_FACTOR, settings } from '../settings';
 import { isPaused, useGame, type PlayerInfo } from '../store';
 import { choosing, tongue as tongueStep, headbutt, looks, poop, voice } from './actions';
@@ -97,7 +98,9 @@ export function Player({ info }: { info: PlayerInfo }) {
       launchTo: (target, apex) => {
         s.pendingLaunch = { target: target.clone(), apex };
       },
-      hold: (position, hidden = false, facing) => {
+      hold: (position, hidden = false, facing, vehicle) => {
+        if (position && vehicle) vehicleOf.set(rt, vehicle);
+        else vehicleOf.delete(rt);
         if (position && s.holdAt) s.holdAt.copy(position);
         else s.holdAt = position ? position.clone() : null;
         s.hidden = position ? hidden : false;
@@ -126,7 +129,8 @@ export function Player({ info }: { info: PlayerInfo }) {
       ridingOn: null,
       grabbedBy: null,
       tug: new THREE.Vector3(),
-      rescuedAt: -1e9,
+      // A ride may still hold this slot when a shortcut respawns its rider in the park.
+      rescuedAt: useJourney.getState().island === null && useJourney.getState().visitId > 0 ? gameNow() : -1e9,
       bot: source === 'bot',
       powerUp: (kind) => {
         s.powerTime = POWER_TIME[kind] * MAGIC_FACTOR[settings().magic];

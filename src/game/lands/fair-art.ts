@@ -281,3 +281,34 @@ export function fairWheel() {
   star(m, 0, 0, 0.607, 0.78);
   return m.finish();
 }
+
+// A floor medallion and matching floating star. One mesh for all seven
+// stripes of the rainbow that appears above the booth when the song ends.
+export function starPad() {
+  const m = new Model();
+  coin(m, 0, 0.224, 0, 0.84, ink);
+  coin(m, 0, 0.258, 0, 0.747, pink);
+  ring(m, 0, 0.307, 0, 0.748, 0.073, cream);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * tau) / 8;
+    m.oval(gold, [0.955 * Math.sin(a), 0.24, 0.955 * Math.cos(a)], [0.085, 0.077, 0.085]);
+  }
+  return m.finish();
+}
+export function shootingStar() {
+  const m = new Model();
+  star(m, 0, 0, 0, 0.492);
+  for (const k of [-1, 1]) m.oval(ink, [k * 0.106, 0.02, 0.067], [0.043, 0.061, 0.041]);
+  m.oval(ink, [0, -0.099, 0.074], [0.064, 0.037, 0.021]);
+  return m.finish();
+}
+export function duckRainbow() {
+  const m = new Model();
+  [pink, '#ff9344', '#ffe842', '#84e659', '#18d7bf', '#4bb8ff', '#b586ff'].forEach((colour, i) => {
+    const r = 3.48 - 0.142 * i;
+    m.add(colour, new T.TorusGeometry(r, 0.085, 6, 36, Math.PI), [0, 3.98, -10.51], [0, 0, 0]);
+  });
+  for (const k of [-1, 1])
+    for (let i = -1; i <= 1; i++) m.oval(cream, [k * 3 + i * 0.55, 4.15, -10.37], [0.61, i === 0 ? 0.81 : 0.52, 0.58]);
+  return m.finish();
+}

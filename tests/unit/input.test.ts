@@ -318,3 +318,82 @@ describe('"I\'m stuck" chord', () => {
     expect(t.frame('kb2').rescue).toBe(false);
   });
 });
+
+describe('Joining and sharing an atlas', () => {
+  it('accepts a DirectInput hat for joining and navigation even between frames', async () => {
+    const pad = horiPad();
+    const t = await loadInput([pad]);
+    const nav: string[] = [];
+    const off = t.input.onUiNav(e => nav.push(e));
+    t.frame();
+    pad.axes[9] = -0.428;
+    t.tick(16);
+    expect(t.input.pollInputs()).toEqual(['pad0']);
+    expect(t.input.getInput('pad0').x).toBe(1);
+    t.tick(16);
+    expect(t.input.pollInputs()).toEqual([]);
+    pad.axes[9] = 1.2857;
+    t.tick(16);
+    pad.axes[9] = -1;
+    t.tick(16);
+    pad.axes[9] = 1.2857;
+    t.tick(16);
+    expect(t.input.pollInputs()).toEqual(['pad0']);
+    off();
+    expect(nav).toEqual(['right','up']);
+  });
+
+  it('ignores a second player jumping, changing tabs or moving while a controller owns the map', async () => {
+    const pads = [standardPad(), standardPad(1)];
+    const t = await loadInput(pads);
+    t.input.bindNavigation(() => ({ mapOpen: true, albumOpen: false, mapSource: 'pad1', players: [], claimMap: vi.fn() }));
+    const nav: string[] = [];
+    const album = vi.fn();
+    t.input.onUiNav(e => nav.push(e));
+    t.input.onAlbumSwitch(album);
+    t.frame();
+    for (const index of [0, 3, 12]) press(pads[0], index, true);
+    press(pads[1], 14, true);
+    t.frame();
+    expect(nav).toEqual(['left']);
+    expect(album).not.toHaveBeenCalled();
+    expect(t.input.canNavigateMap({ code: 'Enter' } as KeyboardEvent)).toBe(false);
+    press(pads[1], 0, true);
+    t.frame();
+    expect(nav).toEqual(['left', 'confirm']);
+  });
+
+  it('keeps the two keyboard players separate', async () => {
+    const t = await loadInput([]);
+    t.input.bindNavigation(() => ({
+      mapOpen: true, albumOpen: false, mapSource: 'kb1',
+      players: [{source: 'kb1'}, {source:'kb2'}], claimMap: vi.fn()
+    }));
+    const allowed = (code:string) => t.input.canNavigateMap({code} as KeyboardEvent);
+    expect(allowed('Space')).toBe(true);
+    expect(allowed('ArrowRight')).toBe(false);
+    expect(allowed('Enter')).toBe(false);
+  });
+});
+
+it('does not feed atlas confirmation back into gameplay or let a simultaneous second input reopen the menu', async () => {
+  const pads = [standardPad(), standardPad(1)];
+  const t = await loadInput(pads);
+  let mapOpen = true;
+  t.input.bindNavigation(() => ({ mapOpen, albumOpen: false, mapSource: 'pad0', players: [], claimMap: vi.fn() }));
+  const nav: string[] = [];
+  t.input.onUiNav(action => {
+    nav.push(action);
+    mapOpen = false;
+    t.input.discardPendingPresses();
+  });
+  t.frame();
+  t.key('Enter', true);
+  t.key('Enter', false);
+  press(pads[0], 0, true);
+  press(pads[1], 0, true);
+  t.frame();
+  expect(nav).toEqual(['confirm']);
+  expect(t.input.getInput('kb2').anyPressed).toBe(false);
+  expect(t.input.pollInputs()).toEqual([]);
+});

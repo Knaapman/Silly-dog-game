@@ -179,7 +179,7 @@ export function Truck({ game, blocks }: { game: BuildGame; blocks: T.BufferGeome
     s.riders.forEach((p, i) => {
       const side = s.riders.length < 2 ? 0 : i === 0 ? -0.556 : 0.556;
       seat.set(s.x + 0.321 * fx + side * fz, 1.547 + 0.544 * p.size + bob, s.z + 0.321 * fz - side * fx);
-      p.hold(seat, false, s.yaw);
+      p.hold(seat, false, s.yaw, s);
     });
 
     // Entry is automatic. A horn tap from either seat can send a block

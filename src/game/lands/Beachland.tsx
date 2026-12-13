@@ -149,6 +149,7 @@ function Lagoon() {
 
 const castlePos = new T.Vector3(12, 0.51, -7);
 function Castle() {
+  const plan = useRef<T.Group>(null);
   const castle = useRef<T.Group>(null),
     pails = useRef<T.Group>(null),
     pal = useRef<T.Mesh>(null),
@@ -252,6 +253,11 @@ function Castle() {
     if (trail) s.spark = now + 0.419;
     for (let i = 0; i < 4; i++) {
       const tower = castle.current.children[i + 1];
+      if (plan.current) {
+        const ghost = plan.current.children[i] as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
+        ghost.visible = s.built > 0 && i >= s.built;
+        ghost.material.opacity = 0.305 + 0.14 * Math.sin(now * 3.1 - i);
+      }
       if (i < s.built) tower.scale.y = Math.min(1, tower.scale.y + dt * 2.39);
     }
   });
@@ -267,6 +273,13 @@ function Castle() {
         {s.towers.map((g, i) => (
           <mesh key={i} geometry={g} scale-y={0.001} castShadow>
             <meshLambertMaterial vertexColors />
+          </mesh>
+        ))}
+      </group>
+      <group name="Castle preview" ref={plan} position={[12, 0, -7]}>
+        {s.towers.map((g, i) => (
+          <mesh key={i} geometry={g} visible={false}>
+            <meshBasicMaterial color="#fff4ba" transparent depthWrite={false} />
           </mesh>
         ))}
       </group>

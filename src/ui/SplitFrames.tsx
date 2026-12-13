@@ -9,6 +9,7 @@ import { PlayerShapeIcon } from './PlayerShapeIcon';
 export function SplitFrames() {
   const split = useViews((s) => s.split);
   const slots = useViews((s) => s.slots);
+  const groups = useViews((s) => s.groups);
   if (!split || slots.length < 2) return null;
   const rects = layoutRects(slots.length);
   return (
@@ -16,9 +17,11 @@ export function SplitFrames() {
       {slots.map((slot, i) => {
         const r = rects[i];
         const color = PLAYER_COLORS[slot];
+        const members = groups[i] ?? [slot];
         return (
           <div
             key={slot}
+            data-members={members.join(',')}
             className="absolute"
             data-testid={`split-view-${slot}`}
             style={{
@@ -29,8 +32,10 @@ export function SplitFrames() {
               boxShadow: `inset 0 0 0 3px #ffffff, inset 0 0 0 9px ${color}`
             }}
           >
-            <span className="absolute bottom-3 left-3 drop-shadow">
-              <PlayerShapeIcon shape={PLAYER_SHAPES[slot]} color={color} size={30} />
+            <span className="absolute bottom-3 left-3 flex gap-1 drop-shadow">
+              {members.map((member) => (
+                <PlayerShapeIcon key={member} shape={PLAYER_SHAPES[member]} color={PLAYER_COLORS[member]} size={30} />
+              ))}
             </span>
           </div>
         );

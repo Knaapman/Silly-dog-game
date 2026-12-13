@@ -46,14 +46,14 @@ Kies **A** of **B**. Met Git (A) is bijwerken later één dubbelklik.
 2. Open Opdrachtprompt en typ (de map mag je zelf kiezen; zet de naam tussen aanhalingstekens als er een spatie in zit):
 
    ```
-   git clone --branch remaster/levendige-buurt https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
+   git clone --branch remaster/avonturenboek https://github.com/Knaapman/Silly-dog-game.git "C:\games\silly dogs"
    ```
 
    Is de repository privé, dan vraagt Git om in te loggen bij GitHub. Er opent een venster, log daar in.
 
 ### B. Als ZIP-bestand
 
-1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game/tree/remaster/levendige-buurt), klik op de groene knop
+1. Ga naar [github.com/Knaapman/Silly-dog-game](https://github.com/Knaapman/Silly-dog-game/tree/remaster/avonturenboek), klik op de groene knop
    **Code** en dan op **Download ZIP**.
 2. Klik met de rechtermuisknop op het ZIP-bestand, kies **Alles uitpakken...** en kies een map, bijvoorbeeld
    `C:\games\silly dogs`.
@@ -102,7 +102,9 @@ Probeer in de buurt eens het volgende.
 - Roep bij het hartje thuis voor een eigen maatje. Na drie en zes eigen foto's krijg je meer keuze.
 - Roep op de twee sterren om meubels te wisselen. Bij de hamer in de tuin bouw je samen een boomhut.
 - Toeter in de winkelwagen voor het huis van opa. Rijd daarna langs de trampoline.
-- Stap samen in de brandweerwagen. De eerste rijdt en de tweede richt de slang. Roep voor hulp bij het richten.
+- Stap samen in de brandweerwagen. De eerste rijdt en de tweede richt de slang. Tik op geel voor een straal of houd vast om te blijven spuiten.
+  Wissel bij stilstand met de rechter actieknop of **E**. Een derde speler wijst een bloem aan door ernaast te gaan staan.
+  Alleen kun je zelf rijden en spuiten. Geef drie bloemen water voor een regenboog.
 - Ga samen onder de regenboog bij de camera staan en roep. De dieren poseren vanzelf.
 - Roep bij het kampvuur om een dansfeest te starten. Spontane verrassingen kun je uitzetten in het oudermenu.
 
@@ -112,13 +114,14 @@ te ontdekken. Na zes verschillende vondsten gaat **Dromenland** open. Je kunt da
 De browser bewaart je vondsten en foto’s. Gebruik de volgende keer dezelfde browser en hetzelfde adres.
 
 Open de kaart met **V** of druk de rechter stick in. Je kunt ook bij de bus gaan staan en geluid maken.
-Kies de Bouwplaats, Dinovallei, Boerderij, Sneeuwberg, Spetterbaai of Kermis voor een eigen speelwereld.
+Kies de Bouwplaats, Dinovallei, Boerderij, Sneeuwberg of Spetterbaai voor een eigen speelwereld.
 Springbos brengt je naar het bos in het grote park. Via **Eilanden** kom je bij de
 Appelweide, Eendenbaai en Sneeuwtop. Je eerdere voortgang op die eilanden blijft bewaard.
-Met **Naar het park** op het startscherm open je meteen het hele pretpark.
+Kies het park op de kaart voor vrij spelen, het Springbos, het wolkenpad, de xylofoon, de ringslee, kippen opdrijven, de Kermis of een tocht.
+De speler die de kaart opent, kiest met de controller de bestemming. Via het boek kun je ook bij de camera en stickers.
 
 Wil je terug naar de buurt? Open in het park of op een eiland de kaart en kies het huisje.
-Met de kaart open werkt **H** ook, of de linker actieknop op de controller.
+
 
 ## Samen spelen met verschillende niveaus
 
@@ -141,8 +144,8 @@ De kleur van de vacht mag je vrij veranderen.
 
 ## Terug naar huis
 
-Op de kaart kun je altijd **De buurt** kiezen. Vanuit de vijf uitjes met een klein huisje kun je ook
-bij het huisje gaan staan en geluid maken. Op de eilanden en in het grote park kies je het huisje op de kaart.
+Op de kaart kun je altijd **De buurt** kiezen. Bij een huisje in een speelwereld of Dromenland houd je
+geel of **R** vast tot de ring vol is. Laat eerder los om te blijven spelen. Op de eilanden en in het grote park kies je het huisje op de kaart.
 
 ## Controllers en de tv
 
@@ -229,7 +232,7 @@ Alles wordt in de **browser** op deze pc bewaard, bij het adres `http://localhos
 Installeer Node.js LTS (en Git) en gebruik de Terminal:
 
 ```
-git clone --branch remaster/levendige-buurt https://github.com/Knaapman/Silly-dog-game.git silly-park
+git clone --branch remaster/avonturenboek https://github.com/Knaapman/Silly-dog-game.git silly-park
 cd silly-park
 npm install
 npm run play

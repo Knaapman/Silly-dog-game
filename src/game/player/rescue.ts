@@ -11,7 +11,7 @@ import { WORLD_HALF_X, WORLD_HALF_Z } from '../config';
 import { poof, ring } from '../fx';
 import { rumble } from '../input';
 import { SPAWN_POINTS } from '../layout';
-import { debugInfo, players } from '../runtime';
+import { debugInfo, players, vehicleOf } from '../runtime';
 import { groundHeight, isInWater } from '../terrain';
 import { endFlop, releaseFriend, releaseHeld, type FrameCtx } from './frame';
 
@@ -81,28 +81,44 @@ function roomAt(world: RAPIER.World, rapier: Rapier, ball: RAPIER.Ball, x: numbe
   return !hit;
 }
 
-/**
- * Somewhere safe to pop up: next to the nearest friend who's walking about (not the buddy, not
- * on a ride, not right here), else this player's own spot in the plaza (or another one).
- */
-export function safeSpot(slot: number, from: THREE.Vector3, world: RAPIER.World, rapier: Rapier): THREE.Vector3 {
-  const ball = new rapier.Ball(0.6);
-  const friends = [...players.values()]
-    .filter((p) => p.slot !== slot && !p.bot && !p.asleep && !p.isLaunched() && p.ridingOn == null && p.grabbedBy == null && p.grounded && !p.swimming)
+/** Walking friends and seated riders are predictable targets. Ignore anyone in flight. */
+function friendsFor(slot: number, from: THREE.Vector3) {
+  return [...players.values()]
+    .filter((p) => p.slot !== slot && !p.bot && !p.asleep && p.ridingOn == null && p.grabbedBy == null)
+    .filter((p) => vehicleOf.has(p) || (!p.isLaunched() && p.grounded && !p.swimming))
     .filter((p) => Math.hypot(p.position.x - from.x, p.position.z - from.z) > FRIEND_TOO_CLOSE)
     .sort((a, b) => a.position.distanceToSquared(from) - b.position.distanceToSquared(from));
-  for (const p of friends) {
+}
+
+export function regroupTarget(slot: number) {
+  const child = players.get(slot);
+  return child && friendsFor(slot, child.position)[0]?.slot;
+}
+
+function besideFriend(slot: number, from: THREE.Vector3, world: RAPIER.World, rapier: Rapier) {
+  const ball = new rapier.Ball(0.6);
+  const others = [...players.values()].filter((p) => p.slot !== slot);
+  for (const p of friendsFor(slot, from)) {
     const near = groundHeight(p.position.x, p.position.z);
-    for (const r of [2.5, 4]) {
+    for (const r of vehicleOf.has(p) ? [4.5, 5.25, 6] : [2.5, 4]) {
       for (let k = 0; k < 8; k += 1) {
-        // start on the camera's side (in front of them), then round
-        const a = Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 4);
+        // Alternate sides. Rapier ignores dynamic bodies here, so also check everyone
+        // who may have just arrived during this very frame.
+        const a = (slot % 2) * Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 4);
         const x = p.position.x + Math.cos(a) * r;
         const z = p.position.z + Math.sin(a) * r;
+        if (others.some((q) => Math.hypot(x - q.position.x, z - q.position.z) < (vehicleOf.has(q) ? 3.25 : 1.65))) continue;
         if (roomAt(world, rapier, ball, x, z, near)) return new THREE.Vector3(x, groundHeight(x, z) + 1.2, z);
       }
     }
   }
+}
+
+/** Emergency rescue has a spawn fallback. An ordinary call never sends a child away from friends. */
+export function safeSpot(slot: number, from: THREE.Vector3, world: RAPIER.World, rapier: Rapier): THREE.Vector3 {
+  const destination = besideFriend(slot, from, world, rapier);
+  if (destination) return destination;
+  const ball = new rapier.Ball(0.6);
   if(useJourney.getState().island!==null) return pickSpawn(slot);
   for (let k = 0; k < SPAWN_POINTS.length; k += 1) {
     const [x, , z] = SPAWN_POINTS[(slot + k) % SPAWN_POINTS.length];
@@ -127,10 +143,12 @@ export function calmForRescue(f: FrameCtx) {
 const reunite=new Set<number>();
 export function callFriend(slot:number) { reunite.add(slot); }
 export function rescue(f: FrameCtx, world: RAPIER.World, rapier: Rapier) {
-  if ((reunite.delete(f.slot) || f.input.regroup) && f.dt && !f.napping &&
-      [...players.values()].some(p=>!p.bot && !p.asleep && p.slot!==f.slot && !p.isLaunched() && p.grounded && p.ridingOn==null && p.grabbedBy==null && !p.swimming && p.position.distanceTo(f.s.pos)>FRIEND_TOO_CLOSE)) {
-    popOut(f,world,rapier);
-    return;
+  if ((reunite.delete(f.slot) || f.input.regroup) && f.dt && !f.napping) {
+    const destination = besideFriend(f.slot, f.s.pos, world, rapier);
+    if (destination) {
+      popOut(f, world, rapier, destination);
+      return;
+    }
   }
   const { s } = f;
   if (!f.input.rescue) {
@@ -188,10 +206,11 @@ export function autoUnstick(f: FrameCtx, world: RAPIER.World, rapier: Rapier) {
 }
 
 /** Let go of everything and pop up somewhere safe. */
-function popOut(f: FrameCtx, world: RAPIER.World, rapier: Rapier) {
+function popOut(f: FrameCtx, world: RAPIER.World, rapier: Rapier, destination?: THREE.Vector3) {
   const { s, rb, rt } = f;
   // let go of everything: a ride, a tree, a tongue (ours or a friend's), a back to ride on
   s.holdAt = null;
+  if (rt) vehicleOf.delete(rt);
   s.hidden = false;
   s.climbTree = -1;
   releaseHeld(f, false);
@@ -208,7 +227,7 @@ function popOut(f: FrameCtx, world: RAPIER.World, rapier: Rapier) {
   if (rt) rt.rescuedAt = gameNow();
 
   const from = s.pos.clone();
-  const to = safeSpot(f.slot, from, world, rapier);
+  const to = destination ?? safeSpot(f.slot, from, world, rapier);
   rb.setTranslation(to, true);
   rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
   f.v.x = f.v.y = f.v.z = 0;

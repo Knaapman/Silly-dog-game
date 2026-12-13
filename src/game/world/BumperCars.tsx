@@ -1,4 +1,4 @@
-import { dayTrip } from '../village/dayTrip';
+
 import { CuboidCollider, CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -155,7 +155,7 @@ export function BumperCars() {
         bumped(a, i, -rel, now);
         bumped(b, j, -rel, now);
         if (-rel > 1.5 && (a.driver != null || b.driver != null)) {
-          earnSticker('bumper'); dayTrip('carnival', a.driver ?? b.driver);
+          earnSticker('bumper');
           game.addParty(PARTY_POINTS.bonk);
         }
       }

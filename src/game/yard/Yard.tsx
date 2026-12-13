@@ -128,6 +128,8 @@ function createGame() {
 export type BuildGame = ReturnType<typeof createGame>;
 
 function Tower({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }) {
+  const rocket = useMemo(toys.rocket, []);
+  const preview = useRef<T.Group>(null);
   const stacks = useRef<T.Group>(null);
   useSeeThrough(stacks, -1, -4, 0.993);
   useGameFrame((_, dt) => {
@@ -163,6 +165,18 @@ function Tower({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }
         burstConfetti([-1, 4.7, -4]);
       }
     }
+    if (preview.current) {
+      const plan = preview.current;
+      plan.visible = bricks[2]?.placed === true;
+      for (let i = 0; i < 2; i++) {
+        const ghost = plan.children[i] as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
+        ghost.visible = !bricks[i + 3];
+        ghost.material.opacity = 0.29 + 0.13 * Math.cos(gameClock.time * 3.2 - i);
+      }
+      plan.children[2].position.y = 6.55 + 0.088 * Math.sin(gameClock.time * 4);
+      plan.children[2].rotation.z = 0.15 * Math.cos(gameClock.time * 3);
+      plan.position.y = node.position.y;
+    }
     if (game.lift < 0) return;
     game.lift += dt;
     const t = game.lift;
@@ -187,13 +201,25 @@ function Tower({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }
     }
   });
   return (
-    <group ref={stacks}>
-      {Array.from({ length: 5 }, (_, i) => (
-        <mesh key={i} visible={false} geometry={blocks[0]} castShadow>
+    <>
+      <group ref={preview} name="Rocket preview" visible={false}>
+        {[3, 4].map((i) => (
+          <mesh key={i} position={[-1, top.y + 0.465 + level * i, -4]} geometry={blocks[0]}>
+            <meshBasicMaterial transparent depthWrite={false} color="#ecffff" />
+          </mesh>
+        ))}
+        <mesh position={[-1, 6.55, -4]} geometry={rocket}>
           <meshLambertMaterial vertexColors />
         </mesh>
-      ))}
-    </group>
+      </group>
+      <group ref={stacks}>
+        {Array.from({ length: 5 }, (_, i) => (
+          <mesh key={i} visible={false} geometry={blocks[0]} castShadow>
+            <meshLambertMaterial vertexColors />
+          </mesh>
+        ))}
+      </group>
+    </>
   );
 }
 

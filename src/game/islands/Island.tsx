@@ -302,7 +302,7 @@ function Activities({ index }: { index: number }) {
     if (showMap.current && now >= showMap.current) {
       showMap.current = 0;
       useJourney.getState().startParty();
-      state.setMapOpen(true);
+
     }
     for (const p of players.values()) {
       const { x, y, z } = p.position;

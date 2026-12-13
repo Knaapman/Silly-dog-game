@@ -175,7 +175,15 @@ const DINPUT_TO_STANDARD = [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, -1, -1, -1, -1
 function padButtons(gp: Gamepad): boolean[] {
   const raw = gp.buttons.map((b) => b.pressed || b.value > 0.5);
   if (gp.mapping === 'standard') return raw;
-  return DINPUT_TO_STANDARD.map((i) => i >= 0 && !!raw[i]);
+  const buttons = DINPUT_TO_STANDARD.map((i) => i >= 0 && !!raw[i]);
+  // Promote the hat before sampling edges. Navigation, joining and walking then
+  // receive the same directions, including short taps between rendered frames.
+  const [x, z] = hatDirection(gp);
+  buttons[12] = z < 0;
+  buttons[13] = z > 0;
+  buttons[14] = x < 0;
+  buttons[15] = x > 0;
+  return buttons;
 }
 
 function samplePads() {
@@ -206,6 +214,9 @@ export function installInput() {
     const target = e.target as HTMLElement | null;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
     if (PREVENT_DEFAULT.has(e.code)) e.preventDefault();
+    // A capture handler may have already closed the atlas. Do not feed that
+    // same confirmation to gameplay as a jump or player joining.
+    if (mapEvents.has(e) || navigationOwner() !== undefined) return;
     if (!e.repeat) {
       keysPressed.set(e.code, (keysPressed.get(e.code) ?? 0) + 1);
       anyKeyListener?.(e.code);
@@ -227,6 +238,7 @@ export function discardPendingPresses() {
   touch.presses.clear();
   pressEdges.clear();
   navEdges.clear();
+  navigationCancelled = true;
 }
 
 /** Called for every fresh key press (used by the title screen). */
@@ -237,7 +249,7 @@ export function onAnyKey(listener: ((code: string) => void) | null) {
 export function keyboardSourceForKey(code: string): 'kb1' | 'kb2' | null {
   for (const source of ['kb1', 'kb2'] as const) {
     const map = KEYMAPS[source];
-    const all = [...map.up, ...map.down, ...map.left, ...map.right, ...Object.values(map.actions).flat()];
+    const all = [...map.up, ...map.down, ...map.left, ...map.right, ...map.album, ...map.photo, ...Object.values(map.actions).flat()];
     if (all.includes(code)) return source;
   }
   return null;
@@ -332,9 +344,8 @@ function readPad(gp: Gamepad): InputFrame {
     z = (z / mag) * scaled;
   }
   // D-pad also moves: many small kids find it easier than the stick.
-  const [hx, hz] = hatDirection(gp);
-  const dx = (buttons[15] ? 1 : 0) - (buttons[14] ? 1 : 0) + hx;
-  const dz = (buttons[13] ? 1 : 0) - (buttons[12] ? 1 : 0) + hz;
+  const dx = (buttons[15] ? 1 : 0) - (buttons[14] ? 1 : 0);
+  const dz = (buttons[13] ? 1 : 0) - (buttons[12] ? 1 : 0);
   if (dx !== 0 || dz !== 0) {
     const l = Math.hypot(dx, dz);
     x = dx / l;
@@ -388,6 +399,52 @@ function readPad(gp: Gamepad): InputFrame {
 }
 
 const navEdges = new Map<number, number[]>();
+let navigationCancelled = false;
+
+// The game store supplies a live snapshot. Reading it lazily avoids importing
+// the game (and graphics) in input-only clients such as the controller tester.
+type NavigationContext = {
+  mapSource: SourceId | null;
+  mapOpen: boolean;
+  albumOpen: boolean;
+  players: readonly { source: SourceId }[];
+  claimMap: (source: SourceId) => void;
+};
+let context: (() => NavigationContext) | undefined;
+export function bindNavigation(read: () => NavigationContext) {
+  context = read;
+}
+
+function navigationOwner() {
+  const game = context?.();
+  if (!game || !(game.mapOpen || game.albumOpen)) return undefined;
+  const owner = game.mapSource;
+  return owner && isSourceConnected(owner) ? owner : null;
+}
+
+const mapEvents = new WeakSet<KeyboardEvent>();
+export function canNavigateMap(e: KeyboardEvent): boolean {
+  const owner = navigationOwner();
+  // Escape remains an emergency exit on a computer.
+  if (owner === undefined || e.code === 'Escape') return true;
+  mapEvents.add(e);
+  const game = context?.();
+  if (!game) return false;
+  const source = e.code === 'KeyH' ? 'kb1' : e.code === 'KeyN' ? 'kb2' : keyboardSourceForKey(e.code) ?? (e.code.startsWith('Numpad') ? 'kb2' : null);
+  const twoKeyboards = game.players.filter((p) => p.source === 'kb1' || p.source === 'kb2').length > 1;
+  if (owner === null) {
+    // A pointer-opened map can be taken over by moving first. A stray jump
+    // while walking must not send the whole group to the default destination.
+    if (source && (e.code.startsWith('Arrow') || ['KeyA','KeyS','KeyW','KeyD'].includes(e.code))) {
+      game.claimMap(source);
+      return true;
+    }
+    return !['KeyH','KeyN','Enter','NumpadEnter','Numpad0','Space','KeyK'].includes(e.code);
+  }
+  if (owner !== 'kb1' && owner !== 'kb2') return false;
+  return !twoKeyboards || !source || source === owner;
+}
+
 
 /** Menu navigation from every controller: edges on D-pad/stick, A = confirm, B/Start = back. */
 function readPadNav(gp: Gamepad) {
@@ -402,9 +459,15 @@ function readPadNav(gp: Gamepad) {
     dir = Math.abs(sx) > Math.abs(sz) ? (sx > 0 ? 'right' : 'left') : sz > 0 ? 'down' : 'up';
   }
   prevNav.set(gp.index, { dir });
-  if (navListeners.size === 0) return;
+  if (navigationCancelled || navListeners.size === 0) return;
+  const owner = navigationOwner();
+  const source: SourceId = `pad${gp.index}`;
+  if (owner === null) {
+    if ((!dir || dir === prev.dir) && ![1, 9, 12, 13, 14, 15].some(count)) return;
+    context?.().claimMap(source);
+  } else if (owner !== undefined && owner !== source) return;
   const emit = (nav: UiNav, times = 1) => {
-    for (let k = 0; k < times; k += 1) navListeners.forEach((l) => l(nav));
+    for (let k = 0; k < times && !navigationCancelled; k += 1) navListeners.forEach((l) => l(nav));
   };
   if (dir && dir !== prev.dir) emit(dir as UiNav);
   // D-pad: every press counts, even several between two slow frames.
@@ -412,7 +475,7 @@ function readPadNav(gp: Gamepad) {
   emit('down', count(13));
   emit('left', count(14));
   emit('right', count(15));
-  if(count(3)>0)albumListeners.forEach(fn=>fn());
+  if (!navigationCancelled && count(3) > 0) albumListeners.forEach(fn => fn());
   if (count(2) > 0) emit('map');
   if (count(0) > 0) emit('confirm');
   if (count(1) > 0 || count(9) > 0) {
@@ -439,7 +502,6 @@ export type PadSnapshot = {
 export function padSnapshots(): PadSnapshot[] {
   return getConnectedPads().map((gp) => {
     const buttons = padButtons(gp);
-    const [hx, hz] = hatDirection(gp);
     return {
       index: gp.index,
       id: gp.id,
@@ -447,7 +509,7 @@ export function padSnapshots(): PadSnapshot[] {
       raw: gp.buttons.map((b) => b.pressed || b.value > 0.5),
       buttons,
       stick: [gp.axes[0] ?? 0, gp.axes[1] ?? 0],
-      dpad: [(buttons[15] ? 1 : 0) - (buttons[14] ? 1 : 0) + hx, (buttons[13] ? 1 : 0) - (buttons[12] ? 1 : 0) + hz]
+      dpad: [(buttons[15] ? 1 : 0) - (buttons[14] ? 1 : 0), (buttons[13] ? 1 : 0) - (buttons[12] ? 1 : 0)]
     };
   });
 }
@@ -459,6 +521,7 @@ export function getConnectedPads(): Gamepad[] {
 
 /** Samples every input source. Returns the sources that pressed something this frame. */
 export function pollInputs(): SourceId[] {
+  navigationCancelled = false;
   const pressedSources: SourceId[] = [];
   frames.clear();
 
@@ -518,9 +581,18 @@ export function setInputFrame(source: SourceId, frame: InputFrame) {
 }
 
 /** Did anyone ask for the sticker album this frame? */
+export function albumSource(): SourceId | undefined {
+  for (const [source, frame] of frames) if (frame.album) return source;
+}
 export function albumPressed() {
-  for (const frame of frames.values()) if (frame.album) return true;
-  return false;
+  return albumSource() !== undefined;
+}
+
+/** Find a deliberate stick push, ignoring drift on controllers sitting idle. */
+export function movedStick(): SourceId | undefined {
+  for (const [source, frame] of frames) {
+    if (source !== 'bot' && Math.hypot(frame.x,frame.z) > .6) return source;
+  }
 }
 
 export function isSourceConnected(source: SourceId) {

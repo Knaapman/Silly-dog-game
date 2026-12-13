@@ -11,16 +11,11 @@ test('finish three islands together, try the bonus and go back to free play', as
   await game.join('kb2');
   await page.keyboard.press('v');
   await page.locator('[data-place=islands]').click();
-  await game.seconds(1.4);
-  await page.keyboard.press('v');
   const cards = page.locator('.postcards button');
   await expect(cards.nth(1)).toBeDisabled();
-  await page.keyboard.press('Escape');
   for (const [id, level] of ISLANDS.entries()) {
-    if (id) {
-      await page.keyboard.press('Enter');
-      await game.seconds(1.4);
-    }
+    await cards.nth(id).click();
+    await game.seconds(1.4);
     const goal = page.getByTestId('objective');
     await expect(goal).toContainText(level.task);
     for (const [i, [x, z]] of level.stops.entries()) {
@@ -32,6 +27,9 @@ test('finish three islands together, try the bonus and go back to free play', as
     await game.seconds(0.2);
     await expect(goal).toContainText(level.prize);
     await game.seconds(3.7);
+    await expect(page.getByTestId('atlas')).toBeHidden();
+    await page.keyboard.press('v');
+    await page.locator('[data-place=islands]').click();
     await expect(cards.nth(Math.min(id + 1, 2))).toBeEnabled();
     await page.locator('.extra').click();
     await game.teleport(1, CX + BONUS[0], 1, BONUS[1]);
@@ -41,13 +39,14 @@ test('finish three islands together, try the bonus and go back to free play', as
     await page.keyboard.up('Slash');
     await expect(goal).toContainText('Kies een eiland');
     await page.keyboard.press('v');
+    await page.locator('[data-place=islands]').click();
     await expect(cards.nth(id)).toContainText('🏆');
   }
   await page.locator('.visit-park:not(.extra)').click();
   await game.seconds(1.8, true);
   await expect(page.getByTestId('objective')).toHaveCount(0);
   await page.keyboard.press('v');
-  await expect(page.getByTestId('park-map')).toBeVisible();
+  await expect(page.getByTestId('atlas')).toBeVisible();
   expect(await game.state<number>('g => g.players.length')).toBe(2);
   game.expectNoErrors();
 });
@@ -55,10 +54,15 @@ test('finish three islands together, try the bonus and go back to free play', as
 test('free play stays open from the start', async ({ page }) => {
   const game = new Game(page);
   await game.open();
-  await page.getByText('Naar het park', { exact: true }).click();
+  await page.getByLabel('Play', { exact: true }).click();
   await game.seconds(1.5);
   await page.getByTestId('animal-picker-go-0').click();
   await page.keyboard.press('v');
-  await expect(page.getByTestId('park-map')).toBeVisible();
+  await page.locator('[data-place=park]').click();
+  await page.locator('[data-park=free]').click();
+  await game.seconds(1.5);
+  await expect(page.getByTestId('objective')).toHaveCount(0);
+  await page.keyboard.press('v');
+  await expect(page.getByTestId('atlas')).toBeVisible();
   game.expectNoErrors();
 });

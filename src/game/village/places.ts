@@ -3,12 +3,12 @@ import { safariGoal } from '../lands/dino-goal';
 import { gameClock } from '../clock';
 export const parade = new WeakMap<object, number>();
 import { lands, type Land } from '../lands/themes';
-import { YARD, DREAM, VILLAGE, resumeIsland, useJourney } from '../islands/journey';
+import { ISLANDS, YARD, DREAM, VILLAGE, resumeIsland, useJourney } from '../islands/journey';
 import { useGame } from '../store';
 import { useGuide } from '../guide';
 import { getAudioState, playTap } from '../audio';
 import { dreamOpen, keepsakes, useBook, type Find } from './book';
-import { isTrip, trips, type Trip } from './trips';
+import { challenges, isTrip, trips, type Trip } from './trips';
 import type { Vec2 } from '../layout';
 import { debugInfo, players } from '../runtime';
 
@@ -146,9 +146,33 @@ export function travel(place: Place, target: Find | null = null, owner: number |
   const arrival = island === null && place in trips ? (place as Trip) : undefined;
   const hint = target ?? (place in trips && !b.found.includes(place as Trip) ? (place as Trip) : null);
   useGuide.getState().stop();
-  if (journey.island !== island || journey.arrival !== (arrival ?? null)) journey.visit(island, arrival);
+  if (arrival || journey.island !== island || journey.arrival !== (arrival ?? null)) journey.visit(island, arrival);
   useBook.setState({ page: 'places', target: hint, owner, last: null });
   useGame.getState().setMapOpen(false);
   playTap();
   narrate(hint ? keepsakes[hint][1] : placeName(place));
+}
+
+export function parkHop(id: keyof typeof challenges) {
+  const spot = challenges[id];
+  const journey = useJourney.getState();
+
+  journey.visit(null, id);
+  useGuide.getState().start(spot.sticker);
+  useGame.getState().setMapOpen(false);
+  playTap();
+  narrate(spot.name);
+}
+
+export function islandHop(index: number) {
+  const j = useJourney.getState();
+  if (!ISLANDS[index] || index > j.passport.cleared) return;
+  useGuide.getState().stop();
+  if (index !== j.island || j.won) {
+    j.visit(index);
+    if (index === j.island) useGame.getState().resetPark();
+  }
+  useGame.getState().setMapOpen(false);
+  playTap();
+  narrate(ISLANDS[index].name);
 }

@@ -176,7 +176,7 @@ function Safari() {
     for (const [p, seat] of st.riders) {
       const [x, z] = seats[seat.index];
       st.point.set(x, 3.31, z).applyQuaternion(g.quaternion).add(pos);
-      p.hold(st.point, false, g.rotation.y);
+      p.hold(st.point, false, g.rotation.y, st);
       if (controls(p).pressed.noise && now - st.lastRoar > 0.65) {
         st.lastRoar = now;
         playRoar(pos);

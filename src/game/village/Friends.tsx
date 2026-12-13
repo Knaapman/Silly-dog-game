@@ -73,9 +73,14 @@ export function Friends() {
       }
       const bounced = lastBounce.get(p) ?? -1;
       if (bounced > 0) lastBounce.delete(p);
-      if ((bounced > 0 && t - bounced < 0.12) || (noise && d >= 3.08 && p.position.distanceTo(bird.position) < 3.15)) {
+      // Merely landing shows the trick. Call the hen, even from the top of
+      // the bounce, to actually participate in it and collect the photo.
+      if (bounced > 0 && t - bounced < 0.12) called = true;
+      const overMat = Math.hypot(p.position.x - 12, p.position.z - 1) < 2.55;
+      if (noise && (overMat || (d >= 3.08 && p.position.distanceTo(bird.position) < 3.15))) {
         called = true;
         s.participants.add(p);
+        emit('feather', p.position, { count: 5, color: colours });
       }
     }
     // A short demonstration plays only when someone is close enough to see it.

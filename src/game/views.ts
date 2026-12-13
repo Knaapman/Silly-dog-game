@@ -3,7 +3,7 @@ import { closeup, renderCloseup } from './player/closeup';
 import * as THREE from 'three';
 import { perf } from './perf';
 import { create } from 'zustand';
-import { camera as camState } from './runtime';
+import { camera as camState, vehicleOf, type PlayerRuntime } from './runtime';
 
 // Split screen. Together, everybody shares one camera that frames them all. When children wander
 // so far apart that it would have to zoom right out, the screen splits: a view each, following
@@ -15,9 +15,23 @@ export type Rect = { x: number; y: number; w: number; h: number };
 
 export function layoutRects(n: number): Rect[] {
   if (n <= 1) return [{ x: 0, y: 0, w: 1, h: 1 }];
-  if (n === 2) return [{ x: 0, y: 0, w: 0.5, h: 1 }, { x: 0.5, y: 0, w: 0.5, h: 1 }];
-  if (n === 3) return [{ x: 0, y: 0, w: 0.5, h: 0.5 }, { x: 0.5, y: 0, w: 0.5, h: 0.5 }, { x: 0, y: 0.5, w: 1, h: 0.5 }];
-  return [{ x: 0, y: 0, w: 0.5, h: 0.5 }, { x: 0.5, y: 0, w: 0.5, h: 0.5 }, { x: 0, y: 0.5, w: 0.5, h: 0.5 }, { x: 0.5, y: 0.5, w: 0.5, h: 0.5 }];
+  if (n === 2)
+    return [
+      { x: 0, y: 0, w: 0.5, h: 1 },
+      { x: 0.5, y: 0, w: 0.5, h: 1 }
+    ];
+  if (n === 3)
+    return [
+      { x: 0, y: 0, w: 0.5, h: 0.5 },
+      { x: 0.5, y: 0, w: 0.5, h: 0.5 },
+      { x: 0, y: 0.5, w: 1, h: 0.5 }
+    ];
+  return [
+    { x: 0, y: 0, w: 0.5, h: 0.5 },
+    { x: 0.5, y: 0, w: 0.5, h: 0.5 },
+    { x: 0, y: 0.5, w: 0.5, h: 0.5 },
+    { x: 0.5, y: 0.5, w: 0.5, h: 0.5 }
+  ];
 }
 
 /**
@@ -34,7 +48,46 @@ export const JOIN_AT = 23;
  */
 export const JOIN_AFTER = 3;
 
-export type View = { slot: number; cam: THREE.PerspectiveCamera; focus: THREE.Vector3; look: THREE.Vector3; rect: Rect };
+/** Keep occupants of the same vehicle in one viewport, regardless of seating order.
+ * With a third friend far away, two walking companions can also share their view.
+ * Require every pair to fit: a chain of near neighbours must not span the whole map.
+ */
+export function cameraGroups(kids: PlayerRuntime[], previous: number[][], maxSpan = 8) {
+  const groups: PlayerRuntime[][] = [];
+  for (const p of kids) {
+    const vehicle = vehicleOf.get(p);
+    const group = vehicle && groups.find((g) => vehicleOf.get(g[0]) === vehicle);
+    if (group) group.push(p);
+    else groups.push([p]);
+  }
+  // Leave the final merge to the normal join delay. Never reorganise a view for
+  // a passing player on a zipline or someone jumping over the other children.
+  for (let i = 0; i < groups.length && groups.length > 2; i++) {
+    const a = groups[i];
+    if (vehicleOf.has(a[0]) || a[0].isLaunched()) continue;
+    const prev = previous.find((row) => row.includes(a[0].slot));
+    for (let j = groups.length - 1; j > i && groups.length > 2; j--) {
+      const b = groups[j];
+      if (vehicleOf.has(b[0]) || b[0].isLaunched()) continue;
+      const limit = prev?.includes(b[0].slot) ? maxSpan : Math.min(maxSpan * 0.8, 3.2);
+      if (a.every((p) => p.position.distanceToSquared(b[0].position) < limit * limit)) {
+        a.push(b[0]);
+        groups.splice(j, 1);
+      }
+    }
+    a.sort((p, q) => p.slot - q.slot);
+  }
+  return groups;
+}
+
+export type View = {
+  slot: number;
+  members: number[];
+  cam: THREE.PerspectiveCamera;
+  focus: THREE.Vector3;
+  look: THREE.Vector3;
+  rect: Rect;
+};
 
 /**
  * Help meant for one child (see Hints) is drawn on that child's own layer: the shared camera sees
@@ -56,7 +109,16 @@ export function seeAllHelp(cam: THREE.Camera) {
 export const views = { split: false, list: [] as View[], shared: null as THREE.Camera | null };
 
 /** For the overlay (frames and dividers): which players have a view, in screen order. */
-export const useViews = create<{ split: boolean; slots: number[] }>(() => ({ split: false, slots: [] }));
+export const useViews = create<{ split: boolean; slots: number[]; groups: number[][] }>(() => ({
+  split: false,
+  slots: [],
+  groups: []
+}));
+
+/** A passenger shares their driver's viewport for overlays and photo cropping. */
+export function viewFor(slot: number) {
+  return views.split ? views.list.find((v) => v.slot === slot || v.members?.includes(slot)) : undefined;
+}
 
 /** The sun, so each view can have shadows around its own animal. */
 export const lightRig = { sun: null as THREE.DirectionalLight | null };
@@ -89,14 +151,14 @@ export function renderViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared:
   gl.info.reset();
   views.shared = shared;
   drawViews(gl, scene, shared);
-  captureMemory(gl.domElement,slot=>views.list.find(v=>v.slot===slot)?.rect);
+  captureMemory(gl.domElement, (slot) => viewFor(slot)?.rect);
   perf.calls = gl.info.render.calls;
   perf.triangles = gl.info.render.triangles;
 }
 
 function drawViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared: THREE.Camera) {
   if (!views.split || views.list.length < 2) {
-    if(closeup.subject?.visible) renderCloseup(gl,scene,shared,closeup.subject);
+    if (closeup.subject?.visible) renderCloseup(gl, scene, shared, closeup.subject);
     else gl.render(scene, shared);
     return;
   }

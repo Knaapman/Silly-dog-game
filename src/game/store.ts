@@ -9,7 +9,7 @@ import { COAT_COUNT } from './coats';
 import { GOLDEN_STARS } from './layout';
 import { playCheer, playFanfare, playHatTada } from './audio';
 import { players as runtimePlayers } from './runtime';
-import { discardPendingPresses, padIdOf, rumbleAll, type SourceId } from './input';
+import { bindNavigation, discardPendingPresses, getInput, makeInputFrame, movedStick, padIdOf, rumbleAll, setInputFrame, type SourceId } from './input';
 import { after, gameNow } from './clock';
 import { unlockedHats, useProgress } from './progress';
 import { earnSticker, unlockedSpecies } from './stickers';
@@ -54,12 +54,16 @@ interface GameStore {
   /** The sticker album is open (the game waits, like with the grown-ups menu). */
   albumOpen: boolean;
   mapOpen: boolean;
-  setMapOpen: (open: boolean) => void;
+  mapSource: SourceId | null;
+  setMapOpen: (open: boolean, source?: SourceId | null) => void;
+  claimMap: (source: SourceId) => void;
+  provisional: boolean;
+  claimStart: (pressed: SourceId[]) => void;
   resetToken: number;
   touchUi: boolean;
 
   /** `pick`: a child pressed a button to join, so show them the animals to choose from. */
-  start: (source: SourceId, pick?: boolean, island?: number | null) => void;
+  start: (source: SourceId, pick?: boolean, island?: number | null, provisional?: boolean) => void;
   join: (source: SourceId, pick?: boolean) => number | null;
   leave: (slot: number) => void;
   changeProfile:(slot:number)=>void;
@@ -84,7 +88,7 @@ interface GameStore {
   collectStar: (index: number, slot?: number) => void;
   resetPark: () => void;
   setMenuOpen: (open: boolean) => void;
-  setAlbumOpen: (open: boolean) => void;
+  setAlbumOpen: (open: boolean, source?: SourceId | null) => void;
   setTouchUi: (enabled: boolean) => void;
 }
 
@@ -124,14 +128,35 @@ export const useGame = create<GameStore>((set, get) => {
     menuOpen: false,
     albumOpen: false,
     mapOpen: false,
+    provisional: false,
+    mapSource: null,
     resetToken: 0,
     touchUi: false,
 
-    start: (source, pick = false, island = null) => {
+    start: (source, pick = false, island = null, provisional = false) => {
       useJourney.getState().visit(island);
-      set({ phase: 'play' });
+      set({ phase: 'play', provisional });
       if (!get().players.some((p) => p.source === source)) get().join(source, pick);
     },
+
+    // A mouse click can be a parent enabling audio for two controllers.
+    // Replace the temporary keyboard in-place so the profile and coat survive.
+    claimStart: (pressed) => {
+      if (!get().provisional) return;
+      const source = pressed[0] ?? movedStick();
+      if (!source || source === 'bot') return;
+      const preview = get().players.find((p) => p.source === 'kb1');
+      set({ provisional: false });
+      if (!preview || get().players.some((p) => p.source === source)) return;
+      get().reattach(preview.slot, source);
+      // The mouse may have started the picker seconds ago. Consume the new
+      // controller's join action without swallowing directional input.
+      if (preview.picking && source.startsWith('pad')) {
+        const { x, z } = getInput(source);
+        setInputFrame(source, makeInputFrame(x, z));
+      }
+    },
+    claimMap: (source) => set({ mapSource: source }),
 
     join: (source, pick = false) => {
       // a real friend arrives: the buddy makes room
@@ -197,7 +222,7 @@ export const useGame = create<GameStore>((set, get) => {
     reattach: (slot, source) =>
       set((state) => ({ players: state.players.map((p) => (p.slot === slot ? { ...p, source, asleep: false, padId: padIdOf(source) ?? p.padId } : p)) })),
 
-    backToTitle: () => set({ phase: 'title', players: [], menuOpen: false, albumOpen: false, mapOpen: false }),
+    backToTitle: () => set({ phase: 'title', provisional: false, mapSource: null, players: [], menuOpen: false, albumOpen: false, mapOpen: false }),
 
     cycleSpecies: (slot, dir = 1) => {
       const p = get().players.find((x) => x.slot === slot);
@@ -281,25 +306,29 @@ export const useGame = create<GameStore>((set, get) => {
     // key that picks a sticker is also player two's jump / join key).
     setMenuOpen: (open) => {
       if (!open && get().menuOpen) discardPendingPresses();
-      set(open ? { menuOpen: true, albumOpen: false, mapOpen: false } : { menuOpen: false });
+      set(open ? { menuOpen: true, albumOpen: false, mapOpen: false, mapSource: null } : { menuOpen: false });
     },
 
-    setAlbumOpen: (open) => {
+    setAlbumOpen: (open, source = null) => {
       if (!open && get().albumOpen) discardPendingPresses();
-      set(open ? { albumOpen: true, menuOpen: false, mapOpen: false } : { albumOpen: false });
+      set(open ? { albumOpen: true, menuOpen: false, mapOpen: false, mapSource: source }
+        : { albumOpen: false, mapSource: get().mapOpen ? get().mapSource : null });
     },
 
-    setMapOpen: (open) => {
+    setMapOpen: (open, source = null) => {
       if (!open && get().mapOpen) {
         discardPendingPresses();
         useBook.setState({page:'places'});
       }
-      set(open ? { mapOpen: true, albumOpen: false, menuOpen: false } : { mapOpen: false });
+      set(open ? { mapOpen: true, albumOpen: false, menuOpen: false, mapSource: source }
+        : { mapOpen: false, mapSource: get().albumOpen ? get().mapSource : null });
     },
 
     setTouchUi: (enabled) => set({ touchUi: enabled })
   };
 });
+
+bindNavigation(useGame.getState);
 
 export function isPartyTime() {
   return gameNow() < useGame.getState().partyUntil;

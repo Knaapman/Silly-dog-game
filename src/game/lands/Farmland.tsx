@@ -227,7 +227,7 @@ function Tractor({ machine: s }: { machine: Machine }) {
         });
       }
       seat.set(s.x - 0.717 * Math.sin(s.yaw), 1.31 + 0.5 * p.size + 0.041 * Math.sin(s.spin * 2), s.z - 0.717 * Math.cos(s.yaw));
-      p.hold(seat, false, s.yaw);
+      p.hold(seat, false, s.yaw, s);
     }
     body.current.position.set(s.x, 0, s.z);
     body.current.rotation.y = s.yaw;

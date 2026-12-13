@@ -1,11 +1,11 @@
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef } from 'react';
 import * as T from 'three';
-import { playBoing, playTwinkle, playWhaleSong, playWhoosh, playXylo } from '../audio';
+import { playBoing, playWhaleSong, playWhoosh, playXylo } from '../audio';
 import { gameClock, gameNow, useGameFrame } from '../clock';
 import { emit, ring } from '../fx';
 import { getInput, type SourceId } from '../input';
-import { VILLAGE, useJourney } from '../islands/journey';
+
 import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { getStarGeometry, getStarMaterial } from '../world/Stars';
@@ -133,14 +133,6 @@ function Portal() {
       gate.current.visible = gate.current.scale.y > 0.02;
     }
     if (mark.current) mark.current.position.y = 2.38 + 0.15 * Math.sin(gameClock.time * 2.9);
-    for (const p of players.values()) {
-      if (!playing(p) || p.isLaunched() || p.position.y > 3) continue;
-      if (Math.hypot(p.position.x, p.position.z - 10) < 2.9 && input(p).noise) {
-        playTwinkle(p.position);
-        useJourney.getState().visit(VILLAGE);
-        return;
-      }
-    }
   });
   return (
     <group position={[0, 0, 10]}>
@@ -303,7 +295,7 @@ function Whale() {
         continue;
       }
       st.seat.set(x, y, z).applyQuaternion(g.quaternion).add(g.position);
-      p.hold(st.seat, false, g.rotation.y);
+      p.hold(st.seat, false, g.rotation.y, st);
     }
     if (u >= 1 || (st.riders.size === 0 && st.flight < boarding)) {
       st.flight = -1;

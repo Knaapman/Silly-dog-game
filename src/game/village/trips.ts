@@ -16,3 +16,13 @@ export const stops = Object.keys(trips) as Trip[];
 export function isTrip(id: Find): id is Trip {
   return stops.includes(id as Trip);
 }
+
+// These are shortcuts into the big park, not additional album pages.
+export const challenges = {
+  coop: { name: 'Kippen naar huis', at: trips.farm.at, sticker: 'chickens' },
+  sky: { name: 'Wolkenpad', at: [-61, -42.1], sticker: 'course' },
+  xylo: { name: 'Speel de melodie', at: [52.5, 40.7], sticker: 'tune' },
+  sled: { name: 'Ringslee', at: [-3, -53.5], sticker: 'sled' }
+} as const;
+export type Arrival = Trip | keyof typeof challenges;
+export const arrivals = { ...trips, ...challenges };

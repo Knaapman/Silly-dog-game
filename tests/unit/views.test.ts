@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { layoutRects, JOIN_AT, SPLIT_AT } from '../../src/game/views';
+import { Vector3 } from 'three';
+import { vehicleOf, type PlayerRuntime } from '../../src/game/runtime';
+import { cameraGroups, views, viewFor, type View, layoutRects, JOIN_AT, SPLIT_AT } from '../../src/game/views';
 
 describe('split screen layout', () => {
   it('fills the whole screen with no overlaps, whatever the number of children', () => {
@@ -38,5 +40,44 @@ describe('split screen layout', () => {
 
   it('joins up again closer than it splits (no flicking back and forth)', () => {
     expect(JOIN_AT).toBeLessThan(SPLIT_AT);
+  });
+});
+
+describe('shared rides', () => {
+  function kid(slot: number, x: number, ride?: object) {
+    const player = { slot, position: new Vector3(x, 0, 0), isLaunched: () => !!ride } as PlayerRuntime;
+    if (ride) vehicleOf.set(player, ride);
+    return player;
+  }
+  it('keeps riders together without merging unrelated rides or passing children', () => {
+    const ride = {};
+    const kids = [kid(0, 0, ride), kid(1, 1, {}), kid(2, 2, ride), kid(3, 3)];
+    expect(cameraGroups(kids, []).map((g) => g.map((p) => p.slot))).toEqual([[0, 2], [1], [3]]);
+    expect(cameraGroups([kids[0], kids[2]], [])).toHaveLength(1);
+  });
+  it('keeps walking companions on screen together through small changes of distance', () => {
+    const kids = [kid(0, 0), kid(1, 2), kid(2, 32)];
+    expect(cameraGroups(kids, [])).toHaveLength(2);
+    kids[1].position.x = 5;
+    expect(cameraGroups(kids, [[0, 1], [2]])).toHaveLength(2);
+    expect(cameraGroups(kids, [[0, 1], [2]], 2.2)).toHaveLength(3);
+    expect(cameraGroups(kids, [])).toHaveLength(3);
+    kids[1].position.x = 9;
+    expect(cameraGroups(kids, [[0, 1], [2]])).toHaveLength(3);
+  });
+  it('projects both children into the same viewport and clears the lookup after joining', () => {
+    const previous = { ...views };
+    try {
+      const pair = { slot: 1, members: [1, 2] } as View;
+      views.split = true;
+      views.list = [{ slot: 0, members: [0] } as View, pair];
+      expect(viewFor(2)).toBe(pair);
+      expect(viewFor(1)).toBe(pair);
+      expect(viewFor(0)).not.toBe(pair);
+      views.split = false;
+      expect(viewFor(2)).toBeUndefined();
+    } finally {
+      Object.assign(views, previous);
+    }
   });
 });

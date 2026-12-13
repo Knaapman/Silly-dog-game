@@ -81,7 +81,7 @@ export function Station() {
         boarded.current = now;
         playBell();
         useBook.setState({ page: 'places' });
-        useGame.getState().setMapOpen(true);
+        useGame.getState().setMapOpen(true,p.source as SourceId);
         break;
       }
     }

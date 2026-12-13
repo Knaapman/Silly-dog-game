@@ -10,7 +10,7 @@ import type { Species } from '../config';
 export const DREAM_COST = 6;
 export const keepsakes = {
   cat: ['Post voor jou!', 'Vang de poes met de brief op straat.'],
-  wake: ['Opa is wakker!', 'Maak geluid bij opa in de stoel.'],
+  wake: ['Opa is wakker!', 'Loop naar opa in zijn stoel.'],
   wash: ['In de was!', 'Kruip in de wasmachine.'],
   decor: ['Mijn bed!', 'Spring op je eigen bed.'],
   roof: ['Op het dak!', 'Kun je op het dak landen?'],
@@ -38,7 +38,7 @@ export const keepsakes = {
   truck: ['Kiepwagen!', 'Stap in de kiepwagen.'],
   tower: ['Wolkenkrabber!', 'Bouw met de kraan of truck een toren van drie blokken.'],
   delivery: ['Picknick!', 'Gooi vanuit de kar appels in drie manden.'],
-  cuddle: ['Knuffel van opa!', 'Blijf even bij opa als hij wakker is.'],
+  cuddle: ['Knuffel van opa!', 'Roep naast opa voor een knuffel.'],
   ice: ['IJspret!', 'Haal een ijsje bij de ijscowagen.'],
   visitor: ['Poolvriendje!', 'Knuffel de pinguïn op straat.'],
   circus: ['Sterrenstunt!', 'Spring vanaf de trampoline door een sterrenring.'],
@@ -50,10 +50,10 @@ export const keepsakes = {
   prize: ['Hoofdprijs!', 'Raak alle vijf de eendjes.'],
   adopt: ['Nieuw maatje!', 'Roep bij de mand met het hartje.'],
   treehouse: ['Boomhut!', 'Roep drie keer bij de hamer in de tuin.'],
-  egg: ['Een springei!', 'Spring met de kip op de trampoline.'],
+  egg: ['Een springei!', 'Roep op de trampoline voor de kip.'],
   bear: ['Goedemorgen!', 'Roep bij de slapende beer.'],
   firetruck: ['Brandweer!', 'Stap in de rode brandweerwagen.'],
-  water: ['Bloemenfeest!', 'Spuit met de brandweer op een bloem.'],
+  water: ['Bloemenfeest!', 'Roep in de brandweer om te sproeien.'],
   disco: ['Kampvuurfeest!', 'Roep bij het kampvuur om te dansen.'],
   portrait: ['Op de foto!', 'Roep onder de regenboog bij de camera.'],
   dino: ['Een baby!', 'Laat een dinosaurus uit het ei komen.']
@@ -71,7 +71,7 @@ export function readAlbums(raw: unknown): Record<number, Find[]> {
   const source = raw && typeof raw === 'object' ? (raw as Record<number, unknown>) : {};
   return Object.fromEntries([0, 1, 2, 3].map((i) => [i, readFinds(source[i])]));
 }
-type Moment = { id: Find; slot: number; at: number; unlocked: boolean; shared: boolean };
+type Moment = { id: Find; slot: number; slots:number[]; at: number; unlocked: boolean; shared: boolean };
 type Book = {
   found: Find[];
   personal: Record<number, Find[]>;
@@ -114,18 +114,26 @@ export function discover(id: Find, slot: number) {
   }
   const found = shared ? [...b.found, id] : b.found;
   const personal = { ...b.personal, [slot]: [...album, id] };
-  const last = { id, slot, at: gameNow(), unlocked: shared && found.length === DREAM_COST, shared };
+  const at=gameNow();
+  const previous=b.last;
+  // Show one celebration even if all four seats are credited by the same event.
+  // Keep the original timestamp so additional helpers don't prolong the banner.
+  const together=previous && previous.id===id && at>=previous.at && at-previous.at<450;
+  const shot={id,slot,at,unlocked:shared && found.length===DREAM_COST,shared,slots:[slot]};
+  const last=together ? {...previous,slots:[...previous.slots,slot]} : shot;
   useBook.setState({ found, personal, last, ...(clear ? { target: null, owner: null } : {}) });
   saveJson(albumKey, personal);
   if (shared) {
     saveJson(key, found);
     if (found.length % 3 === 0) useProgress.getState().addStar();
   }
-  if (last.unlocked) playFanfare();
-  else playCollect();
+  if (!together) {
+    if (last.unlocked) playFanfare();
+    else playCollect();
+  }
   const player = players.get(slot);
   if (player && !player.bot) rumble(player.source as SourceId, 0.08, 0.23, 85);
-  pending.push(last);
+  pending.push(shot);
   return shared;
 }
 

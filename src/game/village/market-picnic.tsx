@@ -17,10 +17,11 @@ export function picnicState() {
   return {
     goal: stops[0] as T.Vector3 | null,
     filled: new Set<T.Vector3>(),
+    contributors: new Set<PlayerRuntime>(),
     flight: null as null | {
       from: T.Vector3;
       to: T.Vector3;
-      slot: number;
+      thrower: PlayerRuntime;
       start: number;
       speed: number;
       hit: boolean;
@@ -50,6 +51,7 @@ export function Picnic({ cart }: { cart: Cart }) {
   const stands = useRef<T.Group>(null);
   const parcel = useRef<T.Mesh>(null);
   const button = useRef<T.Mesh>(null);
+  const score = useRef<T.Group>(null);
   const guidance = useRef<T.Group>(null);
   useGameFrame((_, dt) => {
     if (!dt || !stands.current || !parcel.current || !button.current || !guidance.current) return;
@@ -59,6 +61,7 @@ export function Picnic({ cart }: { cart: Cart }) {
     const helper = passenger ?? driver;
     if (s.reset && now >= s.reset) {
       s.filled.clear();
+      s.contributors.clear();
       s.reset = 0;
       s.rolling = 0;
     }
@@ -67,6 +70,19 @@ export function Picnic({ cart }: { cart: Cart }) {
     button.current.visible = false;
     parcel.current.visible = false;
     guidance.current.visible = false;
+    if (score.current) {
+      const dots = score.current;
+      dots.visible = !!driver;
+      dots.position.set(cart.x, 0.13, cart.z + 1.66);
+      dots.children.forEach((obj, i) => {
+        const delivered = i < s.filled.size;
+        obj.children[0].visible = !delivered;
+        obj.children[1].visible = delivered;
+        // A glowing ring around the next apple previews a rolling delivery.
+        obj.children[2].visible = i < s.rolling || (i === s.filled.size && Math.hypot(cart.vx, cart.vz) > 5);
+        obj.scale.setScalar(i === s.filled.size ? 1 + 0.1 * Math.sin(now * 0.006) : 1);
+      });
+    }
     if (!show) return;
     let dist = Infinity;
     s.goal = null;
@@ -104,7 +120,7 @@ export function Picnic({ cart }: { cart: Cart }) {
         const from = helper.position.clone();
         from.y += 0.87;
         const to = inReach ? s.goal : new T.Vector3(cart.x + Math.sin(cart.yaw) * 3.9, 0.27, cart.z + Math.cos(cart.yaw) * 3.9);
-        s.flight = { from, to, slot: helper.slot, start: now, hit: inReach, speed: Math.hypot(cart.vx, cart.vz), driver };
+        s.flight = { from, to, thrower: helper, start: now, hit: inReach, speed: Math.hypot(cart.vx, cart.vz), driver };
         playWhoosh(from);
         rumble(helper.source as SourceId, 0.18, 0.3, 80);
       }
@@ -128,6 +144,7 @@ export function Picnic({ cart }: { cart: Cart }) {
         } else {
           s.missed = 0;
           s.filled.add(f.to);
+          s.contributors.add(f.driver).add(f.thrower);
           if (f.speed > 5) s.rolling++;
           ring(f.to, { color: '#ffd044', radius: 2.1, duration: 0.45 });
           emit('heart', f.to, { count: 6, color: '#f43370', gravity: 0, up: 1.55, speed: 1.16 });
@@ -138,9 +155,7 @@ export function Picnic({ cart }: { cart: Cart }) {
             if (s.rolling === stops.length) s.sparkleUntil = now + 12000;
             burstConfetti(f.to);
             playPop(f.to);
-            const winner = players.get(f.slot);
-            if (winner) discover('delivery', f.slot);
-            if (f.driver !== winner && players.get(f.driver.slot) === f.driver) discover('delivery', f.driver.slot);
+            for (const kid of s.contributors) if (players.get(kid.slot) === kid) discover('delivery', kid.slot);
           }
         }
       }
@@ -160,6 +175,22 @@ export function Picnic({ cart }: { cart: Cart }) {
   });
   return (
     <>
+      <group ref={score} name="Picnic apples" visible={false} rotation-x={-0.86}>
+        {stops.map((_, i) => (
+          <group position-x={(i - 1) * 0.745} key={i}>
+            <mesh geometry={apple} scale={0.72}>
+              <meshBasicMaterial color="#fff7d9" transparent opacity={0.7} depthWrite={false} />
+            </mesh>
+            <mesh geometry={apple} scale={0.72}>
+              <meshLambertMaterial vertexColors />
+            </mesh>
+            <mesh>
+              <torusGeometry args={[0.365, 0.04, 5, 20]} />
+              <meshBasicMaterial color={['#ff5195', '#ffdf49', '#4cffe8'][i]} />
+            </mesh>
+          </group>
+        ))}
+      </group>
       <group ref={stands} visible={false}>
         {stops.map((p, i) => (
           <group position={[p.x, 0, p.z]} key={i}>

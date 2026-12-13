@@ -1,3 +1,4 @@
+import { byDoor } from './return';
 import { useMemo, useRef } from 'react';
 import * as T from 'three';
 import { playBigFart, playBoing, playFlutter, playRustle, playSplash, playTwinkle, playWhoosh } from '../audio';
@@ -212,7 +213,7 @@ function Power({ info, game, paths, home }: { info: PlayerInfo; game: Game; path
       info.picking ||
       info.asleep ||
       p.asleep ||
-      !canBoard(p) ||
+      !canBoard(p) || byDoor(p) ||
       p.power === 'chili' ||
       !getInput(info.source).held.noise
     ) {

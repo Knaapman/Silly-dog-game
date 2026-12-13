@@ -1,3 +1,4 @@
+import './picker.css';
 import { useEffect } from 'react';
 import { narrate } from '../game/village/places';
 import { FindArt } from './FindArt';
@@ -25,6 +26,7 @@ export function AnimalPickers() {
   const stickers = useStickers((s) => s.got.length);
   const choosing = players.filter((p) => p.picking);
   if (choosing.length === 0) return null;
+  const paired = players.filter((p) => !p.bot && !p.asleep).length > 1;
   const open = unlockedSpecies(stickers);
   return (
     <div
@@ -32,7 +34,7 @@ export function AnimalPickers() {
       data-count={choosing.length}
     >
       {choosing.map((p) => (
-        <PickerRow key={p.slot} player={p} open={open} />
+        <PickerRow key={p.slot} player={p} open={open} paired={paired} />
       ))}
     </div>
   );
@@ -50,12 +52,14 @@ const tricks: Record<Species, string> = {
   unisheep: 'Ballonschaap'
 };
 
-function PickerRow({ player, open }: { player: PlayerInfo; open: Species[] }) {
+function PickerRow({ player, open, paired }: { player: PlayerInfo; open: Species[]; paired: boolean }) {
   const setSpecies = useGame((s) => s.setSpecies);
   const setPicking = useGame((s) => s.setPicking);
   const setCoat = useGame((s) => s.setCoat);
   const face = 'h-[min(8.5vw,3.6rem)] w-[min(8.5vw,3.6rem)] text-[min(6vw,2.4rem)]';
   const go = ACTION_UI.jump;
+  const controller = player.source.startsWith('pad');
+  const confirm = controller ? 'Onderste knop' : player.source === 'kb1' ? 'Spatie' : player.source === 'kb2' ? 'Enter' : 'Tik';
   const available = useGame((s) => s.players.filter((k) => !k.bot).length < 4);
   const local = useJourney((s) => s.island !== null && s.island < 0);
   const explain = useGame((s) => s.players.filter((k) => k.picking).length === 1) && local;
@@ -71,7 +75,15 @@ function PickerRow({ player, open }: { player: PlayerInfo; open: Species[] }) {
   }, [explain, key, power]);
   const blob = 'h-[min(6vw,2.3rem)] w-[min(6vw,2.3rem)]';
   return (
-    <div className="flex flex-col items-center" data-testid={`animal-picker-${player.slot}`}>
+    <div className="picker-unit flex flex-col items-center" data-testid={`animal-picker-${player.slot}`}>
+      {paired && (
+        <div key={player.species + player.coat} className="picker-preview" style={{ borderColor: player.color }}>
+          <SpeciesIcon species={player.species} coat={player.coat} />
+          <span className="picker-symbol">
+            <PlayerShapeIcon shape={PLAYER_SHAPES[player.slot]} color={player.color} size={34} />
+          </span>
+        </div>
+      )}
       {explain && (
         <div className="mb-1 rounded-full bg-sky-950/85 px-3 py-1 text-sm font-bold text-white shadow">
           <span className="mr-2 inline-block rounded-full bg-amber-300 px-2 text-sky-950">{key}</span>
@@ -95,14 +107,7 @@ function PickerRow({ player, open }: { player: PlayerInfo; open: Species[] }) {
           <PlayerShapeIcon shape={PLAYER_SHAPES[player.slot]} color={player.color} size={24} />
           {available && (
             <svg width="20" height="9" viewBox="0 0 20 9" aria-hidden>
-              <path
-                d="M3 4H17M14 1L17 4L14 7"
-                fill="none"
-                stroke="#315676"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+              <path d="M3 4H17M14 1L17 4L14 7" fill="none" stroke="#315676" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
         </button>
@@ -150,10 +155,25 @@ function PickerRow({ player, open }: { player: PlayerInfo; open: Species[] }) {
           }}
           className={`ml-1 flex shrink-0 items-center justify-center rounded-full border-[3px] border-white text-white shadow-md active:scale-90 sm:ml-2 ${face}`}
           style={{ background: go.color, boxShadow: `0 3px 0 ${go.shadow}` }}
-          title="Go!"
+          title={confirm + ' · Spelen'}
           data-testid={`animal-picker-go-${player.slot}`}
         >
-          <span className="scale-75">{go.icon}</span>
+          {controller ? (
+            <svg viewBox="0 0 42 42" className="picker-confirm" aria-hidden>
+              <circle cx="21" cy="21" r="20" fill="#204162" />
+              <g fill="#bfdae3">
+                <circle cx="10" cy="20" r="4.3" />
+                <circle cx="21" cy="9" r="4.3" />
+                <circle cx="32" cy="20" r="4.3" />
+              </g>
+              <circle cx="21" cy="30" r="8.3" fill="#42e578" stroke="white" strokeWidth="2" />
+              <path d="m17 30 3 3 5-6" fill="none" stroke="#154d32" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 36 36" className="picker-confirm" aria-hidden>
+              <path d="m7 18 8 8 14-16" fill="none" stroke="white" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
         </button>
       </div>
       {/* the coats: each blob is the fur with a dab of the markings */}

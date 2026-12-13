@@ -122,7 +122,7 @@ export type PlayerRuntime = {
   /** Fly in an arc that lands on `target`, peaking at absolute height `apex`. */
   launchTo: (target: THREE.Vector3, apex: number) => void;
   /** Pin the player at a point (e.g. inside a cannon, on a sled), hidden or not, facing a way. null releases. */
-  hold: (position: THREE.Vector3 | null, hidden?: boolean, facing?: number) => void;
+  hold: (position: THREE.Vector3 | null, hidden?: boolean, facing?: number, vehicle?: object) => void;
   isLaunched: () => boolean;
   /** Standing on something (not in the air). */
   grounded: boolean;
@@ -153,6 +153,10 @@ export type PlayerRuntime = {
 export type PowerKind = 'beans' | 'giant' | 'chili';
 
 export const players = new Map<number, PlayerRuntime>();
+
+// Mark seats of the same ride with a shared identity. A launch, cannon, tree or
+// zipline also pins a child in place but should never group unrelated players.
+export const vehicleOf = new WeakMap<PlayerRuntime, object>();
 
 /** Rides let go of a rider who was rescued this recently. */
 const RESCUE_LET_GO_MS = 250;

@@ -49,6 +49,9 @@ test('Choose a picture, help at home, get muddy, find ducklings, shake dry and o
   await game.teleport(0, 0, 1, 10);
   await game.seconds(1);
   await game.tap('KeyR');
+  await game.seconds(.25);
+  expect(await zone(game)).toBe(-2);
+  await game.hold('KeyR',.75);
   await game.seconds(1.3, true);
   expect(await zone(game)).toBe(-1);
   expect(await found(game)).toContain('dream');
@@ -74,11 +77,15 @@ test('Two friends ride the cart, meet up from split screen, take the bus and get
   await game.tap('KeyH');
   await game.seconds(0.5);
   expect((await game.player(0)).x).toBeLessThan(-15);
+  await game.teleport(1, 1.65, 1, -14.8);
+  await game.seconds(0.9, true);
+  await expect(page.locator('[data-player-cue="1"][data-action="bus"]')).toBeVisible();
   await game.teleport(0, 1.9, 1, -14);
   await game.seconds(0.6);
   await game.tap('KeyR');
   await game.seconds(0.2);
   await expect(page.getByTestId('atlas')).toBeVisible();
+  await page.locator('[data-place=park]').click();
   await page.locator('[data-place=forest]').click();
   await game.seconds(2);
   expect(await zone(game)).toBeNull();

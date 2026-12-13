@@ -68,3 +68,16 @@ test('each child can collect the same photo, with one shared star and no stolen 
   expect(useBook.getState().personal[0]).toEqual([]);
   expect(saved.has('silly-park:village:personal:v1')).toBe(false);
 });
+
+test('both helpers see the sixth find together whichever child leads', () => {
+  for (const [first,second] of [[1,0],[0,1]]) {
+    useBook.getState().reset();
+    useProgress.getState().reset();
+    for(const id of ['wake','dig','mud','cart','ice'] as const) discover(id,first);
+    expect(discover('water',first)).toBe(true);
+    expect(discover('water',second)).toBe(false);
+    expect(useBook.getState().last).toMatchObject({shared:true,unlocked:true,slots:[first,second]});
+    for(const slot of [0,1]) expect(useBook.getState().personal[slot]).toContain('water');
+    expect(useProgress.getState().starsEver).toBe(2);
+  }
+});

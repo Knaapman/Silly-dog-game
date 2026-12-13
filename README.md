@@ -16,8 +16,9 @@ wake up Grandpa or try to get a friend onto the trampoline with you. There is no
   The cat, duck, cow and unicorn can also be earned through discoveries.
 - Open the map with **V**, press the right stick, or honk by the bus. Visit the construction site, farm, beach, fair,
   dinosaur valley and snow mountain as separate playgrounds. The forest takes you to the original park. **Eilanden** resumes the three co-op islands with their own passport.
-  **Naar het park** on the title screen opens the full park. From the park or islands, open the map
-  and select the house, press **H** or use the left face button to go home.
+  Choose the park on the map for free play, a trail, the forest, sky course, xylophone or sled.
+  Select the house on the map to go home. In the small worlds or Dreamland, hold yellow at the exit
+  for 0.6 seconds instead. Release early to stay. The camera and stickers are chapters in the book.
 - When the screen splits, click the left stick or press **H** / **N** to join a friend on solid ground.
   Progress and small gameplay photos stay in the current browser. Use the same address for the next visit.
 
@@ -27,7 +28,9 @@ Tap the yellow button to interact or hold it for your animal’s trick. A sheep 
 a cat climbs and a unicorn makes a temporary bridge that friends can cross.
 Call at the heart basket to pick a companion and on either star to change the furniture.
 The children share furnishings and the treehouse. Each keeps their own pet.
-The red fire engine has room for a driver and a helper. Water the three flowers for a rainbow.
+The red fire engine has room for a driver and a helper. Tap yellow for an aimed spray or hold it to spray continuously.
+Swap seats at rest with the right face button or **E**. A third child can stand by a flower to guide
+the spray. A solo driver can water all three flowers too. The last flower brings out a rainbow.
 Call under the camera arch for a group portrait or by the campfire to dance.
 The neighbourhood cycles from daylight to fireflies. Surprise events can be turned off.
 On devices with a local Dutch voice, the picker explains powers and discoveries are read aloud.
@@ -288,8 +291,7 @@ losing, no game over.
 
 ## Playing
 
-**Park map and team trails.** In the original park, tap the folded map or press **V**. On a controller, open the sticker album
-with Home, then press the left face button (X on Xbox). The game waits while you choose. Pick any of
+**Park map and team trails.** Open the map with **V** or the right stick. Choose the park, then the trail. The game waits while you choose. Pick any of
 nine starting points to follow three pictures together. Move with the stick or arrows and confirm with
 the bottom button or Enter. Follow the yellow arrow and light. Any awake human player can reach the next
 stop, even in split screen. There is no timer. Finish all three for a party. Tap the strip of pictures to
@@ -299,10 +301,10 @@ button keeps your current route. Trails last for the current park session.
 **Quick guides.** Tap the star, cat or gem counter to track the nearest remaining target, including on
 repeat rounds. Tap it again to stop. A counter, a sticker or a new trail replaces your previous guide.
 
-Press **any button** on a controller (or any key, or tap ▶) to start. Every extra controller joins by pressing any button,
+Press a controller button or select **Spelen**. The first controller can take over a mouse start. Every extra controller joins by pressing any button,
 so friends can drop in and out at any time. All players share one camera that zooms out to keep everyone on screen.
 **Split screen:** when the children wander so far apart that the camera would have to zoom right out, the screen
-splits, a view each that follows their own animal (two side by side; three: two on top and one along the bottom;
+splits into views for individual animals or groups travelling together (two side by side; three: two on top and one along the bottom;
 four: a 2×2 grid), framed in the child's colour with their shape in the corner. Come back together and it joins up
 again, but only once they've been together a few seconds, and never while someone is whizzing past on the zipline
 or flying through the air (so it doesn't flick back and forth). The buddy never gets a view of

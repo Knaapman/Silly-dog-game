@@ -1,3 +1,4 @@
+import { useSaveWarning } from '../game/storage';
 import { simpleControls,setSimpleControls,resetSimpleControls,resetAssistance } from '../game/assist';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
@@ -328,6 +329,7 @@ function ProgressRow() {
 }
 
 export function GrownUpMenu() {
+  const saveWarning = useSaveWarning();
   const setMenuOpen = useGame((s) => s.setMenuOpen);
   const resetPark = useGame((s) => s.resetPark);
   const backToTitle = useGame((s) => s.backToTitle);
@@ -402,6 +404,11 @@ export function GrownUpMenu() {
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4" onClick={() => setMenuOpen(false)}>
       <div className="max-h-full w-full max-w-3xl overflow-auto rounded-[2rem] border-4 border-white bg-slate-800/95 p-5 text-white shadow-2xl" onClick={(e) => e.stopPropagation()} data-testid="grown-up-menu" ref={panel}>
+        {saveWarning && (
+          <p role="status" className="mb-3 rounded-xl bg-amber-100 p-3 text-slate-900">
+            Niet alles is opgeslagen. Controleer of de browser gegevens mag bewaren en er genoeg ruimte vrij is.
+          </p>
+        )}
         {tester ? (
           <ControllerTester onDone={() => setTester(false)} />
         ) : (

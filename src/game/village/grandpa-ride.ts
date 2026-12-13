@@ -4,11 +4,13 @@ import { burstConfetti, emit } from '../fx';
 import { debugInfo, type PlayerRuntime } from '../runtime';
 import { gameClock } from '../clock';
 import { discover } from './book';
+import { rememberFlip } from './stunt';
 
 type Cart = { x: number; z: number; yaw: number; riders: PlayerRuntime[]; grandpaCall: number; grandpaAboard: boolean };
 export const newTrip = () => ({
   phase: 'home' as 'home' | 'riding' | 'leap' | 'bounce' | 'return',
   start: -100,
+  photographed:false,
   from: new Vector3(),
   seat: new Vector3(),
   mat: new Vector3(12, 0.53, 1)
@@ -48,11 +50,16 @@ export function takingGrandpa(trip: ReturnType<typeof newTrip>, model: Group, ho
   } else if (trip.phase === 'leap') {
     if (arc(trip.mat, 0.48, 1.56) === 1) {
       move('bounce');
+      trip.photographed=false;
       playBoing(trip.mat, 0.72);
       burstConfetti(trip.mat, 26, 4);
     }
   } else if (trip.phase === 'bounce') {
     const u = arc(trip.mat, 1.68, 5.25);
+    if(u>=.45 && !trip.photographed){
+      trip.photographed=true;
+      rememberFlip();
+    }
     model.rotation.set(2 * Math.PI * u, 0, 0.18 * Math.sin(t * 7));
     model.scale.setScalar(0.62 + 0.23 * Math.sin(Math.PI * u));
     if (u === 1) {

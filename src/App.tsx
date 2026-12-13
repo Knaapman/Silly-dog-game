@@ -1,19 +1,17 @@
-import { VILLAGE, useJourney } from './game/islands/journey';
+import { VILLAGE } from './game/islands/journey';
 import { Atlas } from './ui/Atlas';
-import { IslandMap } from './ui/Journey';
 import { Canvas } from '@react-three/fiber';
 import { FinaleOverlay } from './ui/FinaleOverlay';
 import { useEffect } from 'react';
 import * as THREE from 'three';
 import { unlockAudio } from './game/audio';
-import { consumeKeyPresses, installInput, onAnyKey } from './game/input';
+import { canNavigateMap, consumeKeyPresses, installInput, keyboardSourceForKey, onAnyKey } from './game/input';
 import { Safe } from './game/Contained';
 import { Scene } from './game/Scene';
 import { detectQuality, effectiveQuality, qualityDpr, useSettings } from './game/settings';
 import { useGame } from './game/store';
 import { TEST_MODE } from './game/testMode';
 import { GrownUpMenu } from './ui/GrownUpMenu';
-import { ParkMap } from './ui/ParkMap';
 import { Hud } from './ui/Hud';
 import { TitleScreen } from './ui/TitleScreen';
 import { SplitFrames } from './ui/SplitFrames';
@@ -21,11 +19,19 @@ import { FriendArrows } from './ui/FriendArrows';
 import { StickerAlbum } from './ui/Stickers';
 import { TouchControls } from './ui/TouchControls';
 
-const IGNORED_TITLE_KEYS = new Set(['Escape', 'Tab', 'ShiftLeft', 'ControlLeft', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'CapsLock']);
-const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const IGNORED_TITLE_KEYS = new Set([
+  'Escape',
+  'Tab',
+  'ShiftLeft',
+  'ControlLeft',
+  'AltLeft',
+  'AltRight',
+  'MetaLeft',
+  'MetaRight',
+  'CapsLock'
+]);
 
 export default function App() {
-  const island = useJourney(s => s.island);
   const phase = useGame((s) => s.phase);
   const menuOpen = useGame((s) => s.menuOpen);
   const mapOpen = useGame((s) => s.mapOpen);
@@ -47,7 +53,11 @@ export default function App() {
       unlock();
       const game = useGame.getState();
       if (e.repeat || game.phase !== 'play') return;
-      if (e.code === 'KeyV' && !game.menuOpen && !e.ctrlKey && !e.metaKey) game.setMapOpen(!game.mapOpen);
+      if (!canNavigateMap(e)) return;
+      if (e.code === 'KeyV' && !game.menuOpen && !e.ctrlKey && !e.metaKey) {
+        const secondOnly = !game.players.some((p) => p.source === 'kb1') && game.players.some((p) => p.source === 'kb2');
+        game.setMapOpen(!game.mapOpen, secondOnly ? 'kb2' : 'kb1');
+      }
       if (e.code === 'Escape') {
         if (game.mapOpen) return game.setMapOpen(false);
         if (game.albumOpen) game.setAlbumOpen(false);
@@ -64,7 +74,7 @@ export default function App() {
     onAnyKey((code) => {
       const game = useGame.getState();
       if (game.phase !== 'title' || game.menuOpen || IGNORED_TITLE_KEYS.has(code)) return;
-      game.start(ARROWS.has(code) ? 'kb2' : 'kb1', true, VILLAGE);
+      game.start(keyboardSourceForKey(code) ?? 'kb1', true, VILLAGE);
       consumeKeyPresses();
     });
 
@@ -105,9 +115,9 @@ export default function App() {
 
       {phase === 'title' && (
         <TitleScreen
-          onPlay={(adventure) => {
+          onPlay={() => {
             unlockAudio();
-            start(touchUi ? 'touch' : 'kb1', true, adventure ? VILLAGE : null);
+            start(touchUi ? 'touch' : 'kb1', true, VILLAGE, !touchUi);
           }}
         />
       )}
@@ -140,7 +150,7 @@ export default function App() {
       )}
       {mapOpen && (
         <Safe name="park map" onFail={() => useGame.getState().setMapOpen(false)}>
-          {island === null ? <ParkMap /> : island<0 ? <Atlas /> : <IslandMap />}
+          <Atlas />
         </Safe>
       )}
       {menuOpen && (

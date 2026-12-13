@@ -1,4 +1,4 @@
-import { DiscoveryBadge, Excursion } from './Atlas';
+import { DiscoveryBadge, Excursion, IndividualCues } from './DiscoveryBadge';
 import { Objective } from './Journey';
 import { useJourney } from '../game/islands/journey';
 import { useGuide } from '../game/guide';
@@ -234,7 +234,7 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
         <div className="park-tools pointer-events-auto flex">
           <button
             className="flex items-center justify-center rounded-full border-4 border-white bg-teal-500 text-white shadow-lg active:scale-90"
-            title={local?"Op reis (V)":adventure ? "Speeleilanden (V)" : "Parkkaart (V)"}
+            title="Op reis (V)"
             data-testid="map-button"
             onClick={() => useGame.getState().setMapOpen(true)}
           >
@@ -273,6 +273,7 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
           </button>
         </div>
       </div>
+      <IndividualCues />
       <AnimalPickers />
       {!adventure && <><RainbowSky /><PartyFlash /></>}
       {!local && <><UnlockFlash /><AnimalFlash /></>}

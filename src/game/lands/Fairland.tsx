@@ -8,11 +8,24 @@ import { burstConfetti, emit, ring } from '../fx';
 import { getInput, rumble, type SourceId } from '../input';
 import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
-import { discover } from '../village/book';
+import { discover, useBook } from '../village/book';
 import { picnicCue } from '../village/market-models';
 import { mallard } from '../village/playtime-models';
 import { useSeeThrough } from '../world/seeThrough';
-import { booth, boothBall, carousel, colours, drum, fairCup, fairground, fairWheel } from './fair-art';
+import { melody, newSong, onStar, chime } from './star-shot';
+import {
+  booth,
+  starPad,
+  shootingStar,
+  duckRainbow,
+  boothBall,
+  carousel,
+  colours,
+  drum,
+  fairCup,
+  fairground,
+  fairWheel
+} from './fair-art';
 
 const tau = Math.PI * 2;
 const active = (p: PlayerRuntime) => !p.bot && !p.asleep && !useGame.getState().players.find((q) => q.slot === p.slot)?.picking;
@@ -37,6 +50,11 @@ function DuckPond() {
     []
   );
   const stand = useMemo(booth, []);
+  const track = useMemo(newSong, []);
+  const prize = useMemo(() => ({ pad: starPad(), spark: shootingStar(), bow: duckRainbow() }), []);
+  const disc = useRef<T.Group>(null);
+  const rainbow = useRef<T.Group>(null);
+  const notes = useRef<T.Group>(null);
   const duck = useMemo(() => mallard(), []);
   const king = useMemo(() => mallard(true), []);
   const toys = useMemo(() => colours.map(boothBall), []);
@@ -68,11 +86,43 @@ function DuckPond() {
       obj.rotation.y = 0.234 * Math.sin(now * 0.0035 + i);
       obj.visible = !s.hit.has(i);
     });
-    // Each ball reserves its own duck mid-flight. Players helping one another
-    // have wider aim, even if they don't push their buttons at the same time.
     const linedUp = [...players.values()].filter(
       (p) => active(p) && canBoard(p) && Math.abs(p.position.x) < 5.9 && p.position.z >= -9 && p.position.z <= -2.27 && p.position.y < 3
     );
+    // After the ordinary prize, throw from three star pads in any
+    // number of rounds. Everyone can still throw at the ducks as usual.
+    const extra = useBook.getState().found.includes('prize');
+    const shownNote = track.note;
+    const onStage = extra && shownNote < melody.length && !s.cheer;
+    if (disc.current) {
+      disc.current.visible = onStage;
+      if (onStage) {
+        disc.current.position.x = melody[track.note];
+        const star = disc.current.children[1];
+        star.position.y = 0.49 + 0.093 * Math.sin(now * 0.006);
+        star.rotation.z = 0.14 * Math.sin(now * 0.004);
+        disc.current.children[2].visible = linedUp.some((p) => onStar(track, p.position.x, p.position.z));
+      }
+    }
+    if (notes.current) {
+      notes.current.visible = extra;
+      notes.current.children.forEach((star, i) => {
+        star.scale.setScalar(i < track.note ? 0.89 : 0.43);
+        star.position.y = 5.55 + (i === track.note ? 0.12 * Math.sin(now * 0.007) : 0);
+      });
+    }
+    if (rainbow.current) {
+      rainbow.current.visible = track.note === melody.length;
+      rainbow.current.children.forEach((m, i) => {
+        if (i === 0) return;
+        m.visible = track.duet;
+        const a = now * 0.002 + i * Math.PI;
+        m.position.set(3.82 * Math.cos(a), 4.94 + 0.8 * Math.abs(Math.sin(a * 2)), -8.67);
+        m.rotation.y = -0.88 * Math.sin(a);
+      });
+    }
+    // Each ball reserves its own duck mid-flight. Players helping one another
+    // have wider aim, even if they don't push their buttons at the same time.
     buttons.current.children.forEach((item) => (item.visible = false));
     for (const p of linedUp) {
       if (s.cheer || s.flights.has(p.slot) || now < (s.next.get(p) ?? 0)) continue;
@@ -98,6 +148,14 @@ function DuckPond() {
       marker.rotation.x = -0.58;
       const { pressed, held } = input(p);
       if (!(pressed.noise || pressed.lick || pressed.bonk || held.noise)) continue;
+      if (onStage && onStar(track, p.position.x, p.position.z)) {
+        const who = useGame.getState().players.find((k) => k.slot === p.slot);
+        if (who && chime(track, shownNote, who.species)) {
+          playXylo([0, 2, 4, 7][track.note], p.position);
+          emit(track.duet ? 'heart' : 'star', p.position, { color: ['#ffce17', '#ff5e8d', '#fff8e4'], count: 12, up: 3.2 });
+          if (track.note === melody.length) burstConfetti([0, 5, -8.6], 54, 5);
+        }
+      }
       const landing = target >= 0 ? candidate.clone().add(new T.Vector3(0, 0.61, 0.12)) : new T.Vector3(p.position.x, 1.56, -9.45);
       s.flights.set(p.slot, {
         by: p,
@@ -146,6 +204,34 @@ function DuckPond() {
   });
   return (
     <>
+      <group name="Star shot" visible={false} ref={disc} position-z={-5.7}>
+        <mesh geometry={prize.pad}>
+          <meshBasicMaterial vertexColors />
+        </mesh>
+        <mesh geometry={prize.spark} rotation-x={-1.05}>
+          <meshBasicMaterial vertexColors />
+        </mesh>
+        <mesh geometry={key} scale={0.65} position={[0, 2.1, 0]} rotation-x={-0.55}>
+          <meshBasicMaterial vertexColors />
+        </mesh>
+      </group>
+      <group ref={notes} visible={false}>
+        {[-1, 0, 1].map((i) => (
+          <mesh key={i} position={[i * 0.85, 5.55, -8.44]} geometry={prize.spark} rotation-x={-0.45}>
+            <meshBasicMaterial vertexColors />
+          </mesh>
+        ))}
+      </group>
+      <group name="Duck rainbow" visible={false} ref={rainbow}>
+        <mesh geometry={prize.bow}>
+          <meshBasicMaterial vertexColors />
+        </mesh>
+        {[0, 1].map((i) => (
+          <mesh key={i} geometry={duck} scale={0.86}>
+            <meshLambertMaterial vertexColors />
+          </mesh>
+        ))}
+      </group>
       <mesh ref={pond} geometry={stand} receiveShadow castShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
@@ -245,7 +331,7 @@ function TeaCups() {
       const cup = tray.current.children[i];
       s.seat.copy(cup.position);
       s.seat.y += 0.728 + 0.5 * p.size;
-      p.hold(s.seat, false, cup.rotation.y);
+      p.hold(s.seat, false, cup.rotation.y, s);
       if (now > s.last) {
         s.last = now + 440;
         emit('star', p.position, { count: 3, up: 3, gravity: 1.75, life: 0.84, speed: 1, color: colours[i] });

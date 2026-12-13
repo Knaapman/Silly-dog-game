@@ -315,3 +315,18 @@ export function gate() {
   m.smile(4.21, 0.368, 0.864);
   return m.merge();
 }
+
+// A small, rounded rocket floats above the two missing bricks, then rides
+// on the tower. It never has a collider and cannot block the magnet.
+export function rocket() {
+  const m = new Parts();
+  m.oval(milk, [0, 0, 0], [0.395, 0.614, 0.395]);
+  m.oval(cherry, [0, 0.39, 0], [0.366, 0.388, 0.366]);
+  m.oval(ink, [0, 0.028, 0.345], [0.199, 0.199, 0.073]);
+  m.oval(sky, [0, 0.028, 0.38], [0.148, 0.148, 0.057]);
+  m.oval('#ffffff', [-0.043, 0.089, 0.433], [0.043, 0.043, 0.012]);
+  for (const k of [-1, 1]) m.box(cherry, [0.31 * k, -0.324, 0], [0.276, 0.465, 0.144], 0.061, [0, 0, 0.61 * k]);
+  m.oval(amber, [0, -0.58, 0], [0.224, 0.33, 0.213]);
+  m.oval(gold, [0, -0.572, 0.108], [0.128, 0.223, 0.142]);
+  return m.merge();
+}

@@ -7,6 +7,8 @@ test('team trail: pause, guide both children, take turns, celebrate once', async
   await game.open();
   await game.start();
   await page.keyboard.press('v');
+  await page.locator('[data-place=park]').click();
+  await page.locator('[data-park=trail]').click();
   await expect(page.getByTestId('park-map')).toBeVisible();
   const clock = () => page.evaluate(() => (window as any).__silly.clock.gameClock.time);
   const before = await clock();
@@ -16,10 +18,11 @@ test('team trail: pause, guide both children, take turns, celebrate once', async
   await game.seconds(0.2);
   expect(await game.state<number>('g => g.players.length')).toBe(1);
   await game.join('kb2');
-  const current = () => page.evaluate(() => {
-    const g = (window as any).__silly.guide.useGuide.getState().trail;
-    return g?.stops[g.index].zone ?? null;
-  });
+  const current = () =>
+    page.evaluate(() => {
+      const g = (window as any).__silly.guide.useGuide.getState().trail;
+      return g?.stops[g.index].zone ?? null;
+    });
   const arrows = () => page.evaluate(() => (window as any).__silly.guide.guideDebug.arrows.filter((a: any) => a.visible).length);
   expect(await arrows()).toBe(2);
   for (const [i, zone] of (['carnival', 'forest', 'farm'] as const).entries()) {
@@ -43,6 +46,10 @@ test('a controller can switch from the album to the map and back to free play', 
   await page.evaluate(() => (window as any).__addPad(0));
   await game.pad(0, 16);
   await game.pad(0, 2);
+  await game.pad(0, 14); // wrap left to the park
+  await game.pad(0, 0);
+  await game.pad(0, 14); // wrap left to the trails
+  await game.pad(0, 0);
   const map = page.getByTestId('park-map');
   await expect(map).toBeVisible();
   await game.pad(0, 15);
@@ -70,6 +77,8 @@ test('opening a map with a thumb on the joystick releases the stick', async ({ p
   const stick = () => page.evaluate(() => (window as any).__silly.input.getInput('touch').x);
   expect(await stick()).toBeGreaterThan(0.8);
   await page.keyboard.press('v');
+  await page.locator('[data-place=park]').click();
+  await page.locator('[data-park=trail]').click();
   await expect(page.getByTestId('park-map')).toBeVisible();
   await page.mouse.up();
   await page.locator('[data-zone=beach]').click();

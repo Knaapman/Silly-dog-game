@@ -1,0 +1,175 @@
+.personal-cues {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 21;
+  overflow: hidden;
+  color: #143960;
+  font:
+    clamp(13px, 2.4vmin, 19px) / 1 'Lilita One',
+    system-ui,
+    sans-serif;
+}
+.personal-cue {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.22em;
+  background: #fff9e6;
+  border: 0.19em solid;
+  border-radius: 4em;
+  padding: 0.1em 0.14em 0.1em 0.45em;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 4px 8px #13264760;
+  visibility: hidden;
+}
+.personal-cue::after {
+  position: absolute;
+  bottom: -0.59em;
+  left: 50%;
+  content: '';
+  margin-left: -0.39em;
+  border-top: 0.5em solid white;
+  border-left: 0.4em solid transparent;
+  border-right: 0.4em solid transparent;
+}
+.personal-cue:empty {
+  display: none;
+}
+.personal-cue .find-art {
+  width: 1.75em;
+  height: 1.75em;
+}
+.personal-cue[data-action='closed'],
+.personal-cue[data-action='onward'] {
+  padding: 0.37em 0.6em;
+}
+.cue-owner {
+  display: flex;
+  position: absolute;
+  left: -0.87em;
+  top: -0.4em;
+  filter: drop-shadow(0 1px 2px #163c6f80);
+}
+.cue-ring {
+  padding: 3px;
+  border-radius: 100%;
+  width: 2.42em;
+  height: 2.42em;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#09ab80 var(--cue-charge, 0deg), transparent 0);
+}
+.personal-cue[data-action='home'] .cue-ring {
+  background: conic-gradient(#09ab80 var(--cue-charge, 0deg), #e8cba1 0);
+}
+.personal-cue .noise-key {
+  font-family: inherit;
+}
+.cue-rejoins {
+  position: absolute;
+  bottom: max(15px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  gap: 7px;
+  transform: translateX(-50%);
+}
+.cue-rejoins button {
+  pointer-events: auto;
+  touch-action: manipulation;
+  border: 3px solid;
+  background: #fff;
+  height: 40px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  font:
+    900 15px/1 system-ui,
+    sans-serif;
+  box-shadow: 0 2px 6px #15395b55;
+}
+.cue-owners,
+.cue-photos {
+  display: flex;
+  align-items: center;
+}
+.cue-owners svg + svg {
+  margin-left: -5px;
+}
+.cue-photos {
+  gap: 0.06em;
+}
+.cue-photos svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+.discovery-widget[data-compact='true'] .discovery-toast {
+  max-width: 15em;
+}
+@media (max-width: 1000px) {
+  .discovery-widget[data-compact='true'] .cue-story {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .discovery-widget[data-compact='true'] .discovery-toast {
+    padding: 0.14em 0.45em;
+  }
+}
+@media (max-width: 810px), (max-height: 430px) {
+  .discovery-widget[data-compact='true'] .discovery-toast {
+    position: static;
+    transform: none;
+    width: auto;
+  }
+  .discovery-widget[data-compact='true'] .cue-photos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .discovery-widget[data-compact='true'] .cue-photos svg {
+    width: 0.74em;
+    height: 0.74em;
+  }
+}
+@media (max-width: 460px) {
+  .cue-rejoins {
+    gap: 4px;
+  }
+  .cue-rejoins button {
+    width: auto;
+    padding: 0;
+  }
+  .cue-rejoins button svg {
+    width: 17px;
+  }
+  .cue-rejoins button span {
+    font-size: 11px;
+  }
+}
+
+.cue-direction {
+  transform: rotate(var(--cue-turn, 0deg));
+  display: inline-block;
+}
+.cue-rejoins button:disabled {
+  opacity: 0.55;
+}
+.cue-rejoins button {
+  min-width: 5.25em;
+  gap: 1px;
+}
+@media (max-width: 460px) {
+  .cue-rejoins button {
+    min-width: 0;
+  }
+  .cue-rejoins {
+    bottom: 8px;
+  }
+}

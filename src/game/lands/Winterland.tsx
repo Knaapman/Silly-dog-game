@@ -285,7 +285,7 @@ function Sleigh() {
         .set(seats[i][0], 0.68 + 0.46 * p.size, seats[i][1])
         .applyQuaternion(g.quaternion)
         .add(g.position);
-      p.hold(s.at, false, g.rotation.y);
+      p.hold(s.at, false, g.rotation.y, s);
     }
   });
   return (

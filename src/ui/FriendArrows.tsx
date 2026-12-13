@@ -17,6 +17,7 @@ export function FriendArrows() {
   const kids = useGame((s) => s.players).filter((p) => p.source !== 'bot');
   const split = useViews((s) => s.split);
   const slots = useViews((s) => s.slots);
+  const groups = useViews((s) => s.groups);
   const shown = split && slots.length >= 2 ? slots : [-1];
   const box = useRef<HTMLDivElement>(null);
 
@@ -73,9 +74,9 @@ export function FriendArrows() {
   if (kids.length < 2) return null;
   return (
     <div ref={box} className="pointer-events-none absolute inset-0 z-[6] overflow-hidden" data-testid="friend-arrows">
-      {shown.flatMap((view) =>
+      {shown.flatMap((view, index) =>
         kids
-          .filter((p) => p.slot !== view)
+          .filter((p) => view < 0 || !groups[index]?.includes(p.slot))
           .map((p) => (
             <div key={`${view}:${p.slot}`} data-arrow="" data-view={view} data-friend={p.slot} data-visible="false" data-testid={`friend-arrow-${view}-${p.slot}`} className="friend-arrow absolute left-0 top-0" style={{ width: SIZE, height: SIZE }}>
               {/* the pointer (turned to face the friend), round the friend's shape */}

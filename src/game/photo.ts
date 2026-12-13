@@ -19,7 +19,7 @@ export const MAX_PHOTOS = 48;
 /** Longest side of a saved photo, in pixels. */
 export const PHOTO_SIZE = 960;
 
-export type Photo = { id: number; at: number; url: string };
+export type Photo = { stunt?: boolean; id: number; at: number; url: string };
 
 /** Where photos used to be kept (localStorage); moved to IndexedDB on first start. */
 const OLD_KEY = 'photos:v1';
@@ -35,7 +35,7 @@ type PhotoStore = {
   request: () => void;
   /** Runs the countdown; returns true on the frame the picture should be taken. */
   tick: () => boolean;
-  add: (url: string) => void;
+  add: (url: string, stunt?: boolean) => void;
   remove: (id: number) => void;
   clear: () => void;
 };
@@ -88,14 +88,16 @@ export const usePhotos = create<PhotoStore>((set, get) => ({
     set({ startedAt: null });
     return true;
   },
-  add: (url) => {
-    const photo = { id: Date.now(), at: Date.now(), url };
+  add: (url, stunt = false) => {
+    // The automatic trick shot should never evict a family photo.
+    if (stunt && (get().photos.length >= MAX_PHOTOS || get().photos.some((p) => p.stunt))) return;
+    const photo = { ...(stunt ? { stunt: true } : {}), id: Date.now(), at: Date.now(), url };
     const all = [...get().photos, photo];
     const photos = all.slice(-MAX_PHOTOS);
     all.slice(0, all.length - photos.length).forEach((p) => void idbDelete('photos', p.id));
-    set({ photos, latest: { photo, at: gameNow() } });
+    set(stunt ? { photos } : { photos, latest: { photo, at: gameNow() } });
     void idbPut('photos', photo);
-    earnSticker('photo');
+    if (!stunt) earnSticker('photo');
   },
   remove: (id) => {
     set({ photos: get().photos.filter((p) => p.id !== id) });

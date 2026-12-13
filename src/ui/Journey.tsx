@@ -1,9 +1,10 @@
-import { travel } from '../game/village/places';
-import { HomeIcon } from './Icons';
+import { keyNav } from './mapKeys';
+import { travel, islandHop } from '../game/village/places';
+
 import { useEffect, useRef, useState } from 'react';
-import { playTap } from '../game/audio';
-import { onUiNav, type UiNav } from '../game/input';
-import { ISLANDS, useJourney } from '../game/islands/journey';
+
+import { canNavigateMap, onUiNav, type UiNav } from '../game/input';
+import { resumeIsland, ISLANDS, useJourney } from '../game/islands/journey';
 import { useGame } from '../game/store';
 import { CloseIcon } from './Icons';
 import { MapIcon } from './ParkMap';
@@ -34,22 +35,6 @@ export function Objective() {
     </button>
   );
 }
-
-const keys: Record<string, UiNav> = {
-  ArrowRight: 'right',
-  KeyD: 'right',
-  ArrowLeft: 'left',
-  KeyA: 'left',
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-  KeyW: 'up',
-  KeyS: 'down',
-  Enter: 'confirm',
-  Space: 'confirm',
-  NumpadEnter: 'confirm',
-  KeyK: 'confirm',
-  Backspace: 'back'
-};
 
 function Postcard({ i }: { i: number }) {
   return (
@@ -90,27 +75,24 @@ function Postcard({ i }: { i: number }) {
   );
 }
 
-export function IslandMap() {
+export function IslandMap({ onBack }: { onBack: () => void }) {
   const { island, passport, won } = useJourney();
   const close = useGame((s) => s.setMapOpen);
-  const [focus, setFocus] = useState(won ? Math.min((island ?? 0) + 1, ISLANDS.length) : (island ?? 0));
+  const [focus, setFocus] = useState(
+    won ? Math.min((island ?? 0) + 1, ISLANDS.length) : island !== null && island >= 0 ? island : resumeIsland()
+  );
   const cursor = useRef(focus);
   const cleared = passport.cleared;
   const select = (i: number) => {
     if (i > cleared && i < ISLANDS.length) return;
     if (i === ISLANDS.length + 1) return close(false);
-    if (i === ISLANDS.length) useJourney.getState().visit(null);
-    else if (i !== island || won) {
-      useJourney.getState().visit(i);
-      if (i === island) useGame.getState().resetPark();
-    }
-    close(false);
-    playTap();
+    if (i === ISLANDS.length) return travel('park');
+    islandHop(i);
   };
   useEffect(() => {
     const nav = (dir: UiNav) => {
-      if (dir === 'map') return travel('home');
-      if (dir === 'back') return close(false);
+      if (dir === 'map') return onBack();
+      if (dir === 'back') return onBack();
       if (dir === 'confirm') return select(cursor.current);
       const n = Math.min(cleared + 1, ISLANDS.length);
       const last = ISLANDS.length;
@@ -124,22 +106,28 @@ export function IslandMap() {
     };
     const off = onUiNav(nav);
     const key = (e: KeyboardEvent) => {
-      if (e.code==='KeyH' && !e.repeat)return travel('home');
-      if (!e.repeat && keys[e.code]) {
-        e.preventDefault();
-        nav(keys[e.code]);
+      if (keyNav[e.code]) e.preventDefault();
+      if (!canNavigateMap(e) || e.repeat) return;
+      if (e.code === 'Escape') {
+        e.stopImmediatePropagation();
+        onBack();
+        return;
       }
+      if (e.code === 'KeyH') return travel('home');
+      if (keyNav[e.code]) nav(keyNav[e.code]);
     };
-    window.addEventListener('keydown', key);
+    window.addEventListener('keydown', key, true);
     return () => {
       off();
-      window.removeEventListener('keydown', key);
+      window.removeEventListener('keydown', key, true);
     };
-  }, [close, island, won, cleared]);
+  }, [close, island, won, cleared, onBack]);
   return (
     <div className="map-overlay" role="dialog" aria-modal="true" aria-label="Speeleilanden" onClick={() => close(false)}>
       <section className="passport" onClick={(e) => e.stopPropagation()}>
-        <button className="trip-home" title="Naar de buurt" data-testid="home" onClick={()=>travel('home')}><HomeIcon size={22}/></button>
+        <button className="trip-home" title="Kaart" data-testid="back-map" onClick={onBack}>
+          <MapIcon />
+        </button>
         <button className="map-close" aria-label="Sluiten" onClick={() => close(false)}>
           <CloseIcon />
         </button>

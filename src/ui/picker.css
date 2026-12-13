@@ -1,0 +1,127 @@
+/* Each picker gets its own close-up in a group. The head portraits come from the
+   actual coat models; keep both them and the controls on screen on a small TV. */
+.animal-rows .picker-confirm {
+  width: 100%;
+  height: 100%;
+}
+.animal-rows[data-count='1'] {
+  --preview: min(27vw, 22vh, 156px);
+}
+.animal-rows .picker-unit {
+  min-width: 0;
+}
+.animal-rows[data-count]:not([data-count='1']) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: center;
+  align-content: end;
+  gap: min(2vh, 12px);
+  bottom: 4vh;
+  padding-inline: 1vw;
+  zoom: 1;
+  --face: min(3.88vw, 8.6vh, 58px);
+  --preview: min(23vw, 26vh, 176px);
+}
+.animal-rows[data-count]:is([data-count='3'], [data-count='4']) {
+  --face: min(3.88vw, 7.6vh, 48px);
+  --preview: min(14vw, 15vh, 112px);
+}
+.animal-rows[data-count='3'] .picker-unit:last-child {
+  grid-column: span 2;
+}
+.picker-preview {
+  width: var(--preview);
+  height: var(--preview);
+  font-size: calc(var(--preview) * 0.67);
+  background: radial-gradient(circle at 50% 30%, #fffef9, #fff1ca);
+  border-radius: 50%;
+  border: clamp(3px, 0.7vh, 6px) solid;
+  box-shadow:
+    0 4px 0 #0002,
+    0 4px 14px #2c28404d;
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: min(2vh, 10px);
+}
+.picker-symbol {
+  position: absolute;
+  left: -6%;
+  bottom: 1%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #193859;
+  box-shadow: 0 0 0 2px white;
+}
+.picker-symbol svg {
+  width: clamp(20px, 0.42em, 45px);
+  height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .picker-preview {
+    animation: picker-wave 0.4s ease-out;
+  }
+  .picker-preview .pet-icon {
+    animation: picker-float 2.4s ease-in-out infinite;
+  }
+  @keyframes picker-wave {
+    0% {
+      transform: scale(0.85) rotate(-8deg);
+    }
+    48% {
+      transform: scale(1.09) rotate(4deg);
+    }
+  }
+  @keyframes picker-float {
+    50% {
+      transform: translateY(-4%) rotate(4deg);
+    }
+  }
+}
+.animal-rows[data-count]:not([data-count='1']) .animal-faces {
+  gap: min(0.2vw, 3px);
+  padding: min(1.3vh, 8px) min(0.55vw, 8px);
+  border-width: 3px;
+  max-width: 100%;
+}
+.animal-rows[data-count]:not([data-count='1']) .animal-faces button {
+  width: var(--face);
+  height: var(--face);
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(var(--face) * 0.65);
+}
+.animal-rows[data-count]:not([data-count='1']) .profile-picker {
+  padding: 0;
+}
+.animal-rows[data-count]:not([data-count='1']) .profile-picker svg {
+  width: auto;
+  height: calc(var(--face) * 0.66);
+}
+.animal-rows[data-count]:not([data-count='1']) .profile-picker svg + svg {
+  height: calc(var(--face) * 0.22);
+}
+.animal-rows[data-count]:not([data-count='1']) .animal-faces .emoji.absolute {
+  font-size: calc(var(--face) * 0.37);
+}
+.animal-rows[data-count]:not([data-count='1']) [data-coat][data-selected] {
+  width: calc(var(--face) * 0.81);
+  height: calc(var(--face) * 0.81);
+}
+@media (max-aspect-ratio: 6/5) {
+  .animal-rows[data-count]:not([data-count='1']) {
+    grid-template-columns: 1fr;
+    --face: min(7.7vw, 6.5vh, 52px);
+    --preview: min(27vw, 16vh, 150px);
+  }
+  .animal-rows[data-count]:is([data-count='3'], [data-count='4']) {
+    --face: min(6.7vw, 5.4vh, 44px);
+    --preview: min(12vw, 6vh, 72px);
+    gap: 0.6vh;
+  }
+  .animal-rows[data-count='3'] .picker-unit:last-child {
+    grid-column: auto;
+  }
+}

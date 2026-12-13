@@ -1,3 +1,4 @@
+import { takeFlip } from './village/stunt';
 import {themeFor} from './lands/themes';
 import {LandFrame} from './lands/LandFrame';
 import {Yard} from './yard/Yard';
@@ -40,12 +41,14 @@ import { gameClock, useGameFrame, useSafeFrame } from './clock';
 import { Contained, GraphicsWatch } from './Contained';
 import { FrameLoop } from './FrameLoop';
 import { FxRenderer } from './FxRenderer';
-import { albumPressed, getInput, inputTime, isSourceConnected, padIdOf, photoPressed, pollInputs } from './input';
+import { YardDoor } from './lands/LandFrame';
+import { ReturnGate } from './village/return';
+import { albumPressed, albumSource, getInput, inputTime, isSourceConnected, padIdOf, photoPressed, pollInputs } from './input';
 import { PHOTO_SIZE, usePhotos } from './photo';
 import { startMusic } from './music';
 import { Player } from './player/Player';
-import { camera as camState, keepAwake, physics, players, props as runtimeProps, type PlayerRuntime } from './runtime';
-import { cameraFoci, JOIN_AFTER, JOIN_AT, layoutRects, lightRig, renderViews, seeOwnHelp, SPLIT_AT, useViews, views, type View } from './views';
+import { camera as camState, keepAwake, physics, players, vehicleOf, props as runtimeProps, type PlayerRuntime } from './runtime';
+import { cameraGroups, hintLayer, cameraFoci, JOIN_AFTER, JOIN_AT, layoutRects, lightRig, renderViews, seeOwnHelp, SPLIT_AT, useViews, views, type View } from './views';
 import { zipline } from './world/Zipline';
 import { effectiveQuality, QUALITY, useSettings } from './settings';
 import { isPartyTime, isPaused, useGame } from './store';
@@ -201,6 +204,7 @@ function CameraRig() {
   const viewOf = useMemo(() => new Map<number, View>(), []);
   /** How long (s) the children have been close enough to join up again, with nobody flying. */
   const joinFor = useRef(0);
+  const cameraVisit = useRef(useJourney.getState().visitId);
   const tmp = useMemo(() => ({ kid: new THREE.Vector3(), pos: new THREE.Vector3() }), []);
 
   /** How far apart the children (not the buddy, not anyone napping) are, as the camera sees it. */
@@ -221,37 +225,55 @@ function CameraRig() {
     const reach = kids.length >= 2 ? kidSpread(kids) : 0;
     const apart = views.split ? reach > JOIN_AT : reach > SPLIT_AT;
     // (on the zipline or flying through the air, they're only passing by: don't join up yet)
-    const passing = kids.some((p) => p.isLaunched() || zipline.riders().includes(p.slot));
+    const passing = kids.some((p) => (p.isLaunched() && !vehicleOf.has(p)) || zipline.riders().includes(p.slot));
     joinFor.current = views.split && !apart && !passing ? joinFor.current + dt : 0;
     const want = useSettings.getState().split && kids.length >= 2 && !(TEST_MODE && camState.override) && (views.split ? joinFor.current < JOIN_AFTER : apart);
-    if (!want) {
+    const ui = useViews.getState();
+    // A half-width view on a phone has far less room for two walkers.
+    const maxSpan = Math.min(8, Math.max(0, 9 * width / Math.max(1, height) * useSettings.getState().zoom - 2));
+    // Everyone travels together. Drop the old split immediately, even when
+    // the usual delay for crossing paths on foot hasn't elapsed.
+    const visit = useJourney.getState().visitId;
+    const arrived = cameraVisit.current !== visit;
+    cameraVisit.current = visit;
+    const groups = want && !arrived ? cameraGroups(kids, ui.groups, maxSpan) : [];
+    if (groups.length < 2) {
       if (views.split) {
         views.split = false;
         views.list = [];
         viewOf.clear();
-        useViews.setState({ split: false, slots: [] });
+        useViews.setState({ split: false, slots: [], groups: [] });
       }
       return;
     }
-    const rects = layoutRects(kids.length);
+    const rects = layoutRects(groups.length);
     const zoom = useSettings.getState().zoom;
     const region = useJourney.getState().island;
     const local = region !== null && region < 0;
-    views.list = kids.map((p, i) => {
+    views.list = groups.map((group, i) => {
+      const p = group[0];
       let v = viewOf.get(p.slot);
       if (!v) {
         // a new view starts where the shared camera is, and swoops in to its animal
         const cam = (camera as THREE.PerspectiveCamera).clone();
-        seeOwnHelp(cam, p.slot);
-        v = { slot: p.slot, cam, focus: focus.clone(), look: lookAt.clone(), rect: rects[i] };
+        v = { slot: p.slot, members: [], cam, focus: focus.clone(), look: lookAt.clone(), rect: rects[i] };
         viewOf.set(p.slot, v);
       }
+      v.members = group.map((kid) => kid.slot);
+      seeOwnHelp(v.cam, p.slot);
+      for (const kid of group) v.cam.layers.enable(hintLayer(kid.slot));
       v.rect = rects[i];
       const aspect = (v.rect.w * width) / Math.max(1, v.rect.h * height);
       const portraitBoost = aspect < 1.3 ? Math.min(1.7, 1.3 / aspect) : 1;
-      const up = Math.max(0, p.position.y - 0.5);
-      const lead = local ? jumpLead(p) : 0;
-      tmp.kid.set(p.position.x, up * 0.5 + Math.max(0, up - 3) * 0.5 + lead, p.position.z);
+      tmp.kid.set(0, 0, 0);
+      let lead = 0;
+      for (const kid of group) {
+        tmp.kid.add(kid.position);
+        if (local) lead = Math.max(lead, jumpLead(kid));
+      }
+      tmp.kid.divideScalar(group.length);
+      const up = Math.max(0, tmp.kid.y - 0.5);
+      tmp.kid.y = up * 0.5 + Math.max(0, up - 3) * 0.5 + lead;
       v.focus.lerp(tmp.kid, 1 - Math.exp(-(5 + lead) * dt));
       const dist = ((13 + lead * 0.7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
       tmp.pos.set(v.focus.x, v.focus.y + dist * 0.8, v.focus.z + dist * 0.78);
@@ -266,11 +288,12 @@ function CameraRig() {
       return v;
     });
     [...viewOf.keys()].forEach((slot) => {
-      if (!kids.some((p) => p.slot === slot)) viewOf.delete(slot);
+      if (!groups.some((g) => g[0].slot === slot)) viewOf.delete(slot);
     });
-    const slots = kids.map((p) => p.slot);
-    const ui = useViews.getState();
-    if (!views.split || !ui.split || ui.slots.join() !== slots.join()) useViews.setState({ split: true, slots });
+    const members = views.list.map((v) => v.members);
+    if (!views.split || !ui.split || ui.groups.join('|') !== members.join('|')) {
+      useViews.setState({ split: true, slots: views.list.map((v) => v.slot), groups: members });
+    }
     views.split = true;
   };
 
@@ -348,21 +371,28 @@ function InputSystem() {
     // A controller callback can close a menu during polling. Consume that press here.
     const wasPaused = isPaused();
     const pressed = pollInputs();
-    const game = useGame.getState();
+    let game = useGame.getState();
     if (wasPaused || isPaused(game)) return;
+    if(game.phase==='play') {
+      game.claimStart(pressed);
+      game=useGame.getState();
+    }
     if (game.phase === 'play' && photoPressed()) usePhotos.getState().request();
     if (game.phase === 'play' && albumPressed()) {
       const region=useJourney.getState().island;
-      if(region!==null && region<0){
+      if(region!==null){
         useBook.setState({page:'photos'});
-        game.setMapOpen(true);
-      }else game.setAlbumOpen(true);
+        game.setMapOpen(true,albumSource());
+      }else game.setAlbumOpen(true,albumSource());
       return;
     }
     if (game.phase === 'title') {
       // Keyboard starts are handled by App (any key works there); here: controllers and touch.
       const source = pressed.find((s) => s !== 'kb1' && s !== 'kb2');
-      if (source) game.start(source, true, VILLAGE);
+      if (source) {
+        game.start(source, true, VILLAGE);
+        for(const other of pressed) if(other!==source && other.startsWith('pad')) game.join(other,true);
+      }
       return;
     }
     for (const source of pressed) {
@@ -378,7 +408,8 @@ function InputSystem() {
       const frame = getInput(p.source);
       if(frame.travel) {
         useBook.setState({page:'places'});
-        game.setMapOpen(true);
+        game.setMapOpen(true,p.source);
+        return;
       }
       else if (frame.menu) game.setMenuOpen(true);
       if (frame.leave) game.leave(p.slot);
@@ -451,7 +482,9 @@ function PartyDirector() {
 function PhotoDirector() {
   const get = useThree((s) => s.get);
   useSafeFrame(() => {
-    if (!usePhotos.getState().tick()) return;
+    const shutter=usePhotos.getState().tick();
+    const flip=takeFlip();
+    if (!shutter && !flip) return;
     const { gl, scene, camera } = get();
     // Draw now and copy straight away: the canvas is only readable until the browser shows it.
     renderViews(gl, scene, camera);
@@ -463,8 +496,8 @@ function PhotoDirector() {
     const ctx = out.getContext('2d');
     if (!ctx) return;
     ctx.drawImage(src, 0, 0, out.width, out.height);
-    usePhotos.getState().add(out.toDataURL('image/jpeg', 0.85));
-    playShutter();
+    usePhotos.getState().add(out.toDataURL('image/jpeg', 0.85),!shutter);
+    if(shutter)playShutter();
   });
   return null;
 }
@@ -546,7 +579,7 @@ function Players() {
 
 export function Scene() {
   const island = useJourney(s => s.island);
-  const arrival = useJourney(s=>s.arrival);
+  const visitId = useJourney(s=>s.visitId);
   const theme=themeFor(island);
   const Toy=theme&&{Dinoland,Farmland,Beachland,Winterland,Fairland}[theme.scene];
   const reset = useGame(s => s.resetToken);
@@ -566,6 +599,7 @@ export function Scene() {
       <Lighting />
       <CameraRig />
       <InputSystem />
+      {island!==null&&island<=DREAM&&<ReturnGate key={island}/>}
       <Buddy key={'buddy'+island} />
       <AudioDirector />
       <PartyDirector />
@@ -579,7 +613,7 @@ export function Scene() {
             <Station /><Surprises/><Friends/><FireTruck/><Festival/><PortraitGarden/><PostCat /><WishGate /><Souvenir />
           </Contained>
         ) : theme ? <Contained key={theme.scene+reset}><LandFrame theme={theme}/>{Toy&&<Toy/>}</Contained>
-        : island===YARD ? <Contained key={'yard'+reset}><Yard/></Contained>
+        : island===YARD ? <Contained key={'yard'+reset}><Yard/><YardDoor/></Contained>
         : island===DREAM ? <Dreamland key={'dream'+reset} /> : island !== null ? (
           <Island key={island + '-' + reset} index={island} />
         ) : <Contained>
@@ -618,7 +652,7 @@ export function Scene() {
         </Contained>}
         <Poops key={"poops-" + island} />
         <Finale />
-        <Players key={"players-" + island + arrival + (island!==null && island<0 ? reset : '')} />
+        <Players key={"players-" + island + ":"+visitId + (island!==null && island<0 ? reset : '')} />
         <Powers key={"powers-"+island+"-"+reset} /><PawTrail />
       </Physics>
       {island === null && <><Sky /><Hints /><StickerGuide /></>}

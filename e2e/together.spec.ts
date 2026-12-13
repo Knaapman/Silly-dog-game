@@ -33,7 +33,9 @@ test('Every world loads from the picture map and a child can return from each',a
  await game.open();await page.getByLabel('Play',{exact:true}).click();
  await game.seconds(1);await page.getByTestId('animal-picker-go-0').click();
  for(const [place,id] of Object.entries({yard:-3,dino:-4,farm:-5,winter:-6,beach:-7,carnival:-8})){
-  await page.keyboard.press('v');await page.locator('[data-place='+place+']').click();
+  await page.keyboard.press('v');
+  if(place==='carnival') await page.locator('[data-place=park]').click();
+  await page.locator('[data-place='+place+']').click();
   await game.seconds(1.3,true);
   expect(await page.evaluate(()=>(window as any).__silly.useJourney.getState().island)).toBe(id);
   expect((await game.player(0)).y).toBeGreaterThan(0);
@@ -41,7 +43,7 @@ test('Every world loads from the picture map and a child can return from each',a
   if(place==='yard'){
    await page.keyboard.press('v');await page.locator('[data-place=home]').click();
   }else{
-   await game.teleport(0,0,1,16);await game.seconds(.5);await game.tap('KeyR');
+   await game.teleport(0,0,1,16);await game.seconds(.5);await game.tap('KeyR');await game.seconds(.15);expect(await page.evaluate(()=>(window as any).__silly.useJourney.getState().island)).toBe(id);await game.hold('KeyR',.7);
   }
   await game.seconds(.5);
   expect(await page.evaluate(()=>(window as any).__silly.useJourney.getState().island)).toBe(-1);
