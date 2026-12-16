@@ -113,6 +113,14 @@ export function detectQuality(renderer: string, coarsePointer: boolean): Quality
   return 'high';
 }
 
+// Fog, silhouettes and neighbourhood streaming must move together. The
+// distant terrain stays cheap even when the detailed view is shortened.
+export const parkView = {
+  low:   { fog: 26, horizon: 56, load: 42 },
+  high:  { fog: 40, horizon: 80, load: 72 },
+  ultra: { fog: 60, horizon: 112, load: 107 }
+} as const;
+
 /** Per-level shadow settings. */
 export const QUALITY = {
   low: { shadowMap: 1024, shadowExtent: 26 },

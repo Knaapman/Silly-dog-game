@@ -30,7 +30,7 @@ a cat climbs and a unicorn makes a temporary bridge that friends can cross.
 Call at the heart basket to pick a companion and on either star to change the furniture.
 The children share furnishings and the treehouse. Each keeps their own pet.
 The red fire engine has room for a driver and a helper. Tap yellow for an aimed spray or hold it to spray continuously.
-Swap seats at rest with the right face button or **E**. A third child can stand by a flower to guide
+Swap seats at rest with **B** or **E**. A third child can stand by a flower to guide
 the spray. A solo driver can water all three flowers too. The last flower brings out a rainbow.
 Call under the camera arch for a group portrait or by the campfire to dance.
 The neighbourhood cycles from daylight to fireflies. Surprise events can be turned off.
@@ -301,9 +301,9 @@ losing, no game over.
 
 **Park map and team trails.** Open the map with **V** or the right stick. Choose the park, then the trail. The game waits while you choose. Pick any of
 nine starting points to follow three pictures together. Move with the stick or arrows and confirm with
-the bottom button or Enter. Follow the yellow arrow and light. Any awake human player can reach the next
+the confirm button or Enter. Follow the yellow arrow and light. Any awake human player can reach the next
 stop, even in split screen. There is no timer. Finish all three for a party. Tap the strip of pictures to
-stop, or choose **Stop tocht** below the bottom row on the map. Closing the map with Esc or the right face
+stop, or choose **Stop tocht** below the bottom row on the map. Closing the map with Esc or the back
 button keeps your current route. Trails last for the current park session.
 
 **Quick guides.** Tap the star, cat or gem counter to track the nearest remaining target, including on
@@ -324,7 +324,7 @@ badge, so colour-blind kids can tell who is who.
 
 **Choosing your animal.** Joining with a button brings up a row of animal faces in your colour at the bottom of the
 screen: push the stick (or D-pad, or `A`/`D`, or the arrow keys) left or right and your animal changes as you go,
-then press the bottom face button to play (on a touch screen, tap a face). Animals still to be earned through play are dark
+then press the confirm button to play (on a touch screen, tap a face). Animals still to be earned through play are dark
 shadows at the end of the row. Under the faces are five blobs of paint: every animal comes in five **coats** (its usual
 one, two more from real life, and two silly ones: a blue dog, a black sheep, a purple cow, a night-sky unicorn...).
 Push the stick up or down (or `W`/`S`) to try them on, or tap a blob. The row goes away by itself after 10 seconds
@@ -343,10 +343,10 @@ Grown-ups can switch it off.
 | | Controller | Keyboard P1 | Keyboard P2 | Touch |
 |---|---|---|---|---|
 | Move | Left stick or D-pad | `W A S D` | Arrow keys | Drag anywhere on the left half |
-| ⬆️ Jump (press again in the air to flip) | **A** / ✕ (bottom) | `Space` or `K` | `Enter` / `Num 0` | Green button |
-| 💥 Headbutt | **B** / ◯ (right) | `E` or `L` | `Right Shift` / `Num 2` | Red button |
-| 👅 Lick & grab (or eat, or grab a friend, or fish in the water), press again to throw (a block: onto the tower) | **X** / ▢ (left) | `Q` or `J` | `Right Ctrl` / `Num 1` | Blue button |
-| 📣 Animal noise | **Y** / △ (top) | `R` or `I` | `/` / `Num 3` | Yellow button |
+| ⬆️ Jump (press again in the air to flip) | **A** (right on Switch, bottom on Xbox) / ✕ | `Space` or `K` | `Enter` / `Num 0` | Green button |
+| 💥 Headbutt | **B** (bottom on Switch, right on Xbox) / ◯ | `E` or `L` | `Right Shift` / `Num 2` | Red button |
+| 👅 Lick & grab (or eat, or grab a friend, or fish in the water), press again to throw (a block: onto the tower) | **Y** on Switch, **X** on Xbox / ▢ (left) | `Q` or `J` | `Right Ctrl` / `Num 1` | Blue button |
+| 📣 Animal noise | **X** on Switch, **Y** on Xbox / △ (top) | `R` or `I` | `/` / `Num 3` | Yellow button |
 | 🌀 Flop (ragdoll, steer by rolling) | Bumpers **LB** / **RB** | `F`, `U` or `O` | `.` | Purple button |
 | 💩 Poop (or toot, on an empty tummy) | Triggers **LT** / **RT** | `G` or `P` | `'` / `Num 5` | Brown button |
 | 🔄 Choose your animal (again: next animal) | Tap Back / Select / View | `1` or `C` | `,` | Tap your badge (top left) |
@@ -399,7 +399,7 @@ tester**, the sticker album, a picture of all controls, and:
   without internet.
 - **Photos**: every picture taken with the camera button (the newest 48 are kept on this device), to save or delete.
 - **Controller tester**: every connected pad is drawn and lights up as you press it, by what the game makes of each
-  button, with the raw button numbers underneath, so a pad with an unusual layout is easy to spot. Hold the right face
+  button, with the raw button numbers underneath, so a pad with an unusual layout is easy to spot. Hold the back
   button (or press `Esc`) to go back.
 
 Everything in the menu down to the settings works with a controller too: D-pad or stick up/down picks a row,
@@ -411,11 +411,11 @@ menu or the album never also do something in the game.
 
 - Any standard pad (Xbox, PlayStation, Switch Pro, most generic USB pads). Pads that report the D-pad as a hat axis
   instead of buttons work as well.
-- Buttons are by **position**, not by letter: the bottom face button always jumps. That matters for Switch-style pads
-  like the **HORI Pad Mini**: the bottom button is labelled B there, and it jumps. When the browser doesn't recognise a
-  pad (it then reports a "non-standard" layout, which Switch-style wired pads often do on Windows), the game reads the
-  buttons in DirectInput order and translates them, so the positions still match the pictures. **Capture** takes a
-  photo (on any Switch-style pad, recognised or not); Home does nothing.
+- On **HORI Pad Mini** and other Switch pads, A on the right chooses and jumps. B at the bottom goes back or headbutts.
+  On Xbox, A is at the bottom and B is on the right. **Capture** takes a photo on supported Switch pads.
+- If an adapter reports Xbox for a HORI, open the controller tester in the grown-ups menu and click **HORI instellen**.
+  Press and release A, B, X and Y in order. The browser remembers the four button indices for that model and driver.
+  Both gameplay and prompts use this setting. Two pads reporting the same model and mapping share it.
 - A controller can start the game from the title screen; every extra controller joins with any button.
 - Button presses are sampled every 8 ms and every press is counted, so quick taps are never lost and mashing the
   poop button gives a whole row of poops, even on a slow tablet.

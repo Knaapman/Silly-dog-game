@@ -68,7 +68,7 @@ test('two HORIPAD players choose the wheel, walk straight on and ride to the top
     await g.seconds(0.15);
   }
   await expect(page.locator('[data-place=wheel]')).toHaveAttribute('data-focus', 'true');
-  await g.pad(0, 1);
+  await g.pad(0, 2);
   await g.seconds(1);
   await page.evaluate(() => {
     for (const p of (window as any).__pads.slice(0, 2)) p.axes[1] = -1;
@@ -79,7 +79,7 @@ test('two HORIPAD players choose the wheel, walk straight on and ride to the top
   });
   await g.seconds(9.35, true);
   for (const slot of [0, 1]) expect((await g.player(slot)).y).toBeGreaterThan(14);
-  await g.pad(0, 1);
+  await g.pad(0, 2);
   await g.seconds(2.4);
   expect((await g.player(0)).launched).toBe(false);
   expect((await g.player(1)).launched).toBe(true);

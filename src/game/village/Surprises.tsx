@@ -12,7 +12,7 @@ import { useSeeThrough } from '../world/seeThrough';
 import { discover, useBook } from './book';
 import { makeSurprises, flavours } from './surprises-art';
 
-const van = new T.Vector3(-5.5, 0.65, 10.45);
+const van = new T.Vector3(-5.5, 0.65, 12.21);
 const stops = [
   [-1.82, 10.25],
   [1.44, 8.4],

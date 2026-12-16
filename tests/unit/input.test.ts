@@ -128,8 +128,8 @@ describe('standard gamepad', () => {
 
 describe('Switch-style pad in DirectInput order (HORIPAD)', () => {
   const cases: [number, string][] = [
-    [1, 'jump'], // B, bottom
-    [2, 'bonk'], // A, right
+    [2, 'jump'], // A, right
+    [1, 'bonk'], // B, bottom
     [0, 'lick'], // Y, left
     [3, 'noise'], // X, top
     [4, 'flop'], // L
@@ -176,13 +176,13 @@ describe('Switch-style pad in DirectInput order (HORIPAD)', () => {
     expect(t.frame()).toMatchObject({ x: 0, z: 0 });
   });
 
-  it('menu: bottom confirms, right goes back', async () => {
+  it('menu: right confirms, bottom goes back', async () => {
     const pad = horiPad();
     const t = await loadInput([pad]);
     const navs: string[] = [];
     const off = t.input.onUiNav((n) => navs.push(n));
     t.frame();
-    for (const raw of [1, 2]) {
+    for (const raw of [2, 1]) {
       press(pad, raw, true);
       t.tick(40);
       t.frame();
@@ -396,4 +396,23 @@ it('does not feed atlas confirmation back into gameplay or let a simultaneous se
   expect(nav).toEqual(['confirm']);
   expect(t.input.getInput('kb2').anyPressed).toBe(false);
   expect(t.input.pollInputs()).toEqual([]);
+});
+
+it('switching a standard XInput device to HORI swaps gameplay and menu controls together',async()=>{
+ const pad={...standardPad(),id:'Xbox Wireless Controller'};
+ const t=await loadInput([pad]);
+ const profile=await import('../../src/game/padProfile');
+ const nav:string[]=[];
+ t.input.onUiNav(n=>nav.push(n));
+ t.frame();
+ for (const [mode,button] of [['xbox',0],['switch',1],['xbox',0]] as const){
+   profile.changeLabels(pad.id,mode);
+   press(pad,button,true);
+   t.tick(32);
+   expect(t.frame().pressed).toMatchObject({jump:true,bonk:false});
+   press(pad,button,false);
+   t.tick(32);
+   t.frame();
+ }
+ expect(nav).toEqual(['confirm','confirm','confirm']);
 });

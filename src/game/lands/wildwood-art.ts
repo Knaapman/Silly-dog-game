@@ -1,3 +1,5 @@
+import { lanes, sidePaths } from './park-plan';
+import { zone } from '../worldspace';
 import * as T from 'three';
 import { Model } from '../village/market-models';
 
@@ -23,7 +25,7 @@ export const trees = [
   [33, -31],
   [44, -27],
   [55, -19],
-  [21, -21],
+  [23, -23],
   [29, -13],
   [45, -12],
   [54, 2],
@@ -82,12 +84,16 @@ export function tree(i: number) {
 
 export function woodland() {
   const m = new Model();
+  const origin = zone(-9);
+  const trail = [...lanes, ...sidePaths].flat().filter(([x, z]) => Math.abs(x - origin.x) < 70 && Math.abs(z - origin.z) < 62);
+  const clear = (u: number, v: number, r: number) => !trail.some(([x,z]) => (x-u-origin.x)**2 + (z-v-origin.z)**2 < r*r);
   for (let i = 0; i < trees.length; i++) {
     const [x, z] = trees[i];
-    m.oval(i % 2 ? '#76c555' : '#86ce55', [x, -0.12, z], [4 + (i % 3), 0.22, 4], [0, 0, 0], 8);
+    if (clear(x, z, 7.5)) m.oval(i % 2 ? '#76c555' : '#86ce55', [x, -0.12, z], [4 + (i % 3), 0.22, 4], [0, 0, 0], 8);
     for (let j = 0; j < 4; j++) {
       const u = x + Math.sin(j * 2.2 + i) * 3,
         v = z + Math.cos(j * 2.2 + i) * 3;
+      if (!clear(u, v, 3.5)) continue;
       m.oval('#50ac53', [u, 0.31, v], [0.93, 0.74, 0.9], [0, 0, 0], 6);
       m.oval([cream, '#ffb3cb', gold][(i + j) % 3], [u, 0.98, v + 0.28], [0.26, 0.21, 0.26], [0, 0, 0], 6);
     }

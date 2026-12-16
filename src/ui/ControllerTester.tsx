@@ -1,15 +1,25 @@
-import {labels,layout,preference,styles,changeLabels,type Style} from './padLabels';
+import {
+  actionLabels,
+  actionSlots,
+  calibrated,
+  learnSwitch,
+  labels,
+  layout,
+  preference,
+  styles,
+  changeLabels,
+  type Style
+} from './padLabels';
 import { useEffect, useRef, useState } from 'react';
 import { discardPendingPresses, padSnapshots, type ActionName, type PadSnapshot } from '../game/input';
 import { useGame } from '../game/store';
 import { ACTION_UI } from './actions';
 import { CameraIcon } from './Icons';
 
-// For grown-ups: see exactly what each controller sends and what the game makes of it. The
-// picture lights up by *game* meaning (standard positions after translation), and the row of
-// numbers underneath shows the raw buttons, so a pad that reports its buttons in an unusual
-// order is easy to spot. Hold the right face button (B on Xbox, A on Switch) to leave.
-
+// Two identical pads can report a generic Xbox name via USB adapters.
+// Learn the four physical face buttons once for that model and driver.
+const sequence = ['A rechts', 'B onder', 'X boven', 'Y links'];
+type Lesson = { index: number; id: string; standard: boolean; values: number[]; release: boolean; error: boolean };
 const EXIT_HOLD_MS = 1500;
 
 /** Standard button -> what it does in the game. */
@@ -30,19 +40,52 @@ const MEANING: Record<number, { action?: ActionName; label: string }> = {
   17: { label: 'Capture' }
 };
 
-function Btn({ pad, i, x, y, w = 26, h = 26, round = true }: { pad: PadSnapshot; i: number; x: number; y: number; w?: number; h?: number; round?: boolean }) {
+function Btn({
+  pad,
+  i,
+  x,
+  y,
+  w = 26,
+  h = 26,
+  round = true
+}: {
+  pad: PadSnapshot;
+  i: number;
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  round?: boolean;
+}) {
   const lit = !!pad.buttons[i];
-  const m = MEANING[i];
+  const m = MEANING[i < 2 ? actionSlots(pad.id)[i] : i];
   const ui = m?.action ? ACTION_UI[m.action] : undefined;
   return (
     <div
       data-button={i}
       data-lit={lit}
-      title={`${m?.label ?? i}${ui ? `: ${ui.label}` : ''}`}
+      title={`${i < 4 ? labels(pad.id)[i] : (m?.label ?? i)}${ui ? `: ${ui.label}` : ''}`}
       className={`absolute flex items-center justify-center border-2 text-[13px] text-white transition-transform ${round ? 'rounded-full' : 'rounded-md'} ${lit ? 'scale-125 border-amber-300 shadow-lg shadow-amber-300/60' : 'border-white/40 opacity-60'}`}
       style={{ left: x, top: y, width: w, height: h, background: ui?.color ?? '#64748b' }}
     >
-      {i<4 && <b data-letter={labels(pad.id)[i]} style={{position:'absolute',right:-6,bottom:-5,fontSize:12,lineHeight:'16px',width:16,borderRadius:10,textAlign:'center',background:'#10213b'}}>{labels(pad.id)[i]}</b>}
+      {i < 4 && (
+        <b
+          data-letter={labels(pad.id)[i]}
+          style={{
+            position: 'absolute',
+            right: -6,
+            bottom: -5,
+            fontSize: 12,
+            lineHeight: '16px',
+            width: 16,
+            borderRadius: 10,
+            textAlign: 'center',
+            background: '#10213b'
+          }}
+        >
+          {labels(pad.id)[i]}
+        </b>
+      )}
       {i === 17 ? <CameraIcon size={14} /> : ui ? <span className="scale-[0.55]">{ui.icon}</span> : null}
     </div>
   );
@@ -99,11 +142,13 @@ function PadPicture({ pad }: { pad: PadSnapshot }) {
 export function ControllerTester({ onDone }: { onDone: () => void }) {
   const [, setTick] = useState(0);
   const players = useGame((s) => s.players);
+  const learning = useRef<Lesson | null>(null);
   const exitSince = useRef(new Map<number, number>());
   const [exitProgress, setExitProgress] = useState(0);
   // leaving: the buttons pressed while testing must not also do something in the menu
   const done = useRef(onDone);
   done.current = () => {
+    learning.current = null;
     discardPendingPresses();
     onDone();
   };
@@ -111,15 +156,36 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     let raf = 0;
     const loop = (now: number) => {
-      // hold the "back" button to leave
       let most = 0;
-      for (const pad of padSnapshots()) {
-        if (pad.buttons[1]) {
-          const since = exitSince.current.get(pad.index) ?? now;
-          exitSince.current.set(pad.index, since);
-          most = Math.max(most, (now - since) / EXIT_HOLD_MS);
-        } else exitSince.current.delete(pad.index);
-      }
+      const pads = padSnapshots();
+      const lesson = learning.current;
+      if (lesson) {
+        exitSince.current.clear();
+        const pad = pads.find((p) => p.index === lesson.index && p.id === lesson.id && p.standard === lesson.standard);
+        if (!pad) learning.current = null;
+        else {
+          const down = pad.raw.slice(0, 4).flatMap((pressed, i) => (pressed ? [i] : []));
+          if (!down.length) {
+            lesson.release = false;
+            if (lesson.values.length === 4) {
+              learnSwitch(pad.id, pad.standard, lesson.values);
+              discardPendingPresses();
+              learning.current = null;
+            }
+          } else if (!lesson.release) {
+            lesson.release = true;
+            lesson.error = down.length !== 1 || lesson.values.includes(down[0]);
+            if (!lesson.error) lesson.values.push(down[0]);
+          }
+        }
+      } else
+        for (const pad of pads) {
+          if (pad.buttons[actionSlots(pad.id)[1]]) {
+            const since = exitSince.current.get(pad.index) ?? now;
+            exitSince.current.set(pad.index, since);
+            most = Math.max(most, (now - since) / EXIT_HOLD_MS);
+          } else exitSince.current.delete(pad.index);
+        }
       setExitProgress(Math.min(1, most));
       if (most >= 1) {
         done.current();
@@ -148,30 +214,108 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
       <div className="mb-3 flex items-center justify-between gap-2">
         <span className="text-sm font-bold">Controllers ({pads.length})</span>
         <button onClick={() => done.current()} className="rounded-full bg-emerald-500 px-3 py-1 text-xs font-bold active:scale-90">
-          Done
+          Klaar
         </button>
       </div>
-      {pads.length === 0 && <p className="text-sm text-white/70">No controller found. Plug one in and press any button on it (browsers only see a controller after a button press).</p>}
+      {pads.length === 0 && <p className="text-sm text-white/70">Sluit een controller aan en druk op een knop.</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         {pads.map((pad) => {
           const player = players.find((p) => p.source === `pad${pad.index}`);
+          const lesson = learning.current?.index === pad.index ? learning.current : null;
+          const keys = actionLabels(pad.id);
+          const isSwitch = layout(pad.id) === 'switch';
           return (
             <div key={pad.index} className="rounded-2xl bg-white/10 p-3 pt-8" data-pad={pad.index}>
               <PadPicture pad={pad} />
               <p className="mt-3 flex items-center gap-2 text-xs font-bold">
-                <span className="inline-block h-3 w-3 rounded-full" style={{ background: player?.color ?? 'transparent', border: '2px solid white' }} />
-                Port {pad.index + 1}: {pad.standard ? 'recognised by the browser' : 'not recognised, read as a DirectInput/Switch-style pad'}
+                <span
+                  className="inline-block h-3 w-3 rounded-full"
+                  style={{ background: player?.color ?? 'transparent', border: '2px solid white' }}
+                />
+                Controller {pad.index + 1} · {isSwitch ? 'HORI / Switch' : layout(pad.id) === 'xbox' ? 'Xbox' : 'USB'}
               </p>
               <p className="truncate text-[11px] text-white/60" title={pad.id}>
-                {pad.id}
+                {pad.standard ? 'Browser' : 'USB'} · {pad.id}
               </p>
-              <label className="text-sm">Knopplaatjes <select aria-label={'Knopplaatjes '+(pad.index+1)} className="rounded bg-slate-800 p-1" value={preference(pad.id)} onChange={e=>changeLabels(pad.id,e.target.value as Style)}>
-                {styles.map((s,i)=><option key={s} value={s}>{['Automatisch','Switch','Xbox','Posities'][i]}</option>)}
-              </select></label>
-              <p className="text-xs" data-layout={layout(pad.id)}>{labels(pad.id)[0]} kiezen · {labels(pad.id)[1]} terug · {labels(pad.id)[2]} boek · {labels(pad.id)[3]} geluid</p>
+              {lesson ? (
+                <div className="mt-2 rounded-xl bg-sky-950 p-3" data-calibrate={lesson.values.length} role="status">
+                  <div className="text-sm">HORI / Switch · {Math.min(4, lesson.values.length + 1)} van 4</div>
+                  <b className="text-lg text-amber-200">
+                    {lesson.release ? 'Laat de knop los' : 'Druk op ' + sequence[lesson.values.length]}
+                  </b>
+                  {lesson.error && <p className="text-xs">Probeer de aangegeven knop nog eens.</p>}
+                  <button
+                    className="mt-2 block text-sm underline"
+                    onClick={() => {
+                      learning.current = null;
+                      discardPendingPresses();
+                    }}
+                  >
+                    Annuleren
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <label className="my-1 block text-sm">
+                    Indeling{' '}
+                    <select
+                      disabled={!!learning.current}
+                      aria-label={'Indeling ' + (pad.index + 1)}
+                      className="rounded bg-slate-950 p-1"
+                      value={preference(pad.id)}
+                      onChange={(e) => {
+                        changeLabels(pad.id, e.target.value as Style);
+                        discardPendingPresses();
+                        exitSince.current.clear();
+                      }}
+                    >
+                      {styles.map((s, i) => (
+                        <option key={s} value={s}>
+                          {['Automatisch', 'HORI / Switch', 'Xbox', 'Posities'][i]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="text-xs" data-layout={layout(pad.id)}>
+                    <b>
+                      {keys[0]} {isSwitch ? 'rechts' : 'onder'} · kiezen en springen
+                    </b>
+                    <p>
+                      {keys[1]} terug · {keys[2]} boek · {keys[3]} geluid
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!!learning.current}
+                    className="my-2 rounded-full bg-teal-700 px-3 py-1 text-sm font-bold disabled:opacity-40"
+                    onClick={() => {
+                      learning.current = {
+                        id: pad.id,
+                        index: pad.index,
+                        standard: pad.standard,
+                        values: [],
+                        release: true,
+                        error: false
+                      };
+                    }}
+                  >
+                    HORI instellen
+                  </button>
+                  <p className="text-xs text-white/80">
+                    {isSwitch && calibrated(pad.id, pad.standard)
+                      ? '✓ Ingesteld voor dit type controller.'
+                      : 'Ziet de browser je HORI als Xbox? Leer het spel de vier knoppen.'}
+                  </p>
+                </>
+              )}
               <div className="mt-2 flex flex-wrap gap-1" data-raw>
                 {pad.raw.map((down, i) => (
-                  <span key={i} data-raw-button={i} data-lit={down} className={`min-w-6 rounded px-1 text-center text-[11px] font-bold ${down ? 'bg-amber-400 text-slate-900' : 'bg-white/10 text-white/50'}`}>
+                  <span
+                    key={i}
+                    data-raw-button={i}
+                    data-lit={down}
+                    className={`min-w-6 rounded px-1 text-center text-[11px] font-bold ${down ? 'bg-amber-400 text-slate-900' : 'bg-white/10 text-white/50'}`}
+                  >
                     {i}
                   </span>
                 ))}
@@ -181,7 +325,7 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
         })}
       </div>
       <p className="mt-3 text-center text-xs text-white/60">
-        Hold the right face button to go back
+        Houd de terugknop ingedrukt om af te sluiten.
         <span className="ml-2 inline-block h-2 w-24 overflow-hidden rounded-full bg-white/15 align-middle">
           <span className="block h-full bg-amber-400" style={{ width: `${exitProgress * 100}%` }} />
         </span>

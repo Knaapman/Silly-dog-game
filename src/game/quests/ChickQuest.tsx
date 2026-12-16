@@ -4,7 +4,7 @@ import { gameClock, useGameFrame } from '../clock';
 import { players, canBoard } from '../runtime';
 import { playXylo, playCheer, playCheep } from '../audio';
 import { burstConfetti, ring } from '../fx';
-import { labels } from '../../ui/padLabels';
+import { actionLabels as labels } from '../../ui/padLabels';
 import { getInput, padIdOf, type SourceId } from '../input';
 import { useGame } from '../store';
 import { chick } from '../lands/farm-art';

@@ -1,5 +1,5 @@
 import { rebuildGraphics } from '../game/graphicsRecovery';
-import {labels,layout} from './padLabels';
+import {actionLabels,layout} from './padLabels';
 import {getConnectedPads} from '../game/input';
 import { useSaveWarning } from '../game/storage';
 import { simpleControls,setSimpleControls,resetSimpleControls,resetAssistance } from '../game/assist';
@@ -525,8 +525,8 @@ export function GrownUpMenu() {
         <div className="mt-5 grid gap-4 sm:grid-cols-[auto_1fr_1fr]">
           <div className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-white/10 p-3">
             {Array.from(new Map((getConnectedPads().length?getConnectedPads():[{id:''}]).map(p=>[layout(p.id),p.id] as const))).map(([style,id])=>{
-              const keys=labels(id);
-              return <div key={style} className="flex flex-col items-center gap-2 text-xs"><ButtonDiamond size={36} keys={keys}/><span>{keys[0]} kiezen · {keys[1]} terug</span></div>
+              const keys=actionLabels(id);
+              return <div key={style} className="flex flex-col items-center gap-2 text-xs"><ButtonDiamond size={36} keys={keys} right={style==='switch'}/><span>{keys[0]} kiezen · {keys[1]} terug</span></div>
             })}
             <div className="flex gap-2 text-xs">
               <span className="rounded-md bg-white/20 px-2 py-1" title="Shoulder buttons (bumpers)">{isSwitch?'L R':'LB RB'} = {ACTION_UI.flop.icon}</span>
@@ -544,7 +544,7 @@ export function GrownUpMenu() {
           <KeyboardLegend source="kb2" color="#3b82f6" />
         </div>
         <p className="mt-4 text-center text-sm text-white/75">
-          Press a button on each controller to join, up to 4 players. In the neighbourhood press the top face button (R on keyboard) to use your talent. V or the right stick button opens the map. Press B on the keyboard for the photo book. Pick a picture to get a clue. For a reunion, press the left stick or H (player 2 uses N). Tap Select to change animal, tap Start to change hat. Hold Start to open this menu (D-pad to move, bottom button to choose, right button to close); hold Select to leave. If a controller disconnects, its animal naps until it comes back. Magic food on the plaza table: beans (poop button = rocket), mushroom (giant), chili (noise button = fire). Sit on the big toilet and poop to get flushed. Land on a friend's back to ride piggyback. Lick a friend to drag them along, lick again to throw them; jump to wriggle free. Golden stars unlock new hats: walk into one on the hat rack to wear it. Every silly thing earns a sticker, and new animals join at 3, 7, 12 and 18 stickers. Now and then there's a surprise: catch the golden chicken, jump into the floating present, splash in the rain puddles. Keyboard can host two players; <kbd className="rounded bg-white/20 px-1">Esc</kbd> opens this menu.
+          Press a button on each controller to join, up to 4 players. In the neighbourhood press the top face button (R on keyboard) to use your talent. V or the right stick button opens the map. Press B on the keyboard for the photo book. Pick a picture to get a clue. For a reunion, press the left stick or H (player 2 uses N). Tap Select to change animal, tap Start to change hat. Hold Start to open this menu (D-pad to move, A to choose, B to close); hold Select to leave. If a controller disconnects, its animal naps until it comes back. Magic food on the plaza table: beans (poop button = rocket), mushroom (giant), chili (noise button = fire). Sit on the big toilet and poop to get flushed. Land on a friend's back to ride piggyback. Lick a friend to drag them along, lick again to throw them; jump to wriggle free. Golden stars unlock new hats: walk into one on the hat rack to wear it. Every silly thing earns a sticker, and new animals join at 3, 7, 12 and 18 stickers. Now and then there's a surprise: catch the golden chicken, jump into the floating present, splash in the rain puddles. Keyboard can host two players; <kbd className="rounded bg-white/20 px-1">Esc</kbd> opens this menu.
         </p>
         </>
         )}

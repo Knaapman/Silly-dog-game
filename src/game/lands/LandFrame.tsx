@@ -1,63 +1,72 @@
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
+import { CanvasTexture, SRGBColorSpace } from 'three';
 
-import { Sculpt } from '../player/sculpt';
-import type { lands, Land } from './themes';
-
-type Theme = (typeof lands)[Land];
-function landscape(t?: Theme) {
-  const s = new Sculpt(true);
-  if (t) {
-    // Small flecks in the surface and a line of marching footprints at the gate.
-    for (let i = 0; i < 9; i++) {
-      const x = (i % 2 ? 1 : -1) * 0.34,
-        z = 7 + i * 0.96;
-      s.oval('#fff9dc', [x, 0.007, z], [0.17, 0.02, 0.15]);
-      for (let k = -1; k <= 1; k++) s.oval('#fff9dc', [x + k * 0.15, 0.007, z + 0.19 - 0.06 * Math.abs(k)], [0.064, 0.018, 0.069]);
-    }
+// A flush return tile at the actual hold-to-go-home position. Crossing it
+// on the coast path must not take the player through a miniature building.
+function homeTile() {
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 384;
+  const c = tile.getContext('2d')!;
+  c.translate(192, 192);
+  const circle = (x: number, y: number, r: number, color: string) => {
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fillStyle = color;
+    c.fill();
+  };
+  const navy = '#265363',
+    cream = '#fff3c9';
+  circle(0, 0, 191, navy);
+  circle(0, 0, 184, cream);
+  circle(0, 0, 172, '#1ca3aa');
+  circle(0, 0, 151, '#27c4c0');
+  for (let i = 0; i < 16; i++) {
+    const a = (2 * Math.PI * i) / 16;
+    circle(161 * Math.cos(a), 161 * Math.sin(a), 5, cream);
   }
-  // A miniature model of the red-roofed home on the glowing return pad.
-  s.oval('#49c5be', [0, 0.015, 16], [2.12, 0.1, 2.12]);
-  s.oval('#fff6de', [0, 0.055, 16], [1.84, 0.09, 1.84]);
-  s.sweep(
-    '#fff7d0',
-    [
-      [0, 0.17, 16.75],
-      [0, 1.62, 16.75]
-    ],
-    [1.25, 1.25],
-    0.58
-  );
-  s.sweep(
-    '#ff644d',
-    [
-      [-1.42, 1.45, 16.75],
-      [0, 2.53, 16.75],
-      [1.42, 1.45, 16.75]
-    ],
-    [0.25, 0.25, 0.25],
-    3.7
-  );
-  s.oval('#23afa8', [0, 0.65, 17.42], [0.43, 0.66, 0.17]);
-  s.oval('#ffe343', [0.19, 0.67, 17.57], [0.085, 0.085, 0.085]);
-  for (const k of [-1, 1]) s.oval('#ff6681', [0.13 * k, 1.73, 17.38], [0.17, 0.28, 0.18], [0, 0, -0.6 * k]);
-  return s.finish();
-}
-export function LandFrame({ theme }: { theme: Theme }) {
-  const ground = useMemo(() => landscape(theme), [theme]);
-  return (
-    <>
-      <mesh receiveShadow castShadow geometry={ground}>
-        <meshLambertMaterial vertexColors />
-      </mesh>
-    </>
-  );
+  c.lineJoin = c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(-81, -25);
+  c.lineTo(0, -95);
+  c.lineTo(81, -25);
+  c.lineTo(81, 88);
+  c.lineTo(-81, 88);
+  c.closePath();
+  c.strokeStyle = navy;
+  c.lineWidth = 16;
+  c.stroke();
+  c.fillStyle = cream;
+  c.fill();
+  c.beginPath();
+  c.moveTo(-106, -10);
+  c.lineTo(0, -106);
+  c.lineTo(106, -10);
+  c.lineWidth = 44;
+  c.stroke();
+  c.strokeStyle = '#ff5948';
+  c.lineWidth = 28;
+  c.stroke();
+  c.beginPath();
+  c.arc(0, 40, 36, Math.PI, 0);
+  c.lineTo(36, 93);
+  c.lineTo(-36, 93);
+  c.fillStyle = navy;
+  c.fill();
+  circle(18, 58, 7, '#ffcb46');
+  circle(0, -37, 14, '#ff7755');
+  const map = new CanvasTexture(tile);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
 }
 
-export function YardDoor() {
-  const door = useMemo(() => landscape(), []);
+export function LandFrame() {
+  const map = useMemo(homeTile, []);
+  useEffect(() => () => map.dispose(), [map]);
   return (
-    <mesh geometry={door}>
-      <meshLambertMaterial vertexColors />
+    <mesh rotation-x={-Math.PI / 2} position={[0, 0.034, 16]} receiveShadow>
+      <planeGeometry args={[4.2, 4.2]} />
+      <meshLambertMaterial map={map} alphaTest={0.5} />
     </mesh>
   );
 }

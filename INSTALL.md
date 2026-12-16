@@ -110,12 +110,21 @@ Elke kleur houdt per parcours een eigen snelste tijd bij. De ster toont de tijd 
 
 ## Knoppen van de HORI Pad Mini
 
-**B** onder is springen en kiezen. **A** rechts is kopstoot en terug. **Y** links is likken of vastpakken en wisselt tussen kaart en boek. **X** boven maakt geluid en gebruikt je talent. Houd **+** vast voor het oudermenu. Bij het controllerpictogram kun je de knopplaatjes per model op Switch zetten als de browser de naam van de controller niet herkent. Dat verandert alleen de plaatjes.
+**A rechts** is kiezen en springen. **B onder** is terug in het menu en een kopstoot tijdens het spelen. **Y links** is likken of vastpakken en wisselt tussen kaart en boek. **X boven** maakt geluid en gebruikt je talent.
+
+Ziet Windows de HORI als een Xbox-controller, of reageert een verkeerde knop?
+
+1. Houd **+** vast of druk op **Esc**. Open het controllerpictogram.
+2. Klik bij de aangesloten controller op **HORI instellen**.
+3. Druk op **A rechts**, **B onder**, **X boven** en **Y links**. Laat elke knop los voordat je de volgende indrukt.
+4. Controleer of de juiste knoppen oplichten en klik op **Klaar**.
+
+De browser onthoudt dit voor hetzelfde type controller en dezelfde aansluiting via de driver. Twee identieke controllers met dezelfde browsernaam delen de instelling. Je kunt via **Indeling** ook terug naar Xbox.
 
 ## De buurt verkennen
 
 Kies **Spelen** en tik op een dier. Met **WASD** loop je, met **Spatie** spring je en met **R**
-maak je geluid. Op een controller gebruik je de linker stick, de onderste knop en de bovenste knop.
+maak je geluid. Op een controller gebruik je de linker stick, de springknop en de bovenste knop.
 Op een tablet sleep je links om te lopen. De groene knop is springen, de gele knop is geluid maken.
 
 Probeer eens te blaffen bij de slapende opa. Of klim in de wasmachine. Speel je samen, ga dan met
@@ -132,7 +141,7 @@ Probeer in de buurt eens het volgende.
 - Roep op de twee sterren om meubels te wisselen. Bij de hamer in de tuin bouw je samen een boomhut.
 - Toeter in de winkelwagen voor het huis van opa. Rijd daarna langs de trampoline.
 - Stap samen in de brandweerwagen. De eerste rijdt en de tweede richt de slang. Tik op geel voor een straal of houd vast om te blijven spuiten.
-  Wissel bij stilstand met de rechter actieknop of **E**. Een derde speler wijst een bloem aan door ernaast te gaan staan.
+  Wissel bij stilstand met **B** of **E**. Een derde speler wijst een bloem aan door ernaast te gaan staan.
   Alleen kun je zelf rijden en spuiten. Geef drie bloemen water voor een regenboog.
 - Ga samen onder de regenboog bij de camera staan en roep. De dieren poseren vanzelf.
 - Roep bij het kampvuur om een dansfeest te starten. Spontane verrassingen kun je uitzetten in het oudermenu.

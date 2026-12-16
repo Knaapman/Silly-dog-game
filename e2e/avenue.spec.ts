@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { Game } from './game';
+import { lanes, sidePaths, branches } from '../src/game/lands/park-plan';
+import { zones } from '../src/game/worldspace';
 
 // Start on the farm side. The original north exit was behind a solid bedroom
 // wall, and walking the middle of the painted lane ran straight into the bus.
@@ -32,6 +34,43 @@ test('walk from the south approach past the station to the mountain and back wit
     await page.keyboard.up(key);
     expect((p.z - target) * d, JSON.stringify(p)).toBeGreaterThanOrEqual(0);
     await g.seconds(0.5, true);
+  }
+  g.expectNoErrors();
+});
+
+test('all nine districts have room for a dog on the painted approaches', async ({ page }) => {
+  const g = new Game(page);
+  await page.goto('/?test=1');
+  await page.waitForFunction(() => !!(window as any).__silly?.world && typeof (window as any).__silly?.step === 'function');
+  await g.state("g=>g.start('kb1',false,-1)");
+  await page.evaluate(() => {
+    const s = (window as any).__silly;
+    s.useBook.setState({ found: ['wake', 'egg', 'cart', 'ducks', 'water', 'mud'] });
+    s.useSettings.getState().set({ quality: 'low', buddy: false });
+  });
+  await g.seconds(1);
+  const paths = [...lanes, ...sidePaths, ...branches.slice(-2)].flat();
+  for (const area of zones) {
+    await g.teleport(0, area.x, 1, area.z);
+    await g.seconds(0.25);
+    await g.seconds(0.65);
+    const points = paths.filter(([x, z]) => Math.abs(x - area.x) <= area.w / 2 + 6 && Math.abs(z - area.z) <= area.h / 2 + 6);
+    const result = await page.evaluate(
+      ({ points, name }) => {
+        const s = (window as any).__silly;
+        const shape = new s.rapier.Ball(0.65);
+        const blocked: number[][] = [];
+        for (const [x, z] of points) {
+          s.world.intersectionsWithShape({ x, y: 0.98, z }, { x: 0, y: 0, z: 0, w: 1 }, shape, (c: any) => {
+            if (!c.isSensor() && c.parent()?.isFixed()) blocked.push([x, z]);
+            return true;
+          });
+        }
+        return { loaded: !!s.scene.getObjectByName('World ' + name), blocked };
+      },
+      { points, name: area.name }
+    );
+    expect(result, area.name).toEqual({ loaded: true, blocked: [] });
   }
   g.expectNoErrors();
 });

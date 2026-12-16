@@ -1,3 +1,4 @@
+import { effectiveQuality, parkView, useSettings } from '../settings';
 import { useEffect, useMemo } from 'react';
 import * as T from 'three';
 import { towers, ramp, slope } from '../village/dream-gardens';
@@ -101,6 +102,7 @@ function landmarks() {
 // View space is evaluated separately for each split-screen camera. Fade in
 // silhouettes as local scenery disappears into fog, even for distant siblings.
 const vertexShader = `
+ uniform float horizon;
  varying vec3 tint;
  varying float opacity;
  void main(){
@@ -108,7 +110,7 @@ const vertexShader = `
    float d=length(p.xyz);
    float light=.82+.18*dot(normal,normalize(vec3(-.6,.8,.4)));
    #ifdef LANDMARK
-    opacity=smoothstep(36.,58.,d);
+    opacity=smoothstep(horizon*.68,horizon,d);
     // Keep the silhouette just in front of its fog-coloured detailed twin.
     p.xyz*=1.-.065*opacity;
     float mist=.13+.46*smoothstep(46.,230.,d);
@@ -136,6 +138,8 @@ export function Panorama({ anchor }: { anchor: number }) {
   const origin = zone(anchor);
   const scenery = useMemo(ridges, []);
   const sights = useMemo(landmarks, []);
+  const horizon = parkView[useSettings(effectiveQuality)].horizon;
+  const uniforms = useMemo(() => ({ horizon: { value: horizon } }), [horizon]);
   useEffect(
     () => () => {
       scenery.dispose();
@@ -154,6 +158,7 @@ export function Panorama({ anchor }: { anchor: number }) {
           fog={false}
           transparent
           defines={distant}
+          uniforms={uniforms}
           vertexShader={vertexShader}
           fragmentShader={fragmentShader}
         />

@@ -14,9 +14,9 @@ async function play(browser: Browser) {
   await game.join('kb2');
   // a HORIPAD joins too, and jumps, licks and poops along
   await page.evaluate(() => (window as any).__addPad(0, '', 'HORIPAD S (Vendor: 0f0d Product: 00c1)'));
-  await game.pad(0, 1);
+  await game.pad(0, 2);
   await game.seconds(1);
-  for (const b of [1, 0, 7, 2, 1]) {
+  for (const b of [2, 0, 7, 1, 2]) {
     await game.pad(0, b, 0.2);
     await game.seconds(0.3);
   }

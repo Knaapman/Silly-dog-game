@@ -55,7 +55,7 @@ test(`soak: four robots play for ${MINUTES} minutes and nothing keeps growing`, 
     (window as any).__addPad(1, '', 'HORIPAD S (Vendor: 0f0d Product: 00c1)');
   });
   await game.pad(0, 0);
-  await game.pad(1, 1);
+  await game.pad(1, 2);
   await game.seconds(1.5);
   await page.evaluate(() => (window as any).__silly.audio.unlockAudio());
 

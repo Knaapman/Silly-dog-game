@@ -418,7 +418,7 @@ const PICK_GO: ActionName[] = ['jump', 'bonk', 'lick', 'noise', 'flop', 'poop', 
 /**
  * Choosing an animal (Select opens the row of faces; joining with a button does too): left /
  * right looks through the animals, and the animal changes as you go; up / down through its
- * coats; Select shows the next animal; any other button goes and plays. True while the faces are up: the animal waits meanwhile.
+ * coats; Select shows the next animal; confirm starts play. True while the faces are up: the animal waits meanwhile.
  */
 export function choosing(f: FrameCtx): boolean {
   const { s, input, slot } = f;
@@ -446,6 +446,7 @@ export function choosing(f: FrameCtx): boolean {
   const lean = ax > 0.6 && ax >= az ? Math.sign(input.x) : az > 0.6 ? 2 * Math.sign(input.z) : Math.max(ax, az) < 0.3 ? 0 : s.pickDir;
   if (!s.picking) {
     s.picking = true;
+    s.previousAnimal = { species: me.species, coat: me.coat };
     s.pickAge = 0;
     s.pickIdle = 0;
     s.pickDir = lean;
@@ -462,7 +463,16 @@ export function choosing(f: FrameCtx): boolean {
   if(s.pickAge>PICK_GRACE&&input.pressed.flop&&game.players.filter(p=>!p.bot).length<4) {
     game.changeProfile(slot);playTap();return true;
   }
-  const go = s.pickAge > PICK_GRACE && PICK_GO.some((a) => input.pressed[a]);
+  // On a controller B cancels the preview, including its coat. The jump
+  // button is the only face button that confirms an animal.
+  const pad = f.source.startsWith('pad');
+  if (pad && s.pickAge > PICK_GRACE && input.pressed.bonk && s.previousAnimal) {
+    game.setSpecies(slot, s.previousAnimal.species);
+    game.setCoat(slot, s.previousAnimal.coat);
+    game.setPicking(slot, false);
+    return true;
+  }
+  const go = s.pickAge > PICK_GRACE && (pad ? input.pressed.jump : PICK_GO.some((a) => input.pressed[a]));
   if (go || s.pickIdle > PICK_IDLE) game.setPicking(slot, false);
   return true;
 }

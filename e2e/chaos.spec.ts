@@ -94,7 +94,7 @@ test(`chaos: four players mashing everything for three minutes (seed ${seed})`, 
     (window as any).__addPad(1, '', 'HORIPAD S (Vendor: 0f0d Product: 00c1)');
   });
   await game.pad(0, 0);
-  await game.pad(1, 1);
+  await game.pad(1, 2);
   await game.seconds(1.5);
   expect(await game.state<number>('(g) => g.players.length')).toBe(4);
 

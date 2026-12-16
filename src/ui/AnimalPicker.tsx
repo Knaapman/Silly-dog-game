@@ -1,4 +1,4 @@
-import {labels} from './padLabels';
+import {actionLabels,actionSlots} from './padLabels';
 import './picker.css';
 import { useEffect } from 'react';
 import { narrate } from '../game/village/places';
@@ -60,7 +60,8 @@ function PickerRow({ player, open, paired }: { player: PlayerInfo; open: Species
   const face = 'h-[min(8.5vw,3.6rem)] w-[min(8.5vw,3.6rem)] text-[min(6vw,2.4rem)]';
   const go = ACTION_UI.jump;
   const controller = player.source.startsWith('pad');
-  const confirm = controller ? labels(player.padId)[0]+' · Onderste knop' : player.source === 'kb1' ? 'Spatie' : player.source === 'kb2' ? 'Enter' : 'Tik';
+  const right = actionSlots(player.padId)[0] === 1;
+  const confirm = controller ? actionLabels(player.padId)[0] + (right ? ' · Rechterknop' : ' · Onderste knop') : player.source === 'kb1' ? 'Spatie' : player.source === 'kb2' ? 'Enter' : 'Tik';
   const available = useGame((s) => s.players.filter((k) => !k.bot).length < 4);
   const local = useJourney((s) => s.island !== null && s.island < 0);
   const explain = useGame((s) => s.players.filter((k) => k.picking).length === 1) && local;
@@ -165,10 +166,10 @@ function PickerRow({ player, open, paired }: { player: PlayerInfo; open: Species
               <g fill="#bfdae3">
                 <circle cx="10" cy="20" r="4.3" />
                 <circle cx="21" cy="9" r="4.3" />
-                <circle cx="32" cy="20" r="4.3" />
+                <circle cx={right ? 21 : 32} cy={right ? 30 : 20} r="4.3" />
               </g>
-              <circle cx="21" cy="30" r="8.3" fill="#42e578" stroke="white" strokeWidth="2" />
-              <text x="21" y="34" fill="#143044" fontSize="12" fontWeight="bold" textAnchor="middle">{labels(player.padId)[0]}</text>
+              <circle cx={right ? 31 : 21} cy={right ? 20 : 30} r="8.3" fill="#42e578" stroke="white" strokeWidth="2" />
+              <text x={right ? 31 : 21} y={right ? 24 : 34} fill="#143044" fontSize="12" fontWeight="bold" textAnchor="middle">{actionLabels(player.padId)[0]}</text>
             </svg>
           ) : (
             <svg viewBox="0 0 36 36" className="picker-confirm" aria-hidden>

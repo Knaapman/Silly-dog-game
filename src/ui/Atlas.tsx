@@ -1,4 +1,4 @@
-import { labels } from './padLabels';
+import { actionLabels as labels } from './padLabels';
 import { padIdOf } from '../game/input';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
 import { PlayerShapeIcon } from './PlayerShapeIcon';

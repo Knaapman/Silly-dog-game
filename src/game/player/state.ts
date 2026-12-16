@@ -1,3 +1,4 @@
+import type { Species } from '../config';
 import * as THREE from 'three';
 import type { PowerKind } from '../runtime';
 
@@ -38,6 +39,7 @@ export function createState(spawn: THREE.Vector3) {
     noiseTime: 0,
     /** The animal picker, as this animal last saw it: open, for how long, idle for how long, which way the stick leans. */
     picking: false,
+    previousAnimal: null as { species: Species; coat: number } | null,
     pickAge: 0,
     pickIdle: 0,
     pickDir: 0,

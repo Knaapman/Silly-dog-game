@@ -31,14 +31,14 @@ test('a controller starts the game, joins, naps when unplugged and wakes when ba
   game.expectNoErrors();
 });
 
-test('HORI Pad Mini (Switch layout, not recognised by the browser): bottom button jumps', async ({ page }) => {
+test('HORI Pad Mini (Switch layout, not recognised by the browser): A on the right jumps', async ({ page }) => {
   const game = new Game(page);
   await game.withPads();
   await game.open();
   await page.evaluate(() => (window as any).__addPad(0, '', 'HORIPAD S (Vendor: 0f0d Product: 00c1)'));
-  await game.pad(0, 1, 0.1); // B (bottom) starts the game
+  await game.pad(0, 2, 0.1); // A (right) starts the game
   await game.seconds(2);
-  // joining with a button: first choose an animal. The stick looks through them, B picks.
+  // joining with a button: first choose an animal. The stick looks through them, A picks.
   expect(await game.state<boolean>('(g) => !!g.players[0].picking')).toBe(true);
   await expect(page.getByTestId('animal-picker-0')).toBeVisible();
   const stick = (x: number) => page.evaluate((x) => ((window as any).__pads[0].axes[0] = x), x);
@@ -47,17 +47,17 @@ test('HORI Pad Mini (Switch layout, not recognised by the browser): bottom butto
   await stick(0);
   await game.seconds(0.1);
   expect(await game.state<string>('(g) => g.players[0].species')).toBe('goat');
-  await game.pad(0, 1, 0.1);
+  await game.pad(0, 2, 0.1);
   expect(await game.state<boolean>('(g) => !!g.players[0].picking')).toBe(false);
   await game.seconds(2);
   const y0 = (await game.player()).y;
-  await game.pad(0, 1, 0.1); // B again: jump
+  await game.pad(0, 2, 0.1); // A again: jump
   expect(await game.maxY(0, 0.6)).toBeGreaterThan(y0 + 1);
 
-  // A (right) is the headbutt, not a jump
+  // B (bottom) is the headbutt, not a jump
   await game.seconds(1);
   const y1 = (await game.player()).y;
-  await game.pad(0, 2, 0.1);
+  await game.pad(0, 1, 0.1);
   expect(await game.maxY(0, 0.5)).toBeLessThan(y1 + 0.3);
   game.expectNoErrors();
 });
@@ -83,7 +83,7 @@ test('mouse start, two pads and a shared atlas controlled by the opener', async 
   expect(await players(game)).toMatchObject([{ source: 'pad0' }, { source: 'pad1' }]);
   await expect(page.locator('.picker-preview')).toHaveCount(2);
   await game.seconds(0.65);
-  await game.pad(0, 1);
+  await game.pad(0, 2);
   await game.pad(1, 0);
   await game.seconds(0.3);
   await game.pad(0, 11);
@@ -97,7 +97,7 @@ test('mouse start, two pads and a shared atlas controlled by the opener', async 
   await expect(focus).toHaveAttribute('data-place', initial!);
   await hat(-0.428);
   await expect(focus).not.toHaveAttribute('data-place', initial!);
-  await game.pad(0, 2);
+  await game.pad(0, 1);
   await expect(atlas).toBeHidden();
   game.expectNoErrors();
 });

@@ -1,6 +1,7 @@
 // Unified input: keyboard (two players), up to 4 gamepads and on-screen touch controls.
 // pollInputs() runs once per frame; players read their frame with getInput(source).
 
+import { actionSlots, calibrated, layout } from './padProfile';
 import { TEST_MODE } from './testMode';
 
 /** 'bot' is the computer buddy (its input is made by buddy.ts, not read from a device). */
@@ -79,7 +80,7 @@ export const KEYMAPS: Record<'kb1' | 'kb2', KeyMap> = {
   }
 };
 
-// Standard gamepad layout: 0 bottom, 1 right, 2 left, 3 top face button.
+// Game slots after applying the controller profile. Both gameplay and menus use them.
 const PAD_BUTTONS: Record<ActionName, number[]> = {
   jump: [0],
   bonk: [1],
@@ -163,19 +164,16 @@ export function inputTime() {
 let installed = false;
 let anyKeyListener: ((code: string) => void) | null = null;
 
-// Pads the browser doesn't recognise ("non-standard" mapping) report their buttons in
-// DirectInput order: HORIPAD / other Switch-style wired pads, generic USB pads and PlayStation
-// pads in D-mode all use left, bottom, right, top, L, R, ZL, ZR, -, +, LS, RS, Home, Capture,
-// with the D-pad on a hat axis. Translate that to standard positions so "bottom = jump" holds
-// whatever letters are printed on the buttons (Home -> 16 and Capture -> 17, like Chrome does
-// for Switch pads it does recognise).
+// DirectInput: left, bottom, right, top, L, R, ZL, ZR, -, +, LS, RS,
+// Home, Capture. Expose physical positions to the tester before binding actions.
 const DINPUT_TO_STANDARD = [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, -1, -1, -1, -1, 12, 13];
-
-/** Button states in standard-gamepad order (0 bottom, 1 right, 2 left, 3 top, ...). */
-function padButtons(gp: Gamepad): boolean[] {
+function physicalButtons(gp:Gamepad) {
   const raw = gp.buttons.map((b) => b.pressed || b.value > 0.5);
-  if (gp.mapping === 'standard') return raw;
-  const buttons = DINPUT_TO_STANDARD.map((i) => i >= 0 && !!raw[i]);
+  const standard=gp.mapping==='standard';
+  const order = layout(gp.id)==='switch' && calibrated(gp.id, standard);
+  const buttons = standard ? (order ? raw.slice() : raw) : DINPUT_TO_STANDARD.map((i) => i >= 0 && !!raw[i]);
+  if(order) for(let i=0;i<4;i++) buttons[i]=!!raw[order[i]];
+  if (standard) return buttons;
   // Promote the hat before sampling edges. Navigation, joining and walking then
   // receive the same directions, including short taps between rendered frames.
   const [x, z] = hatDirection(gp);
@@ -183,6 +181,12 @@ function padButtons(gp: Gamepad): boolean[] {
   buttons[13] = z > 0;
   buttons[14] = x < 0;
   buttons[15] = x > 0;
+  return buttons;
+}
+
+function padButtons(gp:Gamepad){
+  const buttons=physicalButtons(gp);
+  if(actionSlots(gp.id)[0]===1) [buttons[0],buttons[1]]=[buttons[1],buttons[0]];
   return buttons;
 }
 
@@ -493,7 +497,7 @@ export type PadSnapshot = {
   standard: boolean;
   /** Buttons exactly as the pad reports them. */
   raw: boolean[];
-  /** The same buttons in standard positions (what the game uses): 0 bottom, 1 right, ... 17 Capture. */
+  /** Calibrated physical positions for the drawing: 0 bottom, 1 right, ... 17 Capture. */
   buttons: boolean[];
   stick: [number, number];
   dpad: [number, number];
@@ -501,7 +505,7 @@ export type PadSnapshot = {
 
 export function padSnapshots(): PadSnapshot[] {
   return getConnectedPads().map((gp) => {
-    const buttons = padButtons(gp);
+    const buttons = physicalButtons(gp);
     return {
       index: gp.index,
       id: gp.id,
