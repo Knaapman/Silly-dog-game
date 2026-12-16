@@ -29,7 +29,7 @@ function walking(p: PlayerRuntime) {
 // The honey-coloured bus is a physical entrance to the travel map.
 export function Station() {
   const model = useRef<T.Group>(null);
-  useSeeThrough(model, 1.9, -16.5, 2.4);
+  useSeeThrough(model, 3.18, -16.5, 1.95);
   const chimney = useRef(0);
   const boarded = useRef(-1);
   const bus = useMemo(() => {
@@ -74,7 +74,7 @@ export function Station() {
     const now = gameNow();
     if (chimney.current < now) {
       chimney.current = now + 800;
-      emit('puff', [3.5, 1, -17.7], { count: 2, color: ['#e2f5ff', '#fff'], up: 2.6, gravity: 0.05, speed: 0.7, size: 0.4 });
+      emit('puff', [4.45, 1, -17.7], { count: 2, color: ['#e2f5ff', '#fff'], up: 2.6, gravity: 0.05, speed: 0.7, size: 0.4 });
     }
     for (const p of players.values()) {
       if (!walking(p) || p.position.distanceToSquared(busStop) > 10) continue;
@@ -88,19 +88,19 @@ export function Station() {
     }
   });
   return (
-    <group position={[1.9, 0, -16.5]}>
+    <group position={[3.18, 0, -16.5]}>
       <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[1.8, 1.34, 1.12]} position-y={1.34} />
+        <CuboidCollider args={[1.54, 1.34, 1.12]} position-y={1.34} />
       </RigidBody>
       <group ref={model}>
-        <mesh geometry={bus} castShadow receiveShadow>
+        <mesh scale={[.82,.88,.92]} geometry={bus} castShadow receiveShadow>
           <meshLambertMaterial vertexColors />
         </mesh>
       </group>
     </group>
   );
 }
-const busStop = new T.Vector3(1.9, 0.65, -14.25);
+const busStop = new T.Vector3(3.18, 0.65, -14.25);
 
 // An animal-postman with a sealed envelope runs away the first time, then comes to say hello.
 export function PostCat() {

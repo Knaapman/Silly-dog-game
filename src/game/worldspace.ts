@@ -226,7 +226,7 @@ for (const [i, j] of [
     east = a.z === b.z || i === 5;
   const ax = a.x + (east ? a.w / 2 : 0),
     az = a.z + (east ? (i === 1 ? 9 : 0) : a.h / 2);
-  const bx = j === 9 && !east ? ax : b.x - (east ? b.w / 2 : j === 1 ? 5 : 0),
+  const bx = j === 9 && !east ? ax : b.x - (east ? b.w / 2 : 0),
     bz = j === 9 && east ? az : b.z - (east ? (j === 1 ? -9 : 0) : b.h / 2);
   const len = Math.hypot(bx - ax, bz - az),
     yaw = Math.atan2(bx - ax, bz - az);

@@ -48,10 +48,10 @@ export const terrainSize = [64, 48] as const;
 
 export function makeGround() {
   const tile = document.createElement('canvas');
-  const ppm = 40;
+  const ppm = 30;
   tile.width = terrainSize[0] * ppm;
   tile.height = terrainSize[1] * ppm;
-  const c = tile.getContext('2d', { alpha: false })!;
+  const c = tile.getContext('2d')!;
   const random = seededRandom(9116);
   const tau = Math.PI * 2;
   c.scale(ppm, ppm);
@@ -97,8 +97,8 @@ export function makeGround() {
   }
 
   // Baked contact shadows keep the paving readable even with mobile shadows off.
-  for (const z of [-23.8, 23.8]) for (let x = -30; x < 31; x += 1.2) spot(x, z, 2.55, '#1b6d487a');
-  for (const x of [-29.8, 29.8]) for (let z = -22; z < 23; z += 1.2) spot(x, z, 2.6, '#1b6d487a');
+  for (const z of [-23.8, 23.8]) for (let x = -30; x < 31; x += 1.2) if(Math.abs(x)>5) spot(x, z, 2.55, '#1b6d487a');
+  for (const x of [-29.8, 29.8]) for (let z = -22; z < 23; z += 1.2) if(Math.abs(z-9)>5) spot(x, z, 2.6, '#1b6d487a');
   for (const [x, z, r] of trees) {
     spot(x - 0.48 * r, z - 0.26 * r, r * 2.7, '#206547a3', 0.9);
     spot(x, z, r * 0.8, '#1b43399c');
@@ -109,11 +109,14 @@ export function makeGround() {
 
   function paths(fill: string, padding: number) {
     rect(-1.35 - padding, -4.5, 2.7 + 2 * padding, 23.5, fill, 1.2);
-    rect(-0.87 - padding, -17.9, 2.7 + 2 * padding, 15, fill, 1.2);
+    rect(-1.1 - padding, -27, 2.35 + 2 * padding, 24, fill, 1.15);
+    rect(-1.75-padding, -27,3.55+padding*2,8,fill,1.7);
+    rect(-2.41-padding,17,4.82+padding*2,11,fill,2.4);
+    for(const x of [-36,26])rect(x,6.52-padding,10,4.96+2*padding,fill);
     rect(-11.4 - padding, -4.88 - padding, 24.8 + 2 * padding, 2.38 + 2 * padding, fill, 1.16);
     for (const x of [-10, 12]) rect(x - 1.32 - padding, -5.1, 2.64 + 2 * padding, 12.1, fill, 0.18);
     oval(0, 0, 3.5 + padding, 3.5 + padding, fill);
-    rect(-0.75 - padding, -18.62 - padding, 5.25 + 2 * padding, 5.13 + 2 * padding, fill, 0.84);
+    rect(0.1 - padding, -18.62 - padding, 4.93 + 2 * padding, 5.13 + 2 * padding, fill, 0.84);
     oval(0, 18.5, 2.6 + padding, 2.2 + padding, fill);
   }
   paths('#67ab50', 0.23);
@@ -121,9 +124,9 @@ export function makeGround() {
   paths('#ffca7c', 0.084);
   paths('#ffdc9b', 0);
   // A small paved pull-in for the yellow bus.
-  rect(-0.5, -18.35, 4.76, 3.8, '#8499ab', 0.61);
-  for (let i = 0; i < 5; i++) rect(-0.33 + i * 0.92, -14.92, 0.74, 0.18, '#ffec9d', 0.062);
-  spot(1.9, -16.5, 2.52, '#261331b8', 0.72);
+  rect(1.33, -18.35, 3.78, 3.8, '#8499ab', 0.61);
+  for (let i = 0; i < 5; i++) rect(1.48 + i * 0.72, -14.92, 0.55, 0.18, '#ffec9d', 0.062);
+  spot(3.18, -16.5, 2.01, '#261331b8', 0.72);
   for (let i = 0; i < 180; i++) {
     const x = i < 60 ? 0 : i < 120 ? -10 : 12;
     const z = i < 60 ? -12 + random() * 32 : -4.9 + random() * 10;
@@ -134,8 +137,8 @@ export function makeGround() {
       const z = x === 0 ? -12.3 + 0.74 * i : -4.8 + 0.84 * i;
       if (x === 0 && z > -5.2) break;
       for (const side of [-1, 1]) {
-        rect(x + (x === 0 ? 0.48 : 0) + side * 1.14 - 0.08, z, 0.16, 0.66, '#df995555', 0.08);
-        rect(x + (x === 0 ? 0.48 : 0) + side * 1.14 - 0.08, z - 0.045, 0.16, 0.61, '#fff2cdab', 0.08);
+        rect(x + (x === 0 ? 0.06 : 0) + side * 1.04 - 0.08, z, 0.16, 0.66, '#df995555', 0.08);
+        rect(x + (x === 0 ? 0.06 : 0) + side * 1.04 - 0.08, z - 0.045, 0.16, 0.61, '#fff2cdab', 0.08);
       }
     }
   }
@@ -168,7 +171,7 @@ export function makeGround() {
   }
   paw(0, 0.12, 1.56, -0.1, '#da8555');
   paw(0, 0.02, 1.56, -0.1, '#fff1c8');
-  for (let i = 0; i < 9; i++) paw(i % 2 ? 0.76 : 0.2, -5.5 - i * 0.76, 0.204, i % 2 ? 0.28 : -0.28, '#d392506b');
+  for (let i = 0; i < 9; i++) paw(i % 2 ? 0.28 : -0.22, -5.5 - i * 0.76, 0.204, i % 2 ? 0.28 : -0.28, '#d392506b');
 
   // Round-ended main street. The crossings line up with the garden, plaza and shop.
   rect(-31, 5.25, 62, 7.5, '#71a947', 3.75);
@@ -185,6 +188,14 @@ export function makeGround() {
   for (const [x, z] of [...lamps, ...mailboxes]) spot(x, z, 0.66, '#38242373', 0.83);
   for (const x of [-20, 20]) paw(x, 6.28, 0.44, 0.03, '#e99872');
 
+  // Feather the grass into the park while the two layers of road overlap.
+  c.globalCompositeOperation='destination-in';
+  for(const [w,h] of [[32,0],[0,24]]){
+    const mask=c.createLinearGradient(-w,-h,w,h);
+    mask.addColorStop(0,'transparent');mask.addColorStop(.065,'#fff');mask.addColorStop(.935,'#fff');mask.addColorStop(1,'transparent');
+    c.fillStyle=mask;c.fillRect(-32,-24,2*32,2*24);
+  }
+  c.globalCompositeOperation='source-over';
   const map = new CanvasTexture(tile);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;

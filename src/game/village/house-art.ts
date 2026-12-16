@@ -33,10 +33,12 @@ export class Toys {
     this.place(r > 0 ? new RoundedBoxGeometry(...s, 1, r) : new T.BoxGeometry(...s), c, p, rot);
   }
   egg(c: string, p: V, s: V, rot: V = zero) {
-    this.place(new T.SphereGeometry(1, 12, 8).scale(...s), c, p, rot);
+    const r=Math.max(...s);
+    const segments=r<.22?6:r<.66?9:12;
+    this.place(new T.SphereGeometry(1,segments,Math.ceil(segments*2/3)).scale(...s),c,p,rot);
   }
   ring(c: string, p: V, r: number, thickness: number, rot: V = zero) {
-    this.place(new T.TorusGeometry(r, thickness, 7, 24), c, p, rot);
+    this.place(new T.TorusGeometry(r, thickness, r<.4?5:7, r<.4?14:24), c, p, rot);
   }
   disc(c: string, p: V, r: number, depth: number, rot: V = [Math.PI / 2, 0, 0], n = 24) {
     this.place(new T.CylinderGeometry(r, r, depth, n), c, p, rot);

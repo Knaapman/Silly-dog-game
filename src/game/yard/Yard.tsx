@@ -53,7 +53,7 @@ function Site() {
         <CuboidCollider position={[-6, 3, -7]} args={[1.18, 3, 1.17]} />
         <mesh position-y={0.012} rotation-x={-Math.PI / 2} receiveShadow>
           <planeGeometry args={[90, 90]} />
-          <meshLambertMaterial map={mat} />
+          <meshLambertMaterial map={mat} transparent depthWrite={false} />
         </mesh>
         <mesh ref={mast} geometry={art.mast} position={[-6, 0, -7]} castShadow receiveShadow>
           <meshLambertMaterial vertexColors />

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import {bridges,creek,lanes,branches,riverZ} from '../game/lands/park-plan';
 import { zone, zones } from '../game/worldspace';
 import { useJourney } from '../game/islands/journey';
 import { players } from '../game/runtime';
@@ -10,15 +11,9 @@ const ink = '#273452',
   cream = '#fff9db';
 const east = (x: number) => 400 + 1.78 * x,
   south = (z: number) => 275 + 1.25 * z;
-const river = 'M-10 349 C107 313 168 371 265 344 S384 337 457 344 S530 317 609 341 Q671 366 738 337';
-const trails = [
-  'M172 117 C241 59 314 179 400 117 S532 152 628 117',
-  'M172 275 C261 278 301 223 347 269 S484 310 513 281 S592 247 628 275',
-  'M172 413 C257 358 285 451 400 413 S504 460 606 403',
-  'M172 117 C108 190 229 206 172 275 S140 357 172 413',
-  'M400 117 C470 179 340 201 400 275 C437 325 347 360 400 413',
-  'M628 117 C691 173 550 211 628 275 C671 310 656 375 606 403'
-];
+const drawRoute = (p: [number,number][]) => 'M'+p.map(([x,z])=>east(x).toFixed(1)+' '+south(z).toFixed(1)).join('L');
+const river=drawRoute(creek)
+const trails=[...lanes,...branches].map(drawRoute);
 function Pine({ x, y, s = 1, snow = false }: { x: number; y: number; s?: number; snow?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -246,11 +241,7 @@ export function WalkingMap({ back }: { back: () => void }) {
               strokeDasharray={i === 2 ? '5 9' : undefined}
             />
           ))}
-          {[
-            [137, 343, 7],
-            [395, 338, 14],
-            [643, 349, 12]
-          ].map(([x, y, r]) => (
+          {bridges.map(a=>[east(a),south(riverZ(a)),0]).map(([x,y,r])=>(
             <g key={x} transform={`translate(${x} ${y}) rotate(${r})`}>
               <rect x="-11" y="-17" width="22" height="34" rx="3" fill="#d58547" stroke="#884a37" strokeWidth="3" />
               <path d="M-8 -12H8M-8 -4H8M-8 4H8M-8 12H8" stroke="#ffce80" strokeWidth="5" />

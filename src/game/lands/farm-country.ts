@@ -1,7 +1,6 @@
 import * as T from 'three';
 import { Model } from '../village/market-models';
-import { bales, gates, loft, pools, ramp, stones, trail, type Resident } from './farm-fields';
-import type { Vec2 } from '../layout';
+import { bales, gates, loft, pools, ramp, stones, type Resident } from './farm-fields';
 
 const wood = '#93553b',
   butter = '#ffca35',
@@ -92,29 +91,6 @@ export function sunflower() {
 }
 export function paths() {
   const m = new Model();
-  const lane = ([x, z]: Vec2, [u, v]: Vec2, w: number) => {
-    const angle = Math.atan2(u - x, v - z),
-      len = Math.hypot(u - x, v - z);
-    m.box('#f3d48f', [(x + u) / 2, 0.009, (z + v) / 2], [w, 0.014, len], 0, [0, angle, 0]);
-    m.add('#f3d48f', new T.CylinderGeometry(w / 2, w / 2, 0.016, 12), [x, 0.011, z], up);
-    for (let i = 1; i < len - 1; i += 1.17) {
-      const a = i / len;
-      for (const d of [-0.8, 0.8]) {
-        m.box(
-          '#dcb46f',
-          [x + (u - x) * a + d * Math.cos(angle), 0.024, z + (v - z) * a - d * Math.sin(angle)],
-          [0.36, 0.01, 0.139],
-          0,
-          [0, angle + d * 0.4, 0]
-        );
-      }
-    }
-  };
-  for (let i = 1; i < trail.length; i++) lane(trail[i - 1], trail[i], 4.6);
-  lane([5, 2], [31, 6], 3.7);
-  lane([-5, 2], [-31, -5.7], 3.7);
-  lane([-4, 10], [-14, 28], 3.4);
-  lane([9, -27], [23, -9], 3.4);
   for (const [x, z, w, d] of pools) {
     m.oval('#e59854', [x, 0.025, z], [w + 0.68, 0.049, d + 0.68], up, 20);
     m.oval('#8d523d', [x, 0.061, z], [w, 0.043, d], up, 20);
@@ -130,7 +106,7 @@ export function paths() {
     [-14, 34, 8, 6],
     [-17, 22, 10, 3]
   ]) {
-    m.oval('#90cf54', [x, 0.015, z], [w, 0.02, d], up, 16);
+    m.oval('#90cf54', [x, 0.005, z], [w*.43, 0.014, d*.54], up, 12);
   }
   return m.finish();
 }

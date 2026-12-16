@@ -118,6 +118,8 @@ const vertexShader = `
    #endif
    tint=mix(color*light,vec3(.69,.88,1.),mist);
    gl_Position=projectionMatrix*p;
+   // These two silhouettes are the only landscape beyond local fog.
+   gl_Position.z=min(gl_Position.z,gl_Position.w*(.99999-.00001*opacity));
  }
 `;
 const fragmentShader = `
@@ -143,10 +145,10 @@ export function Panorama({ anchor }: { anchor: number }) {
   );
   return (
     <group position={[-origin.x, 0, -origin.z]}>
-      <mesh geometry={scenery}>
+      <mesh frustumCulled={false} geometry={scenery}>
         <shaderMaterial vertexColors fog={false} vertexShader={vertexShader} fragmentShader={fragmentShader} />
       </mesh>
-      <mesh geometry={sights}>
+      <mesh frustumCulled={false} geometry={sights}>
         <shaderMaterial
           vertexColors
           fog={false}

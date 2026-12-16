@@ -163,7 +163,7 @@ function nearby(p: PlayerRuntime, stage: number | null): Cue | null {
   if (stage === lands.winter.id && Math.hypot(x + 8, z + 4) < 2.9) return 'winter';
   if (stage === lands.carnival.id && Math.abs(x) < 5.9 && z >= -9 && z <= -2.27 && y < 3) return 'carnival';
   if (stage !== VILLAGE) return null;
-  if ((x - 1.9) ** 2 + (y - 0.65) ** 2 + (z + 14.25) ** 2 <= 10) return 'bus';
+  if ((x - 3.18) ** 2 + (y - 0.65) ** 2 + (z + 14.25) ** 2 <= 10) return 'bus';
   if (Math.hypot(x, z - 18) < 1.86) return useBook.getState().found.length >= DREAM_COST ? 'moon' : 'closed';
   if (Math.hypot(x + 13, z - 0.7) < 2.4) return 'portrait';
   if (Math.hypot(x + 21, z - 19) < 3.2 && y < 3) return 'disco';

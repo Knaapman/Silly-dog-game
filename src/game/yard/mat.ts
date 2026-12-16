@@ -7,7 +7,7 @@ import { sites, pits } from './buildings';
 export function makeMat() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 2048;
-  const c = canvas.getContext('2d', { alpha: false })!;
+  const c = canvas.getContext('2d')!;
   c.scale(2048 / 90, 2048 / 90);
   c.translate(45, 45);
   const rand = seededRandom(216);
@@ -74,6 +74,10 @@ export function makeMat() {
   for (let i = 0; i < 4000; i++) {
     const r = rand() * 0.16 + 0.043;
     oval(rand() * 44 - 22, rand() * 44 - 22, r, r * 0.65, i % 3 ? '#e4ad65' : '#f9d290');
+  }
+  // Crossings open into the two pedestrian approaches.
+  for(const [w,paint] of [[5.47,'#c7995d'],[5.1,'#ffde99']] as const){
+    c.fillStyle=paint;c.fillRect(-w/2,-45,w,16);c.fillRect(26,-w/2,19,w);
   }
   const roads = () => {
     rect(-24, -29, 50, 58, 6);
@@ -178,6 +182,14 @@ export function makeMat() {
     c.stroke();
     c.restore();
   }
+  // Feather the grass into the park while the two layers of road overlap.
+  c.globalCompositeOperation='destination-in';
+  for(const [w,h] of [[45,0],[0,45]]){
+    const mask=c.createLinearGradient(-w,-h,w,h);
+    mask.addColorStop(0,'transparent');mask.addColorStop(.065,'#fff');mask.addColorStop(.935,'#fff');mask.addColorStop(1,'transparent');
+    c.fillStyle=mask;c.fillRect(-45,-45,2*45,2*45);
+  }
+  c.globalCompositeOperation='source-over';
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;

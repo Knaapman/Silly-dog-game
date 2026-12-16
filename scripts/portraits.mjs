@@ -20,7 +20,7 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '-
 try {
   const page = await browser.newPage({ viewport: { width: 512, height: 288 } });
   page.on('pageerror', console.error);
-  await page.goto(server.resolvedUrls.local[0] + '?test=1');
+  await page.goto(server.resolvedUrls.local[0] + '?classic=1&test=1');
   await page.waitForFunction(() => window.art && window.__silly?.runtime?.props.size > 50 && window.__silly.step, null, {
     timeout: 60000
   });

@@ -82,37 +82,6 @@ export function tree(i: number) {
 
 export function woodland() {
   const m = new Model();
-  function trail(points: number[][]) {
-    const path = new T.CatmullRomCurve3(points.map(([x, z]) => new T.Vector3(x, 0, z)));
-    // A very flat tube leaves a rounded edge on the sandy track.
-    const geo = new T.TubeGeometry(path, 60, 2.35, 8, false);
-    geo.scale(1, 0.018, 1);
-    m.add('#edcd86', geo, [0, 0.004, 0], [0, 0, 0]);
-  }
-  trail([
-    [-60, 8],
-    [-39, 12],
-    [-11, 7],
-    [1, -9],
-    [14, -30],
-    [12, -51]
-  ]);
-  trail([
-    [-40, 12],
-    [-49, 1],
-    [-46, -15],
-    [-41, -19]
-  ]);
-  trail([
-    [-11, 7],
-    [-12, 23],
-    [2, 27],
-    [21, 23],
-    [28, 24],
-    [38, 15],
-    [29, -5],
-    [14, -30]
-  ]);
   for (let i = 0; i < trees.length; i++) {
     const [x, z] = trees[i];
     m.oval(i % 2 ? '#76c555' : '#86ce55', [x, -0.12, z], [4 + (i % 3), 0.22, 4], [0, 0, 0], 8);

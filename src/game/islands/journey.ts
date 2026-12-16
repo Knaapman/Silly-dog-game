@@ -101,7 +101,9 @@ type Journey = {
 };
 
 export const useJourney = create<Journey>((set, get) => ({
-  island: null,
+  // Compile the actual starting village behind the title. Historic park
+  // fixtures can still request their original playground explicitly.
+  island: typeof window !== 'undefined' && !new URLSearchParams(window.location.search).has('classic') ? VILLAGE : null,
   arrival:null,visitId:0,
   passport: readPassport(loadJson(KEY)),
   found: [],

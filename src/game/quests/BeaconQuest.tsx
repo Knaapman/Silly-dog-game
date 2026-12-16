@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { advanceBeacon, useBeacon } from './BeaconProgress';
 export { startBeacon, pauseBeacon, resetBeacon, useBeacon, beaconHints } from './BeaconProgress';
 import { gameClock, useGameFrame } from '../clock';
+import { makeCompass } from '../lands/park-guide';
 import { zone, type Point } from '../worldspace';
 import { players, canBoard, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
@@ -28,7 +29,8 @@ function guideTexture() {
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
-function Guide({ slot, target }: { slot: number; target: Point }) {
+function Guide({ slot, target, anchor }: { slot: number; target: Point; anchor: number }) {
+  const heading = useMemo(() => makeCompass(zone(anchor), target), [anchor, target]);
   const ref = useRef<THREE.Group>(null!);
   const arrow = useRef<THREE.Group>(null!);
   const button = useRef<THREE.Sprite>(null!);
@@ -49,7 +51,7 @@ function Guide({ slot, target }: { slot: number; target: Point }) {
       // Standing under a balcony calls for an upward cue, not a spinning compass.
       arrow.current.rotation.set(
         Math.hypot(dx, dz) < 1.8 && target.y - p.position.y > 1.15 ? -Math.PI / 2 : 0,
-        Math.atan2(dx, dz),
+        heading(p.position),
         0,
         'YXZ'
       );
@@ -186,7 +188,7 @@ export function BeaconQuest({ anchor }: { anchor: number }) {
         ))}
       </group>
       {target ? (
-        roster.filter((c) => !c.bot && !c.picking).map((c) => <Guide key={c.slot} slot={c.slot} target={target} />)
+        roster.filter((c) => !c.bot && !c.picking).map((c) => <Guide anchor={anchor} key={c.slot} slot={c.slot} target={target} />)
       ) : (
         <group position={[points[2].x, points[2].y, points[2].z]}>
           <group name="Lichtdans" ref={finale}>

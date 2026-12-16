@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Group } from 'three';
+import { lanes } from './park-plan';
 import { crossings, zone } from '../worldspace';
 import { gameClock, useGameFrame } from '../clock';
 import { players, canBoard } from '../runtime';
@@ -13,10 +14,17 @@ export function bridgeStars(c: (typeof crossings)[number]) {
   const count = c.len < 12 ? 1 : c.len < 24 ? 2 : c.len < 39 ? 3 : 5;
   const dx = (c.bx - c.ax) / c.len,
     dz = (c.bz - c.az) / c.len;
+  const path = lanes[crossings.indexOf(c)];
   return Array.from({ length: count }, (_, i) => {
     const offset = count === 1 ? 0 : (i % 2 ? -1 : 1) * (count === 5 ? 2.45 : 1.55);
     const d = (c.len * (i + 0.5)) / count;
-    return { x: c.ax + dx * d + dz * offset, z: c.az + dz * d - dx * offset };
+    const x = c.ax + dx * d,
+      z = c.az + dz * d;
+    // Follow the bend rather than the chord between the two districts.
+    const center = path.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a));
+    const shift = (center[0] - x) * dz - (center[1] - z) * dx;
+    const across = shift + offset * 0.82;
+    return { x: x + dz * across, z: z - dx * across };
   });
 }
 export function BridgeStars({ anchor, open }: { anchor: number; open: boolean }) {

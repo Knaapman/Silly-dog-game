@@ -27,7 +27,7 @@ test('Kuikenpad: follow feathers together, call the mountain chick and lead it h
   await g.tap('Enter');
   await g.seconds(0.62);
   expect((await step()).stage).toBe(3);
-  await place(0, -1, -5, -19);
+  await place(0, -1, 0, -21);
   await g.tap('Space');
   await g.seconds(0.28);
   expect((await step()).stage).toBe(3);

@@ -67,7 +67,7 @@ export function skyline() {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 33; i++) {
       const x = -31 + i * 1.94;
-      if(Math.abs(x+(s<0?5:0))<6||i%8>=5)continue;
+      if(Math.abs(x)<5.2||i%8>=5)continue;
       b.add(shrub, shades[i % 5], x, 0.06, s * 23.9, 1.5, (s > 0 ? 0.56 : 0.95) + random() * 0.42, 1.26);
       b.add(bud, shades[(i + 3) % 5], x + 1, 0.04, s * 23.35, 1, 0.48 + random() * 0.29, 0.75);
       if (s === -1 && i % 3 !== 0) b.add(shrub, shades[(i + 3) % 5], x + 1, 0.4, s * 25.8, 1.7, 1.3 + random() * 2.9, 1.55);

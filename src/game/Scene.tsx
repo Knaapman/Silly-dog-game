@@ -106,7 +106,7 @@ function SkyDome() {
           top: { value: new THREE.Color('#4aa8ff') },
           bottom: { value: new THREE.Color('#d6f1ff') }
         },
-        vertexShader: `varying vec3 vPos; void main(){ vPos = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+        vertexShader: `varying vec3 vPos; void main(){ vPos = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z=gl_Position.w; }`,
         fragmentShader: `uniform vec3 top; uniform vec3 bottom; varying vec3 vPos; void main(){ float h = clamp(vPos.y * 1.6 + 0.1, 0.0, 1.0); gl_FragColor = vec4(mix(bottom, top, h), 1.0); }`
       }),
     []
@@ -201,8 +201,12 @@ function jumpLead(p: PlayerRuntime) {
 }
 
 // A wider lens leaves a strip of sky without losing sight of nearby landings.
-function setFieldOfView(camera: THREE.Camera, fov: number) {
-  if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - fov) > 0.01) {
+function setFieldOfView(camera: THREE.Camera, fov: number, walking:boolean) {
+  // Skip objects beyond the end of the fog for this viewport. Keep enough
+  // room for the family when the shared camera pulls back or flies upwards.
+  const far=walking ? Math.max(61, camera.position.y+35) : 700;
+  if (camera instanceof THREE.PerspectiveCamera && (Math.abs(camera.fov - fov) > 0.01 || Math.abs(camera.far-far)>.5)) {
+    camera.far=far;
     camera.fov = fov;
     camera.updateProjectionMatrix();
   }
@@ -303,7 +307,7 @@ function CameraRig() {
       }
       v.look.lerp(v.focus, 1 - Math.exp(-6 * dt));
       v.cam.lookAt(v.look.x, v.look.y + 0.6, v.look.z - (local ? dist * 0.28 : 0));
-      setFieldOfView(v.cam, local ? 57 : 45);
+      setFieldOfView(v.cam, local ? 57 : 45,local);
       return v;
     });
     [...viewOf.keys()].forEach((slot) => {
@@ -381,7 +385,7 @@ function CameraRig() {
       camera.position.y += (random() - 0.5) * s;
     }
     lookAt.lerp(focus, 1 - Math.exp(-6 * dt));
-    setFieldOfView(camera, park ? 57 - 12 * choosing.current : 45);
+    setFieldOfView(camera, park ? 57 - 12 * choosing.current : 45,park);
     const ahead = park ? camState.dist * 0.28 : 3.25;
     forwardView.current = THREE.MathUtils.lerp(forwardView.current, ahead, 1 - Math.exp(-5 * dt));
     const lookAhead = inAdventure() ? forwardView.current * (1 - choosing.current) : 0;
@@ -543,7 +547,12 @@ function Precompile() {
     if (TEST_MODE) return;
     let done = false;
     const timer = window.setInterval(() => {
-      if (done || runtimeProps.size < (inAdventure() ? 3 : 50)) return;
+      if (done) return;
+      const island = useJourney.getState().island;
+      const loaded = island !== null && island < 0
+        ? scene.children.some(node => node.name.startsWith('World '))
+        : runtimeProps.size >= (island === null ? 50 : 3);
+      if (!loaded) return;
       done = true;
       window.clearInterval(timer);
       gl.compileAsync(scene, camera).catch(() => {});
@@ -696,7 +705,7 @@ export function Scene() {
       <Physics gravity={[0, GRAVITY, 0]} paused={paused}>
         <PhysicsHook />
         <RestingStatics />
-        {island!==null&&island<0 ? <WorldPark key={'map'+visitId+'-'+reset} anchor={island}/> : island !== null ? (
+        {island!==null&&island<0 ? <WorldPark key={'map'+Math.max(1,visitId)+'-'+island+'-'+reset} anchor={island}/> : island !== null ? (
           <Island key={island + '-' + reset} index={island} />
         ) : <Contained>
           <Terrain />

@@ -8,6 +8,7 @@ import { labels } from '../../ui/padLabels';
 import { getInput, padIdOf, type SourceId } from '../input';
 import { useGame } from '../store';
 import { chick } from '../lands/farm-art';
+import { makeCompass } from '../lands/park-guide';
 import { zone } from '../worldspace';
 import { beaconActive, useBeacon } from './BeaconProgress';
 import { advanceChick, reached, trail, useChick } from './ChickProgress';
@@ -36,6 +37,7 @@ export function ChickQuest({ anchor }: { anchor: number }) {
   const home = stops[0],
     summit = stops[4],
     goal = stops[stage];
+  const heading = useMemo(() => makeCompass(zone(anchor), goal), [anchor, goal]);
   const roster = useGame((s) => s.players);
   const carrier = useRef(-1);
   const following = stage >= 5,
@@ -86,8 +88,9 @@ export function ChickQuest({ anchor }: { anchor: number }) {
       const arrow = arrows.current.children[p.slot];
       if (arrow && stage && d > 2.6) {
         arrow.visible = true;
-        arrow.position.set(pos.x + (dx / d) * 1.65, pos.y + 0.61 + 0.12 * Math.sin(5 * t), pos.z + (dz / d) * 1.65);
-        arrow.rotation.y = Math.atan2(dx, dz);
+        const yaw = heading(pos);
+        arrow.position.set(pos.x + Math.sin(yaw) * 1.65, pos.y + 0.61 + 0.12 * Math.sin(5 * t), pos.z + Math.cos(yaw) * 1.65);
+        arrow.rotation.y = yaw;
       }
       if (!canBoard(p)) continue;
       const called = getInput(p.source as SourceId).pressed.noise;

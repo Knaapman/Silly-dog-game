@@ -33,7 +33,9 @@ export class Model {
   }
 
   oval(color: string, position: Vec3, size: Vec3, tilt: Vec3 = [0, 0, 0], n = 10) {
-    this.add(color, new T.SphereGeometry(1, n, Math.max(6, Math.floor(n * 0.65))).scale(...size), position, tilt);
+    const extent=Math.max(...size);
+    const slices=extent<.3?Math.min(n,6):extent<.7?Math.min(n,8):n;
+    this.add(color,new T.SphereGeometry(1,slices,Math.max(4,Math.floor(slices*.65))).scale(...size),position,tilt);
   }
 
   rod(color: string, start: Vec3, end: Vec3, radius: number) {

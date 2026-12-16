@@ -164,7 +164,7 @@ export function Streets() {
       <RigidBody type="fixed" colliders={false}>
         <mesh rotation-x={-Math.PI / 2} receiveShadow>
           <planeGeometry args={[...terrainSize]} />
-          <meshLambertMaterial map={map} />
+          <meshLambertMaterial map={map} transparent depthWrite={false} />
         </mesh>
         <mesh geometry={art.hills}>
           <meshLambertMaterial vertexColors />

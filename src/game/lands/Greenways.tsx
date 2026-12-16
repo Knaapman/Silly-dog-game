@@ -1,87 +1,79 @@
-import { useMemo } from 'react';
-import { IcosahedronGeometry } from 'three';
-import { Model } from '../village/market-models';
-import { crossings, zone, type Crossing } from '../worldspace';
+import { useEffect, useMemo } from 'react';
+import { BufferGeometry, Float32BufferAttribute, Color, CylinderGeometry, SphereGeometry, IcosahedronGeometry } from 'three';
+import { zone } from '../worldspace';
+import { plants, type Plant } from './landscape';
 
-const pebble = new IcosahedronGeometry(1);
-function mound(m: Model, color: string, x: number, y: number, z: number, r: number, h: number, angle = 0) {
-  m.add(color, pebble.clone().scale(r, h, r * 0.87), [x, y, z], [0, angle, 0]);
-}
-
-function picnic(m: Model, x: number, z: number, hue: string) {
-  m.box('#fff4d4', [x, 0.04, z], [3.3, 0.065, 2.4]);
-  for (let i = 0; i < 8; i++)
-    for (let j = 0; j < 6; j++) {
-      if ((i + j) % 2 === 0) m.box(hue, [x + (i - 3.5) * 0.39, 0.076, z + (j - 2.5) * 0.37], [0.39, 0.012, 0.37]);
+const leafy = new SphereGeometry(1, 8, 5),
+  round = new SphereGeometry(1, 6, 4),
+  twig = new CylinderGeometry(0.7, 1, 2, 6),
+  bud = new IcosahedronGeometry(1);
+const palettes = [
+  ['#248d69', '#63c068'],
+  ['#398c56', '#a1d853'],
+  ['#459a60', '#f8a6ab'],
+  ['#489c43', '#8fc74d'],
+  ['#378c71', '#59bb8e']
+];
+// Merge per grove, not across the whole park. Share the prototypes and let
+// each split-screen camera discard distant batches independently.
+function grove(batch: Plant[]) {
+  const v: number[] = [],
+    n: number[] = [],
+    rgb: number[] = [],
+    idx: number[] = [],
+    tint = new Color();
+  function piece(g: BufferGeometry, col: string, x: number, y: number, z: number, w: number, h: number, d: number) {
+    const first = v.length / 3,
+      p = g.attributes.position,
+      a = g.attributes.normal;
+    tint.set(col);
+    for (let i = 0; i < p.count; i++) {
+      const k = 0.86 + 0.14 * p.getY(i);
+      v.push(x + w * p.getX(i), y + h * p.getY(i), z + d * p.getZ(i));
+      n.push(a.getX(i), a.getY(i), a.getZ(i));
+      rgb.push(k * tint.r, k * tint.g, k * tint.b);
     }
-  m.box('#b56d33', [x - 0.8, 0.29, z - 0.4], [0.88, 0.43, 0.63], 0.06);
-  m.box('#ffc45b', [x - 0.8, 0.49, z - 0.4], [0.94, 0.09, 0.69], 0.04);
-  for (const s of [-1, 1]) m.box('#874e30', [x - 0.8, 0.68, z - 0.4 + s * 0.24], [0.08, 0.38, 0.08]);
-  m.box('#874e30', [x - 0.8, 0.87, z - 0.4], [0.08, 0.08, 0.56]);
-  for (const s of [-1, 1]) {
-    const a = x + 0.68 + s * 0.24,
-      b = z + s * 0.24;
-    mound(m, s === 1 ? '#ed4249' : '#ffb330', a, 0.29, b, 0.24, 0.25);
-    mound(m, '#539f39', a + 0.08, 0.51, b, 0.13, 0.06);
+    if (g.index) for (const j of g.index.array) idx.push(j + first);
+    else for (let j = 0; j < p.count; j++) idx.push(j + first);
   }
-}
-
-// One independently culled mesh per walk. Interleave the trails on opposite banks.
-function roadside(c: Crossing) {
-  const m = new Model();
-  const dx = (c.bx - c.ax) / c.len,
-    dz = (c.bz - c.az) / c.len;
-  let stones = 0;
-  for (const side of [-1, 1]) {
-    let i = 0;
-    for (let d = 2 + (side === 1 ? 0.9 : 0); d < c.len - 1.3; d += 2.05, i++) {
-      const along = c.ax + dx * d,
-        across = c.az + dz * d;
-      const phase = i * 1.23 + c.a.id + side;
-      const off = side * (7 + Math.sin(phase) * 0.55);
-      const sx = along + dz * off,
-        sz = across - dx * off;
-      if (Math.abs(sz - 53) < 8) continue;
-      const near = d < c.len / 2 ? c.a : c.b;
-      const snowy = near.id === -6;
-      mound(m, snowy ? '#efffff' : i % 3 ? '#ffe5ae' : '#ffca91', sx, 0.022, sz, 0.79, 0.087, phase);
-      stones++;
-      if (i % 2 !== 0) continue;
-      const bank = side * (10.3 + Math.cos(phase) * 1.15);
-      const x = along + dz * bank,
-        z = across - dx * bank;
-      if (Math.abs(z - 53) < 9) continue;
-      if (side === 1 && i === 6 && c.len > 30 && !snowy) {
-        picnic(m, x, z, near.hue);
-        continue;
-      }
-      const rocks = (i + side + c.a.id) % 5 === 0;
-      const leaf = snowy ? '#60bca9' : near.id === -2 ? '#a785d8' : '#50aa58';
-      mound(m, rocks ? '#988c90' : leaf, x, 0.1, z, 1.35, 1.05, phase);
-      mound(m, rocks ? '#ccbfb1' : snowy ? '#a2dbd2' : '#82c952', x + 0.94, 0.06, z + 0.33, 0.85, 0.67);
-      if (snowy) mound(m, '#f1ffff', x, 0.83, z, 0.93, 0.39, phase);
-      if (rocks) continue;
-      for (let f = 0; f < 5; f++) {
-        const a = phase + f * 2.4;
-        const u = x + Math.sin(a) * 1.65,
-          v = z + Math.cos(a) * 1.4;
-        const h = 0.28 + 0.13 * Math.cos(a * 3);
-        m.box('#478e43', [u, h / 2, v], [0.055, h, 0.055]);
-        mound(m, f % 2 ? near.hue : '#fff8e4', u, h, v, 0.245, 0.125, a);
-        mound(m, '#ffb729', u, h + 0.102, v, 0.102, 0.08);
-      }
+  for (const { x, z, size: r, hue, tree, snow } of batch) {
+    const [shade, leaf] = palettes[hue];
+    if (tree) {
+      piece(twig, '#ac6542', x, 1.51 * r, z, 0.4 * r, 1.54 * r, 0.4 * r);
+      piece(leafy, snow ? '#428a89' : shade, x, 3.8 * r, z, 2.1 * r, 2.4 * r, 2.08 * r);
+      piece(leafy, snow ? '#e7ffff' : leaf, x + 0.25 * r, 5.1 * r, z - 0.18 * r, 1.75 * r, 1.62 * r, 1.7 * r);
+      piece(round, snow ? '#a2e8eb' : leaf, x - 1.3 * r, 3.6 * r, z + 0.6 * r, 1.26 * r, 1.28 * r, 1.24 * r);
+    }
+    piece(round, snow ? '#c3edf6' : shade, x, 0.32 * r, z, r, 0.79 * r, r);
+    piece(round, snow ? '#f4fcff' : '#a7d34e', x + 0.81 * r, 0.25 * r, z + 0.24 * r, 0.68 * r, 0.62 * r, 0.65 * r);
+    for (let i = 0; i < 4; i++) {
+      const u = x + (i - 0.75) * 0.59 * r,
+        a = z + (i % 2 ? 0.91 : 1.2) * r;
+      piece(bud, ['#ff7381', '#ffbc39', '#f9fbde', '#fff6eb', '#e6a3ff'][hue], u, 0.32 * r, a, 0.21 * r, 0.2 * r, 0.21 * r);
     }
   }
-  return stones ? [m.finish()] : [];
+  const g = new BufferGeometry();
+  for (const [a, b] of Object.entries({ position: v, normal: n, color: rgb })) g.setAttribute(a, new Float32BufferAttribute(b, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return g;
 }
-
 export function Greenways({ anchor }: { anchor: number }) {
   const origin = zone(anchor);
-  const paths = useMemo(() => crossings.flatMap(roadside), []);
+  const groups = useMemo(() => {
+    const cells = new Map<string, Plant[]>();
+    for (const p of plants) {
+      const id = Math.floor(p.x / 44) + ',' + Math.floor(p.z / 44);
+      if (!cells.has(id)) cells.set(id, []);
+      cells.get(id)!.push(p);
+    }
+    return Array.from(cells.values(), grove);
+  }, []);
+  useEffect(() => () => groups.forEach((g) => g.dispose()), [groups]);
   return (
     <group position={[-origin.x, 0, -origin.z]}>
-      {paths.map((geometry, index) => (
-        <mesh key={index} geometry={geometry} receiveShadow>
+      {groups.map((g, i) => (
+        <mesh key={i} geometry={g}>
           <meshLambertMaterial vertexColors />
         </mesh>
       ))}

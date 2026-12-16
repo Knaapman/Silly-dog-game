@@ -7,7 +7,7 @@ const ready = (page: import('@playwright/test').Page) =>
   page.waitForFunction(() => (window as any).__silly?.runtime?.props.size > 50, null, { timeout: 60_000 });
 
 test('settings, stars and photos are still there after a reload (old photos move to IndexedDB)', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await ready(page);
   // a photo saved the old way (localStorage), from before photos moved to IndexedDB
   const tiny = await page.evaluate(() => {
@@ -69,7 +69,7 @@ test('settings, stars and photos are still there after a reload (old photos move
 test('a broken save never stops the game: junk in every saved thing, and it starts and plays as new', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await ready(page);
   // every key the game saves, filled with something it didn't write: half-written JSON, wrong types, nulls
   const keys = ['animals:v1', 'coats:v1', 'hunt:v1', 'photos:v1', 'playlog:v1', 'progress:v1', 'settings:v1', 'sled:v1', 'stickers:v1'];
@@ -108,7 +108,7 @@ test('a broken save never stops the game: junk in every saved thing, and it star
 
 test('A pet and the furniture return after reloading the neighbourhood', async ({page})=>{
   const play=async()=>{
-    await ready(page);
+    await page.waitForFunction(() => !!(window as any).__silly?.scene?.getObjectByName('World De buurt'));
     await page.getByLabel('Play',{exact:true}).click();
     await page.getByTestId('animal-picker-go-0').click();
     await page.waitForFunction(()=>!!(window as any).__silly.runtime.debugInfo.home && !!(window as any).__silly.runtime.players.get(0)?.getBody());
