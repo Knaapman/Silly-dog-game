@@ -93,6 +93,10 @@ test('two HORI pads behind the same Xbox adapter learn the physical buttons, inc
     ['Y links', 1]
   ] as const) {
     await expect(first.getByRole('status')).toContainText('Druk op ' + letter);
+    const position = 'BAYX'.indexOf(letter[0]);
+    const target = first.locator('[data-button="' + position + '"]');
+    await expect(target).toHaveAttribute('data-lit', 'true');
+    await expect(target.locator('[data-letter]')).toHaveText(letter[0]);
     await press(raw, true);
     await expect(first.getByRole('status')).toContainText('Laat de knop los');
     await press(raw, false);

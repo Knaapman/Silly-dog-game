@@ -1,4 +1,5 @@
 import {
+  faces,
   actionLabels,
   actionSlots,
   calibrated,
@@ -47,6 +48,7 @@ function Btn({
   y,
   w = 26,
   h = 26,
+  target,
   round = true
 }: {
   pad: PadSnapshot;
@@ -55,22 +57,27 @@ function Btn({
   y: number;
   w?: number;
   h?: number;
+  target?: number;
   round?: boolean;
 }) {
-  const lit = !!pad.buttons[i];
-  const m = MEANING[i < 2 ? actionSlots(pad.id)[i] : i];
+  // While learning, draw the physical Switch requested by the parent.
+  // An adapter's current Xbox interpretation is exactly what is being fixed.
+  const lesson = target !== undefined;
+  const lit = lesson ? i === target : !!pad.buttons[i];
+  const letter = (lesson ? faces.switch : labels(pad.id))[i];
+  const m = MEANING[i < 2 ? (lesson ? 1 - i : actionSlots(pad.id)[i]) : i];
   const ui = m?.action ? ACTION_UI[m.action] : undefined;
   return (
     <div
       data-button={i}
       data-lit={lit}
-      title={`${i < 4 ? labels(pad.id)[i] : (m?.label ?? i)}${ui ? `: ${ui.label}` : ''}`}
+      title={`${i < 4 ? letter : (m?.label ?? i)}${ui ? `: ${ui.label}` : ''}`}
       className={`absolute flex items-center justify-center border-2 text-[13px] text-white transition-transform ${round ? 'rounded-full' : 'rounded-md'} ${lit ? 'scale-125 border-amber-300 shadow-lg shadow-amber-300/60' : 'border-white/40 opacity-60'}`}
       style={{ left: x, top: y, width: w, height: h, background: ui?.color ?? '#64748b' }}
     >
       {i < 4 && (
         <b
-          data-letter={labels(pad.id)[i]}
+          data-letter={letter}
           style={{
             position: 'absolute',
             right: -6,
@@ -83,7 +90,7 @@ function Btn({
             background: '#10213b'
           }}
         >
-          {labels(pad.id)[i]}
+          {letter}
         </b>
       )}
       {i === 17 ? <CameraIcon size={14} /> : ui ? <span className="scale-[0.55]">{ui.icon}</span> : null}
@@ -91,7 +98,9 @@ function Btn({
   );
 }
 
-function PadPicture({ pad }: { pad: PadSnapshot }) {
+function PadPicture({ pad, lesson }: { pad: PadSnapshot; lesson: Lesson | null }) {
+  const turn = lesson && lesson.values.length - Number(lesson.release && !lesson.error && lesson.values.length > 0);
+  const target = turn === null ? undefined : [1, 0, 3, 2][turn];
   const [sx, sy] = pad.stick;
   const [dx, dz] = pad.dpad;
   return (
@@ -131,10 +140,10 @@ function PadPicture({ pad }: { pad: PadSnapshot }) {
       <Btn pad={pad} i={17} x={118} y={66} w={22} h={18} round={false} />
       <Btn pad={pad} i={16} x={160} y={66} w={22} h={18} />
       {/* face buttons, by position */}
-      <Btn pad={pad} i={3} x={222} y={16} />
-      <Btn pad={pad} i={2} x={194} y={44} />
-      <Btn pad={pad} i={1} x={250} y={44} />
-      <Btn pad={pad} i={0} x={222} y={72} />
+      <Btn pad={pad} target={target} i={3} x={222} y={16} />
+      <Btn pad={pad} target={target} i={2} x={194} y={44} />
+      <Btn pad={pad} target={target} i={1} x={250} y={44} />
+      <Btn pad={pad} target={target} i={0} x={222} y={72} />
     </div>
   );
 }
@@ -218,15 +227,15 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
         </button>
       </div>
       {pads.length === 0 && <p className="text-sm text-white/70">Sluit een controller aan en druk op een knop.</p>}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={pads.length === 1 ? 'mx-auto max-w-sm' : 'grid gap-4 sm:grid-cols-2'}>
         {pads.map((pad) => {
           const player = players.find((p) => p.source === `pad${pad.index}`);
           const lesson = learning.current?.index === pad.index ? learning.current : null;
           const keys = actionLabels(pad.id);
-          const isSwitch = layout(pad.id) === 'switch';
+          const isSwitch = !!lesson || layout(pad.id) === 'switch';
           return (
-            <div key={pad.index} className="rounded-2xl bg-white/10 p-3 pt-8" data-pad={pad.index}>
-              <PadPicture pad={pad} />
+            <div key={pad.index} className="min-w-0 rounded-2xl bg-white/10 p-3 pt-8" data-pad={pad.index}>
+              <PadPicture pad={pad} lesson={lesson} />
               <p className="mt-3 flex items-center gap-2 text-xs font-bold">
                 <span
                   className="inline-block h-3 w-3 rounded-full"
@@ -324,12 +333,14 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
           );
         })}
       </div>
-      <p className="mt-3 text-center text-xs text-white/60">
-        Houd de terugknop ingedrukt om af te sluiten.
-        <span className="ml-2 inline-block h-2 w-24 overflow-hidden rounded-full bg-white/15 align-middle">
-          <span className="block h-full bg-amber-400" style={{ width: `${exitProgress * 100}%` }} />
-        </span>
-      </p>
+      {!learning.current && (
+        <p className="mt-3 text-center text-xs text-white/60">
+          Houd de terugknop ingedrukt om af te sluiten.
+          <span className="ml-2 inline-block h-2 w-24 overflow-hidden rounded-full bg-white/15 align-middle">
+            <span className="block h-full bg-amber-400" style={{ width: `${exitProgress * 100}%` }} />
+          </span>
+        </p>
+      )}
     </div>
   );
 }
