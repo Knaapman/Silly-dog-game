@@ -15,6 +15,7 @@ export const useInstall = create<{ canInstall: boolean; installed: boolean; offl
 let deferred: InstallEvent | null = null;
 
 export function setupInstall() {
+  if (typeof location !== 'undefined' && location.protocol === 'file:') return;
   if (TEST_MODE || !import.meta.env.PROD || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
   navigator.serviceWorker
     .register('./sw.js')

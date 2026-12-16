@@ -54,3 +54,41 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+      - name: Bundle the tested game for download
+        if: matrix.part == 'realtime' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node scripts/portable.mjs .e2e-dist
+      - uses: actions/upload-artifact@v4
+        if: matrix.part == 'realtime' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: portable-game
+          path: build/Silly-Park.html
+          if-no-files-found: error
+          retention-days: 2
+
+  release:
+    name: Publish the offline game
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: e2e
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: portable-game
+      - name: Publish a download for the tested main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" != "$GITHUB_SHA" ]; then
+            echo "A newer commit is already on main."
+            exit 0
+          fi
+          tag="park-$GITHUB_RUN_NUMBER"
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" Silly-Park.html --target "$GITHUB_SHA" --latest \
+              --title "Silly Park · $GITHUB_RUN_NUMBER" \
+              --notes 'Download **Silly-Park.html** hieronder en open het in Chrome of Edge. Kies **Spelen** en kies je dier. Het spel werkt ook offline. Je hebt alleen het HTML-bestand nodig.'
+          fi

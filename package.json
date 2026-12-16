@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
+    "portable": "npm run build && node scripts/portable.mjs",
     "preview": "vite preview",
     "play": "vite build && vite preview --port 4321 --host 0.0.0.0 --open",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",

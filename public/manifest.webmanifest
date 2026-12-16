@@ -1,7 +1,7 @@
 {
   "name": "Silly Park",
   "short_name": "Silly Park",
-  "description": "A silly animal sandbox for little kids: headbutt, lick, poop and play together.",
+  "description": "Kies je dier en verken samen negen gebieden, van de kermis tot de sneeuwberg. Speel alleen of met maximaal vier spelers op één scherm.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
