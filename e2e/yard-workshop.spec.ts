@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+import { Game } from './game';
+import { bench, columnX, sampleX, hammer } from '../src/game/yard/workshop';
+
+test('Bouwplaats: two builders can stack, climb, undo and aim a real excavator independently', async ({ page }) => {
+  const g = new Game(page);
+  await g.open();
+  await g.state("g=>g.start('kb1',false,-3)");
+  await g.seconds(1);
+  await g.join('kb2');
+  const town = () => page.evaluate(() => (window as any).__silly.scene.getObjectByName('Blokkenstad').userData.town);
+  const position = async (slot: number, x: number, z: number, y = 1) => {
+    await g.teleport(slot, x, y, z);
+    await g.seconds(0.5);
+  };
+  await position(0, sampleX(2), bench.paints);
+  await position(1, sampleX(3), bench.paints);
+  await position(0, columnX(0), bench.pads);
+  await position(1, columnX(3), bench.pads);
+  await page.keyboard.down('KeyR');
+  await page.keyboard.down('Slash');
+  await g.seconds(0.32);
+  await page.keyboard.up('KeyR');
+  await page.keyboard.up('Slash');
+  await g.seconds(0.15);
+  await g.tap('KeyR');
+  await g.seconds(0.32, true);
+  expect(await town()).toEqual([[2, 2], [], [], [3], [], [], []]);
+  await position(0, columnX(0), bench.z, 3.8);
+  expect((await g.player(0)).y).toBeGreaterThan(2.4);
+  expect(await page.evaluate(() => (window as any).__silly.scene.getObjectByName('Daksterren').userData.stars)).toBe(1);
+  await position(1, sampleX(hammer), bench.paints);
+  await position(1, columnX(0), bench.pads);
+  await g.tap('Slash');
+  expect((await town())[0]).toEqual([2, 2]);
+  await position(0, -31, -32);
+  await g.seconds(0.35);
+  await page.keyboard.down('KeyA');
+  await page.keyboard.down('KeyS');
+  await g.seconds(0.4);
+  await page.keyboard.up('KeyA');
+  await page.keyboard.up('KeyS');
+  await g.tap('Slash');
+  await g.seconds(0.27, true);
+  expect((await town())[0]).toEqual([2]);
+  expect((await g.player(0)).launched).toBe(true);
+  await g.seconds(2.2);
+  // A diagonal aim on the next scoop gets a gem *and* sends the normal delivery.
+  await g.hold('KeyR', 1);
+  expect(await page.evaluate(() => (window as any).__silly.runtime.debugInfo.excavator0.gems)).toBe(1);
+  await g.seconds(2.6);
+  expect(await page.evaluate(() => (window as any).__silly.runtime.debugInfo.excavator0.deliveries)).toBeGreaterThanOrEqual(2);
+  await g.tap('Space');
+  await g.seconds(1.35);
+  expect((await g.player(0)).launched).toBe(false);
+  g.expectNoErrors();
+});

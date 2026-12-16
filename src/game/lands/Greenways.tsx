@@ -1,3 +1,8 @@
+import { MeshLambertMaterial, Vector3, DoubleSide } from 'three';
+import { players } from '../runtime';
+import { gameClock, seededRandom, useGameFrame } from '../clock';
+import { useSettings, effectiveQuality } from '../settings';
+import { lanes, sidePaths, riverZ } from './park-plan';
 import { useEffect, useMemo } from 'react';
 import { BufferGeometry, Float32BufferAttribute, Color, CylinderGeometry, SphereGeometry, IcosahedronGeometry } from 'three';
 import { zone } from '../worldspace';
@@ -58,8 +63,117 @@ function grove(batch: Plant[]) {
   g.computeBoundingSphere();
   return g;
 }
+
+// Only thin out the leaves between the lens and a child. Do it per fragment
+// in the current camera, so the other half of a split stays untouched.
+function canopy() {
+  const m = new MeshLambertMaterial({ vertexColors: true });
+  const children = Array.from({ length: 4 }, () => new Vector3());
+  const count = { value: 0 },
+    time = { value: 0 };
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.kids = { value: children };
+    shader.uniforms.countKids = count;
+    shader.uniforms.breeze = time;
+    shader.vertexShader =
+      'varying vec3 parkPos;uniform float breeze;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+     #include <begin_vertex>
+     transformed.x+=.095*smoothstep(2.,6.,position.y)*sin(breeze*1.35+.86*position.x+position.z*.48);
+     parkPos=(modelMatrix*vec4(transformed,1.)).xyz;`
+      );
+    shader.fragmentShader =
+      'varying vec3 parkPos;uniform int countKids;uniform vec3 kids[4];\n' +
+      shader.fragmentShader.replace(
+        '#include <clipping_planes_fragment>',
+        `
+    #include <clipping_planes_fragment>
+    for(int i=0;i<4;i++){
+      if(i>=countKids)break;
+      vec3 ray=kids[i]-cameraPosition;
+      float f=dot(parkPos-cameraPosition,ray)/max(dot(ray,ray),.01);
+      if(f<=.0||f>1.015)continue;
+      float r=distance(parkPos,cameraPosition+f*ray);
+      float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+      if(grain<.95*(1.-smoothstep(.85,1.8,r)))discard;
+    }`
+      );
+  };
+  return { m, count, children, time };
+}
+
+// One group of sunlit grass blades along the outer edges of the paths.
+function meadow() {
+  const rand = seededRandom(21189),
+    p: number[] = [],
+    c: number[] = [],
+    tint = new Color();
+  const geo = new BufferGeometry();
+  for (const path of [...lanes, ...sidePaths]) {
+    for (let i = 1; i < path.length; i++) {
+      const [x, z] = path[i],
+        dx = x - path[i - 1][0],
+        dz = z - path[i - 1][1],
+        d = Math.hypot(dx, dz);
+      if (d < 0.1 || Math.abs(z - riverZ(x)) < 6 || (Math.abs(x) < 32 && Math.abs(z) < 40)) continue;
+      if ((z < -61 && x < 56) || (x > 76 && Math.abs(z) < 41) || (z > 70 && x < 50)) continue;
+      const r = (rand() > 0.5 ? 1 : -1) * ((lanes.includes(path) ? 3 : 2.48) + rand() * 2.9);
+      const u = x + (r * dz) / d,
+        v = z - (r * dx) / d;
+      for (let j = 0; j < 7; j++) {
+        const a = u + rand() - 0.5,
+          b = v + rand() - 0.5,
+          l = 0.17 + rand() * 0.28;
+        p.push(a - 0.07, -0.04, b, a + 0.07, -0.04, b, a + rand() * 0.24 - 0.12, l, b - 0.07);
+        tint.set(j % 3 ? '#5ea949' : '#90c142');
+        c.push(tint.r, tint.g, tint.b, tint.r, tint.g, tint.b, tint.r + 0.2, tint.g + 0.29, tint.b + 0.06);
+      }
+    }
+  }
+  geo.setAttribute('position', new Float32BufferAttribute(p, 3));
+  geo.setAttribute('color', new Float32BufferAttribute(c, 3));
+  return geo;
+}
+function Grass() {
+  const geo = useMemo(meadow, []);
+  const t = useMemo(() => ({ value: 0 }), []);
+  useGameFrame(() => {
+    t.value = gameClock.time;
+  });
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo}>
+      <meshBasicMaterial
+        side={DoubleSide}
+        vertexColors
+        onBeforeCompile={(shader) => {
+          shader.uniforms.clock = t;
+          shader.vertexShader =
+            'uniform float clock;\n' +
+            shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              `
+   #include <begin_vertex>
+   transformed.x+=position.y*.29*sin(clock*2.9+.71*position.x+.84*position.z);`
+            );
+        }}
+      />
+    </mesh>
+  );
+}
 export function Greenways({ anchor }: { anchor: number }) {
   const origin = zone(anchor);
+  const canopyView = useMemo(canopy, []);
+  const ultra = useSettings(effectiveQuality) === 'ultra';
+  useGameFrame(() => {
+    const { children, count, time } = canopyView;
+    count.value = 0;
+    for (const kid of players.values()) if (!kid.bot && !kid.asleep && count.value < 4) children[count.value++].copy(kid.position);
+    time.value = gameClock.time;
+  });
+  useEffect(() => () => canopyView.m.dispose(), [canopyView]);
   const groups = useMemo(() => {
     const cells = new Map<string, Plant[]>();
     for (const p of plants) {
@@ -72,10 +186,9 @@ export function Greenways({ anchor }: { anchor: number }) {
   useEffect(() => () => groups.forEach((g) => g.dispose()), [groups]);
   return (
     <group position={[-origin.x, 0, -origin.z]}>
+      {ultra && <Grass />}
       {groups.map((g, i) => (
-        <mesh key={i} geometry={g}>
-          <meshLambertMaterial vertexColors />
-        </mesh>
+        <mesh key={i} geometry={g} material={canopyView.m} />
       ))}
     </group>
   );

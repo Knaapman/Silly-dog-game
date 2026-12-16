@@ -1,3 +1,7 @@
+import { WhisperPass } from './lands/WhisperPass';
+import { Creek } from './lands/Creek';
+import { Portals } from './lands/Portals';
+import { approach, cuts } from './lands/portal-views';
 import { parkView } from './settings';
 import { Sprint } from './lands/Sprint';
 import { WorldContext,district,location,zone,zones,distanceToZone,type Zone } from './worldspace';
@@ -57,7 +61,7 @@ import { PHOTO_SIZE, usePhotos } from './photo';
 import { startMusic } from './music';
 import { Player } from './player/Player';
 import { camera as camState, keepAwake, physics, players, vehicleOf, props as runtimeProps, type PlayerRuntime } from './runtime';
-import { cameraGroups, hintLayer, cameraFoci, JOIN_AFTER, JOIN_AT, layoutRects, lightRig, renderViews, seeOwnHelp, SPLIT_AT, useViews, views, type View } from './views';
+import { cameraGroups, hintLayer, cameraFoci, JOIN_AFTER, JOIN_AT, layoutRects, lightRig, renderViews, seeAllHelp, seeOwnHelp, SPLIT_AT, useViews, views, type View } from './views';
 import { zipline } from './world/Zipline';
 import { effectiveQuality, QUALITY, useSettings } from './settings';
 import { isPartyTime, isPaused, useGame } from './store';
@@ -96,6 +100,12 @@ import { randomStream } from './rng';
 
 const random = randomStream('scene');
 
+// A twelve minute cycle with a long, bright morning. No dark period.
+function evening(){
+  if((useJourney.getState().island??0)>=0)return 0;
+  return THREE.MathUtils.smoothstep(.5-.5*Math.cos(gameClock.time*Math.PI/360),.34,1);
+}
+
 function SkyDome() {
   const material = useMemo(
     () =>
@@ -106,17 +116,20 @@ function SkyDome() {
           top: { value: new THREE.Color('#4aa8ff') },
           bottom: { value: new THREE.Color('#d6f1ff') }
         },
-        vertexShader: `varying vec3 vPos; void main(){ vPos = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z=gl_Position.w; }`,
+        vertexShader: `varying vec3 vPos; void main(){ vPos = normalize(position); gl_Position = projectionMatrix * vec4(mat3(viewMatrix)*position,1.0); gl_Position.z=gl_Position.w; }`,
         fragmentShader: `uniform vec3 top; uniform vec3 bottom; varying vec3 vPos; void main(){ float h = clamp(vPos.y * 1.6 + 0.1, 0.0, 1.0); gl_FragColor = vec4(mix(bottom, top, h), 1.0); }`
       }),
     []
   );
-  const mesh = useRef<THREE.Mesh>(null);
-  useSafeFrame(({ camera }) => {
-    mesh.current?.position.copy(camera.position);
+  const sky=useMemo(()=>['#4aa8ff','#d6f1ff','#8484f8','#ffceb2','#c2eaff','#ffd7c5'].map(x=>new THREE.Color(x)),[]);
+  useSafeFrame(({scene}) => {
+    const dusk=evening();
+    material.uniforms.top.value.copy(sky[0]).lerp(sky[2],dusk);
+    material.uniforms.bottom.value.copy(sky[1]).lerp(sky[3],dusk);
+    if(scene.fog && (useJourney.getState().island??0)<0)scene.fog.color.copy(sky[4]).lerp(sky[5],dusk);
   });
   return (
-    <mesh ref={mesh} material={material} renderOrder={-1} frustumCulled={false}>
+    <mesh material={material} renderOrder={-1} frustumCulled={false}>
       <sphereGeometry args={[300, 24, 12]} />
     </mesh>
   );
@@ -127,6 +140,7 @@ function Lighting() {
   const hemi = useRef<THREE.HemisphereLight>(null);
   const { scene } = useThree();
   const partyColor = useMemo(() => new THREE.Color(), []);
+  const daylight = useMemo(()=>['#fff4dc','#ffbf86','#c9bcff'].map(x=>new THREE.Color(x)),[]);
   const baseSky = useMemo(() => new THREE.Color('#e8f6ff'), []);
 
   useEffect(() => {
@@ -157,6 +171,9 @@ function Lighting() {
   }, [quality]);
 
   useSafeFrame(() => {
+    const dusk=evening();
+    baseSky.set('#e8f6ff').lerp(daylight[2],dusk*.68);
+    if(sun.current) sun.current.color.copy(daylight[0]).lerp(daylight[1],dusk*.8);
     const f = camState.focus;
     if (sun.current) {
       sun.current.position.set(f.x + 14, f.y + 28, f.z + 12);
@@ -221,8 +238,11 @@ function leadWalkers(target: THREE.Vector3, group: PlayerRuntime[]) {
     z += p.velocity.z;
   }
   const scale = Math.min(1 / group.length, 10 / Math.max(1, Math.hypot(x, z)));
-  target.x += x * scale * 0.56;
-  target.z += z * scale * (z > 0 ? 0.72 : 0.45);
+  // Extend the view on long, fast runs. The speed-dependent extra
+  // distance eases to zero when approaching a narrow landing.
+  const cruising = THREE.MathUtils.smoothstep(Math.hypot(x,z)*scale,4,10);
+  target.x += x * scale * (0.56 + cruising*.095);
+  target.z += z * scale * (z > 0 ? 0.72 + cruising*.11 : 0.45 + cruising*.1);
 }
 
 /**
@@ -310,9 +330,12 @@ function CameraRig() {
       if (local) leadWalkers(tmp.kid, group);
       const up = Math.max(0, tmp.kid.y - 0.5);
       tmp.kid.y = up * 0.5 + Math.max(0, up - 3) * 0.5 + lead;
+      const snap = local && (group.some(k=>cuts.has(k.slot)) || v.focus.distanceToSquared(tmp.kid)>30*30);
+      if(snap){ v.focus.copy(tmp.kid); v.look.copy(tmp.kid); }
       v.focus.lerp(tmp.kid, 1 - Math.exp(-(5 + lead) * dt));
-      const dist = (((local ? 11 : 13) + lead * 0.7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
+      const dist = (((local ? 11 + 1.65*THREE.MathUtils.smoothstep(Math.hypot(p.velocity.x,p.velocity.z),4,11) : 13) + lead * 0.7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
       tmp.pos.set(v.focus.x, v.focus.y + dist * (local ? 0.70 : 0.8), v.focus.z + dist * (local ? 0.93 : 0.78));
+      if(snap) v.cam.position.copy(tmp.pos);
       v.cam.position.lerp(tmp.pos, 1 - Math.exp(-3.5 * dt));
       if (camState.shake > 0 && dt > 0) {
         const s = camState.shake * camState.shake;
@@ -346,6 +369,7 @@ function CameraRig() {
     }
     const island = useJourney.getState().island;
     const park = island !== null && island < 0 && game.phase !== 'title';
+    if (park) seeAllHelp(camera);
     if (game.phase === 'title' || players.size === 0) {
       choosing.current = 0;
       desiredFocus.set(0, 0, 0);
@@ -380,10 +404,12 @@ function CameraRig() {
       const portraitBoost = aspect < 1.3 ? Math.min(1.7, 1.3 / aspect) : 1;
       // Keep apparent scale constant when crossing an invisible district boundary.
       const base = local ? 10.85 : inAdventure() ? 8.6 : 11.5;
-      const near = base + (local ? Math.min(4, up * 0.33 + lead * 0.92) : 0);
+      const speed=subjects.reduce((v,p)=>Math.max(v,Math.hypot(p.velocity.x,p.velocity.z)),0);
+      const near = base + (local&&!preview ? 1.6*THREE.MathUtils.smoothstep(speed,4,11) : 0) + (local ? Math.min(4, up * 0.33 + lead * 0.92) : 0);
       const normal = (THREE.MathUtils.clamp(near + spread * 1.6, near, 50) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * useSettings.getState().zoom;
       const dist = THREE.MathUtils.lerp(normal, 4.75 * portraitBoost * (kids[0]?.size ?? 1), choosing.current);
       camState.dist = dist;
+      if (park && cuts.size) {focus.copy(desiredFocus);lookAt.copy(desiredFocus);}
       focus.lerp(desiredFocus, 1 - Math.exp(-(5 + lead) * dt));
       const adventure = inAdventure() ? 1 - choosing.current : 0;
       desiredPos.set(
@@ -392,6 +418,7 @@ function CameraRig() {
         focus.z + dist * (0.84 + 0.14 * choosing.current + (local ? 0.09 : 0.14) * adventure)
       );
     }
+    if (park && cuts.size) camera.position.copy(desiredPos);
     camera.position.lerp(desiredPos, 1 - Math.exp(-5 * dt));
     camState.shake = Math.max(0, camState.shake - dt * 2.5);
     if (camState.shake > 0) {
@@ -667,7 +694,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
     for(const p of players.values()) distance=Math.min(distance,distanceToZone(p.position.x+a.x,p.position.z+a.z,b));
     // The camera sits roughly 9 m behind the player. Stream ahead in the
     // last part of the mist, and avoid reloading on a quick change of course.
-    const show = distance < parkView[effectiveQuality()].load + (loaded.current ? 16 : 0);
+    const show = approach.has(b.id) || distance < parkView[effectiveQuality()].load + (loaded.current ? 16 : 0);
     if(players.size && show!==loaded.current){loaded.current=show;setPresent(show)}
   });
   const theme=themeFor(b.id);
@@ -688,7 +715,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
   </WorldContext.Provider>
 }
 function WorldPark({anchor}:{anchor:number}){
- return <><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
+ return <><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
 }
 
 export function Scene() {

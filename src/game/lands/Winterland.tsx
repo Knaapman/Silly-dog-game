@@ -18,13 +18,16 @@ const near = (p: PlayerRuntime, x: number, z: number) => Math.hypot(p.position.x
 const input = (p: PlayerRuntime) => getInput(p.source as SourceId).pressed;
 const snow = ['#ffffff', '#c4faff', '#bde3ff'];
 
+function newBalls() {
+  return art.balls.map(([x, , z]) => ({ x, z, r: 0.65, turnX: 0, turnZ: 0, part: -1, start: 0, trail: 0 }));
+}
 function Snowman() {
   const body = useRef<T.Group>(null),
     loose = useRef<T.Group>(null);
   const bounced = useRef(new WeakMap<PlayerRuntime, number>());
   const layers = useMemo(() => [0, 1, 2].map(art.layer), []);
   const state = useRef({
-    pieces: art.balls.map(() => ({ part: -1, start: 0 })),
+    pieces: newBalls(),
     count: 0,
     reset: 0,
     helpers: new Set<PlayerRuntime>(),
@@ -39,14 +42,14 @@ function Snowman() {
     if (s.reset > 0 && t >= s.reset) {
       s.count = s.reset = 0;
       s.helpers.clear();
-      for (const piece of s.pieces) piece.part = -1;
+      s.pieces = newBalls();
       body.current.children.forEach((m) => (m.visible = false));
       emit('puff', [-8, 2, -4], { count: 24, color: snow, speed: 5 });
     }
     const toy = body.current;
     toy.rotation.z = Math.sin(t * 5) * 0.043;
     toy.position.y = Math.max(0, s.wave - t) * Math.abs(Math.sin((s.wave - t) * 8)) * 0.5;
-    // Touching a ball rolls it into the stack. Calling at the footprint also
+    // Push a ball from behind to grow it. Calling at the footprint also
     // brings one home, so the partner at the centre can help from one spot.
     for (const p of players.values()) {
       if (!playing(p) || p.isLaunched() || p.position.y > 3) continue;
@@ -71,36 +74,73 @@ function Snowman() {
         }
         continue;
       }
-      const i = s.pieces.findIndex(
-        (piece, k) => piece.part < 0 && (call || near(p, art.balls[k][0], art.balls[k][2]) < 1.6 + assistance(p.slot))
+      const ball = s.pieces.find(
+        (piece) =>
+          piece.part < 0 && (call || (p.position.y < 1.8 && near(p, piece.x, piece.z) < piece.r + 0.86 + assistance(p.slot) * 0.38))
       );
-      if (i === -1) continue;
-      s.pieces[i].part = s.count++;
-      s.pieces[i].start = t;
+      if (!ball) continue;
+      if (!call) {
+        const { x: vx, z: vz } = p.velocity;
+        const speed = Math.hypot(vx, vz);
+        const dx = ball.x - p.position.x,
+          dz = ball.z - p.position.z;
+        if (speed < 0.5 || dx * vx + dz * vz < 0.13 * speed) continue;
+        // Steer gently towards the footprint when already pushing the right way.
+        const nx = -8 - ball.x,
+          nz = -4 - ball.z;
+        const distance = Math.max(1, Math.hypot(nx, nz));
+        const guide = nx * vx + nz * vz > 0 ? 0.25 + assistance(p.slot) * 0.35 : 0;
+        const step = Math.min(9, speed) * dt;
+        const mx = T.MathUtils.clamp(ball.x + step * T.MathUtils.lerp(vx / speed, nx / distance, guide), -20, -2) - ball.x;
+        const mz = T.MathUtils.clamp(ball.z + step * T.MathUtils.lerp(vz / speed, nz / distance, guide), -8, -1.3) - ball.z;
+        ball.x += mx;
+        ball.z += mz;
+        ball.turnX += mz / ball.r;
+        ball.turnZ -= mx / ball.r;
+        ball.r = Math.min(1.19, ball.r + 0.09 * Math.hypot(mx, mz));
+        if (t > ball.trail) {
+          ball.trail = t + 0.13;
+          emit('puff', [ball.x, 0.17, ball.z], { color: snow, count: 3, speed: 1, life: 0.42 });
+        }
+        s.helpers.add(p);
+        if (Math.hypot(ball.x + 8, ball.z + 4) > 1.23 + ball.r) continue;
+      }
+      ball.part = s.count++;
+      ball.start = t;
       s.helpers.add(p);
       playXylo(s.count * 2, p.position);
       playPoof(p.position);
-      emit('puff', art.balls[i], { color: snow, count: 8 });
+      emit('puff', [ball.x, ball.r, ball.z], { color: snow, count: 8 });
     }
     const hint = s.pieces.findIndex((piece) => piece.part < 0);
     if (hint !== -1 && t > s.cue) {
       s.cue = t + 1.7;
-      const [x, , z] = art.balls[hint];
+      const { x, z } = s.pieces[hint];
+      for (const f of [0.28, 0.5, 0.72]) {
+        emit('star', [T.MathUtils.lerp(x, -8, f), 0.19, T.MathUtils.lerp(z, -4, f)], {
+          color: '#068be2',
+          count: 1,
+          speed: 0,
+          gravity: 0,
+          up: 0,
+          life: 1.55,
+          size: 0.16
+        });
+      }
       ring([x, 0.11, z], { color: '#0597d6', radius: 1.55, duration: 1.25 });
       emit('star', [x, 1.63, z], { color: '#ffc436', count: 3, speed: 0.28, gravity: 0.2, up: 0.42, life: 1.3, size: 0.18 });
     }
     loose.current.children.forEach((m, i) => {
-      const { part, start } = s.pieces[i],
-        a = art.balls[i];
+      const { part, start, x, z, r, turnX, turnZ } = s.pieces[i];
       const u = part < 0 ? 0 : Math.min(1, (t - start) / 0.78);
       m.visible = u < 1;
       m.position.set(
-        T.MathUtils.lerp(a[0], -8, u),
-        T.MathUtils.lerp(a[1], 1 + part * 1.35, u) + Math.sin(Math.PI * u) * 1.58,
-        T.MathUtils.lerp(a[2], -4, u)
+        T.MathUtils.lerp(x, -8, u),
+        T.MathUtils.lerp(r, 1 + part * 1.35, u) + Math.sin(Math.PI * u) * 1.58,
+        T.MathUtils.lerp(z, -4, u)
       );
-      m.rotation.y = t * 1.5;
-      m.rotation.x = u * Math.PI * 2;
+      m.rotation.set(turnX + u * Math.PI * 2, 0, turnZ);
+      m.scale.setScalar(r / 0.68);
       if (part < 0 || u < 1) return;
       const tier = toy.children[part];
       if (!tier.visible) {
@@ -119,23 +159,23 @@ function Snowman() {
   });
   return (
     <>
-      <group ref={body} position={[-8, 0, -4]}>
+      <group name="Sneeuwpop" ref={body} position={[-8, 0, -4]}>
         {layers.map((geo, i) => (
           <mesh key={i} position-y={[1.04, 2.52, 3.98][i]} geometry={geo} visible={false} castShadow>
             <meshLambertMaterial vertexColors />
           </mesh>
         ))}
       </group>
-      <group ref={loose}>
+      <group name="Rolsneeuw" ref={loose}>
         {art.balls.map((at, i) => (
           <group position={at} key={i}>
             <mesh castShadow>
               <sphereGeometry args={[0.68, 16, 12]} />
               <meshLambertMaterial color="#ffffff" />
             </mesh>
-            <mesh position={[0, 0.41, 0.29]}>
+            <mesh position={[0, 0.47, 0.34]}>
               <sphereGeometry args={[0.23, 9, 7]} />
-              <meshLambertMaterial color="#f0fcff" />
+              <meshLambertMaterial color="#c2eaff" />
             </mesh>
           </group>
         ))}

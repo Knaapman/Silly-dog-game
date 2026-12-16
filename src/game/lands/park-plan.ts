@@ -1,3 +1,4 @@
+import {gatePaths} from './gates';
 import { CatmullRomCurve3, Vector3, MathUtils } from 'three';
 import type { Vec2 } from '../layout';
 
@@ -258,6 +259,7 @@ const localPaths: Vec2[][] = [
     [-22, -101]
   ]
 ];
+localPaths.push([[-23,-24.5],[0,-24.5],[23,-24.5]],...gatePaths);
 // These sections already have a surface: village paving, farm and yard tracks.
 const paved: Vec2[][] = [
   [
@@ -305,4 +307,6 @@ export function trace(points: Vec2[]): Vec2[] {
 export const lanes = roads.map(trace);
 export const sidePaths = localPaths.map(trace);
 export const branches = [...sidePaths, ...paved.map(trace)];
-export const network = [...roads, ...localPaths, ...paved];
+// Keep the walking compass on through trails. Short spurs into rooms
+// and portals must not become isolated waypoints on a longer quest.
+export const network = [...roads, ...localPaths.slice(0,-gatePaths.length-1), ...paved];

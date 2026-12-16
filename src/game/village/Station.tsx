@@ -1,3 +1,4 @@
+import {personalTrip} from '../lands/Portals';
 import {active} from '../worldspace';
 import { makeFish } from './friends-art';
 import { fishGame } from './friends-cat';
@@ -261,7 +262,7 @@ export function WishGate() {
       if (walking(p) && Math.hypot(p.position.x, p.position.z - 18) < 1.86 && p.noiseAt > 0 && now - p.noiseAt < 55) {
         burstConfetti([0, 2, 18]);
         playTwinkle();
-        travel('moon');
+        if(!personalTrip(p,-2)) travel('moon');
         break;
       }
     }

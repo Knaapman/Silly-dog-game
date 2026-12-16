@@ -1,3 +1,4 @@
+import { resetTown, bench, useTown, columnX } from './workshop';
 import { create } from 'zustand';
 import { loadJson, removeKey, saveJson } from '../storage';
 
@@ -20,6 +21,7 @@ export function readStreet(raw: unknown) {
 }
 export const useStreet = create<{ floors: number[] }>(() => ({ floors: readStreet(loadJson(key)) }));
 export function resetBuildings() {
+  resetTown();
   removeKey(key);
   useStreet.setState({ floors: readStreet(null) });
 }
@@ -41,6 +43,7 @@ export function deckAt(x: number, z: number) {
 }
 export function blocked(x: number, z: number) {
   return (
+    (Math.abs(z - bench.z) < 2.4 && useTown.getState().town.some((stack, i) => stack.length && Math.abs(x - columnX(i)) < 2.33)) ||
     sites.some((h) => Math.abs(x - h.x) < 4.25 && Math.abs(z - h.z) < 3.12) ||
     pits.some((p) => Math.hypot(x + 31, z - p) < 3.1) ||
     (deckAt(x, z) > 0.26 && Math.abs(Math.abs(z) - 29) > 2.36)

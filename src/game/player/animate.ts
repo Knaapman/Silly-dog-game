@@ -73,7 +73,20 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
   s.idleTime = still ? s.idleTime + dt : 0;
   const curious = s.picking || (free && s.idleTime > 2 && !pose && s.held == null);
   // A dog or a piglet can suddenly catch a scent. Their friends prick up an ear in turn.
-  const listen = curious ? Math.max(0, 1 - Math.abs(beat % 6.7 - 3) * 1.3) : 0;
+  // The other child's bark / quack catches a resting animal's attention.
+  // Heads turn, never the body or controls. Don't let a repeated call lock a pose.
+  let answering=0,friendAngle=0;
+  if (still && react && !pose && !s.picking) for(const other of players.values()){
+    const age=(gameNow()-other.noiseAt)*.001;
+    if (other.slot===f.slot || other.asleep || other.noiseAt<=0 || age<0 || age>1.3) continue;
+    const dx=other.position.x-t.x, dz=other.position.z-t.z;
+    if (dx*dx+dz*dz>100) continue;
+    answering=Math.sin(Math.PI*age/1.3);
+    const angle=Math.atan2(dx,dz)-s.facing;
+    friendAngle=THREE.MathUtils.clamp(Math.atan2(Math.sin(angle),Math.cos(angle)),-.8,.8);
+    break;
+  }
+  const listen = answering || (curious ? Math.max(0, 1 - Math.abs(beat % 6.7 - 3) * 1.3) : 0);
   const sniff = species === 'dog' || species === 'pig' ? listen * (0.47 + 0.12 * Math.sin(beat * 18)) : 0;
   if (r.foam) {
     const foam = foamScale(f.rt);
@@ -187,12 +200,12 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
 
   if (r.head) {
     const bonking = s.bonkTime > 0;
-    const lookAround = s.picking ? Math.sin(time*1.65)*.235 : curious ? Math.sin(beat * 0.9) * 0.5 : 0;
+    const lookAround = answering ? answering*friendAngle : s.picking ? Math.sin(time*1.65)*.235 : curious ? Math.sin(beat * 0.9) * 0.5 : 0;
     const chewing = s.chew > 0 ? Math.sin(time * 30) * 0.12 : 0;
     const targetX = (napping ? 0.7 : bonking ? 0.55 : s.noiseTime > 0 ? -0.5 + Math.sin(time * 40) * 0.05 : s.held != null ? 0.15 : curious ? -0.19 : -0.1) + chewing + sniff - 0.13 * r.pose + 0.37 * land + 0.18 * brace;
     r.head.rotation.x = THREE.MathUtils.lerp(r.head.rotation.x, targetX, 1 - Math.exp(-18 * dt));
     r.head.rotation.y = THREE.MathUtils.lerp(r.head.rotation.y, lookAround + 0.65 * shake, 1 - Math.exp(-(shake ? 38 : 6) * dt));
-    const tilt = curious ? Math.sin(beat * 2.4) * 0.19 + listen * 0.15 : side * r.pose * 0.32;
+    const tilt = answering ? .32*side*answering : curious ? Math.sin(beat * 2.4) * 0.19 + listen * 0.15 : side * r.pose * 0.32;
     r.head.rotation.z = s.flopped ? Math.sin(time * 9) * 0.3 : THREE.MathUtils.lerp(r.head.rotation.z, tilt + 0.37 * shake, 1 - Math.exp(-(shake ? 30 : 7) * dt));
   }
 
@@ -216,7 +229,7 @@ export function animate(f: FrameCtx, vis: PlayerVisuals) {
 
   if (r.tail) {
     // Integrate speed rather than multiplying elapsed time by velocity (that made tails snap on turns).
-    const excited = s.noiseTime > 0 || pose || (react && (s.shakeAge < 0.7 || s.landingAge < 0.6));
+    const excited = answering>.12 || s.noiseTime > 0 || pose || (react && (s.shakeAge < 0.7 || s.landingAge < 0.6));
     const rate = napping ? 0.85 : stride.wag + Math.min(hSpeed, 9) * 0.65 + (excited ? 7 : 0);
     r.wagPhase = (r.wagPhase + dt * rate) % (2 * Math.PI);
     const wag = Math.sin(r.wagPhase + f.slot) * (napping ? 0.08 : excited || hSpeed > 1 ? 0.82 : 0.35);

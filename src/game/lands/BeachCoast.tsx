@@ -207,6 +207,7 @@ export function BeachCoast() {
       if (s.notes.get(p) !== note) s.notes.set(p, note);
       if (y > 0.66 || Math.hypot(p.velocity.x, p.velocity.z) < 0.65 || (s.wet.get(p) ?? 0) > t) continue;
       const water =
+        (x > 44 && x < 58.5 && Math.abs(z) < 31) ||
         ((Math.abs(x) - 38) / 17.4) ** 2 + ((Math.abs(z) - 22.2) / 17.83) ** 2 < 1 ||
         ((Math.abs(x) - 23) / 18.21) ** 2 + ((Math.abs(z) - 30) / 9.91) ** 2 < 1;
       if (!water || coast.islands.some(([cx, cz, r]) => (cx - x) ** 2 + ((cz - z) / 0.94) ** 2 < r * r)) continue;

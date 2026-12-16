@@ -67,14 +67,16 @@ export function skyline() {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 33; i++) {
       const x = -31 + i * 1.94;
-      if(Math.abs(x)<5.2||i%8>=5)continue;
-      b.add(shrub, shades[i % 5], x, 0.06, s * 23.9, 1.5, (s > 0 ? 0.56 : 0.95) + random() * 0.42, 1.26);
-      b.add(bud, shades[(i + 3) % 5], x + 1, 0.04, s * 23.35, 1, 0.48 + random() * 0.29, 0.75);
-      if (s === -1 && i % 3 !== 0) b.add(shrub, shades[(i + 3) % 5], x + 1, 0.4, s * 25.8, 1.7, 1.3 + random() * 2.9, 1.55);
+      if (Math.abs(x) < 5.2 || i % 8 >= 5) continue;
+      // The north hedge now runs behind the open bedrooms, clear of the lane.
+      const offset = s === -1 ? -13.1 : 0;
+      b.add(shrub, shades[i % 5], x, 0.06, s * 23.9 + offset, 1.5, (s > 0 ? 0.56 : 0.95) + random() * 0.42, 1.26);
+      b.add(bud, shades[(i + 3) % 5], x + 1, 0.04, s * 23.35 + offset, 1, 0.48 + random() * 0.29, 0.75);
+      if (s === -1 && i % 3 !== 0) b.add(shrub, shades[(i + 3) % 5], x + 1, 0.4, s * 25.8 + offset, 1.7, 1.3 + random() * 2.9, 1.55);
     }
     for (let i = 0; i < 25; i++) {
       const z = i * 2 - 24;
-      if(Math.abs(z-9)<6||i%7>=4)continue;
+      if(Math.abs(z-9)<6||Math.abs(z+6)<5||Math.abs(z-23)<5||i%7>=4)continue;
       b.add(shrub, shades[(i + 1) % 5], s * 29.84, 0.06, z, 1.28, 1 + random() * 0.9, 1.7);
       b.add(bud, shades[(i + 3) % 5], s * 29.23, 0.04, z + 0.55, 0.76, 0.35 + random() * 0.46, 1);
       if (i % 3 !== 1) b.add(shrub, shades[(i + 2) % 5], s * 32, 0.36, z + 1, 2.1, 1.7 + random() * 3.7, 1.9);

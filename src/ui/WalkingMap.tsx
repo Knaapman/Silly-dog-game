@@ -1,3 +1,4 @@
+import { gates } from '../game/lands/gates';
 import { useId } from 'react';
 import {bridges,creek,lanes,branches,riverZ} from '../game/lands/park-plan';
 import { zone, zones } from '../game/worldspace';
@@ -267,6 +268,13 @@ export function WalkingMap({ back }: { back: () => void }) {
                   <circle cy="5" r="3" fill={ink} />
                 </g>
               )}
+            </g>
+          ))}
+          {gates.map(({x,z,to},i)=>(
+            <g key={'gate'+i} transform={`translate(${east(x)} ${south(z)})`}>
+              <title>{'Poort naar '+zone(to).name}</title>
+              <path d="M-8 7V0a8 8 0 0 1 16 0V7Z" stroke={ink} strokeWidth="2.7" fill={to===-2&&!dreamOpen()?ink:zone(to).hue} />
+              <path d="M-4 5V0a4 4 0 0 1 8 0V5" stroke={cream} strokeWidth="2.6" fill="none"/>
             </g>
           ))}
           <text x="400" y="34" fontSize="30" textAnchor="middle" stroke={cream} strokeWidth="8" paintOrder="stroke" fill={ink}>

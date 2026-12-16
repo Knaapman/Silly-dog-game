@@ -159,6 +159,8 @@ function Tractor({ machine: s }: { machine: Machine }) {
   const model = useMemo(art.tractor, []),
     wheels = useMemo(art.tyres, []);
   const seat = useMemo(() => new T.Vector3(), []);
+  const jets = useRef<T.InstancedMesh>(null);
+  const drop = useMemo(() => new T.Matrix4(), []);
   useEffect(
     () => () => {
       s.driver?.hold(null);
@@ -226,17 +228,32 @@ function Tractor({ machine: s }: { machine: Machine }) {
       if (now > s.water) {
         s.water = now + 0.112;
         if (farmMud(s.x, s.z)) emit('chunk', [s.x, 0.3, s.z], { count: 5, up: 3, speed: 3.3, color: ['#ac6046', '#783a34'] });
-        emit('drop', [s.x, 1.27, s.z], {
-          count: now < s.spray ? 12 : 4,
-          color: ['#65d6ff', '#deffff'],
-          up: 2.7,
-          speed: now < s.spray ? 7 : 4,
-          gravity: 10,
-          life: 1.12
-        });
       }
       seat.set(s.x - 0.717 * Math.sin(s.yaw), 1.31 + 0.5 * p.size + 0.041 * Math.sin(s.spin * 2), s.z - 0.717 * Math.cos(s.yaw));
       p.hold(seat, false, s.yaw, s);
+    }
+    // Two fans of droplets trace the reach of the sprinklers. All drops
+    // share one draw call, even when both children can see the tractor.
+    if (jets.current) {
+      jets.current.visible = !!p;
+      if (p) {
+        const boost = now < s.spray;
+        let index = 0;
+        for (const side of [-1, 1]) {
+          for (let lane = -1; lane <= 1; lane++) {
+            for (let j = 0; j < 8; j++) {
+              const u = (j / 8 + now * 1.65 + lane * 0.21 + 1) % 1;
+              const w = (boost ? 0.14 : 0.105) * (1 - 0.42 * u);
+              const x = side * (1.2 + u * ((boost ? 3.42 : 1.79) - Math.abs(lane) * 0.5));
+              const y = 1.43 * (1 - u) + (boost ? 6.8 : 3.45) * u * (1 - u);
+              const z = -1.7 + u * (1.4 + lane * (boost ? 2.45 : 1.47));
+              drop.makeScale(w, w * (0.97 + u), w).setPosition(x, y, z);
+              jets.current.setMatrixAt(index++, drop);
+            }
+          }
+        }
+        jets.current.instanceMatrix.needsUpdate = true;
+      }
     }
     body.current.position.set(s.x, 0, s.z);
     body.current.rotation.y = s.yaw;
@@ -245,6 +262,10 @@ function Tractor({ machine: s }: { machine: Machine }) {
   });
   return (
     <group ref={body} position={[s.x, 0, s.z]} rotation-y={s.yaw}>
+      <instancedMesh ref={jets} name="Sproeiers" args={[undefined, undefined, 48]} visible={false} frustumCulled={false}>
+        <sphereGeometry args={[1, 6, 4]} />
+        <meshLambertMaterial color="#57d8ff" emissive="#228bff" emissiveIntensity={0.31} />
+      </instancedMesh>
       <mesh geometry={model} castShadow receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
@@ -260,6 +281,8 @@ function Tractor({ machine: s }: { machine: Machine }) {
 
 function Veggies({ machine }: { machine: Machine }) {
   const crop = useRef<T.Group>(null);
+  const watered = useRef<T.InstancedMesh>(null);
+  const soil = useMemo(() => new T.Matrix4(), []);
   const carrots = useMemo(() => art.carrot(), []);
   const golden = useMemo(() => {
     const model = art.carrot(true);
@@ -337,7 +360,13 @@ function Veggies({ machine }: { machine: Machine }) {
       mesh.children[0].scale.setScalar(b.h);
       mesh.position.y = -1.426 + 1.53 * b.h + u * 1.52;
       mesh.rotation.z = 0.093 * Math.sin(now * 3.4 + i) + u * 0.28;
+      if (watered.current) {
+        const wetness = b.h * Math.min(1, Math.max(0, b.wet - now) / 3);
+        soil.makeScale(1.76 * wetness, 0.095, 1.92 * wetness).setPosition(b.x, 0.207, b.z);
+        watered.current.setMatrixAt(i, soil);
+      }
     }
+    if (watered.current) watered.current.instanceMatrix.needsUpdate = true;
     if (!party.current && beds.every((b) => b.wet > now)) {
       party.current = now + 5.6;
       playSplash([11, 1, -7]);
@@ -346,16 +375,22 @@ function Veggies({ machine }: { machine: Machine }) {
     }
   });
   return (
-    <group ref={crop}>
-      {beds.map((b, i) => (
-        <mesh key={i} name={'Carrot ' + i} position={[b.x, -1.426, b.z]} geometry={carrots} castShadow>
-          <meshLambertMaterial vertexColors />
-          <mesh geometry={blossom} position={[0, 2.184, 0.175]} visible={false}>
+    <>
+      <instancedMesh ref={watered} args={[undefined, undefined, beds.length]} name="Natte aarde" frustumCulled={false}>
+        <sphereGeometry args={[1, 12, 6]} />
+        <meshLambertMaterial color="#87432e" />
+      </instancedMesh>
+      <group ref={crop}>
+        {beds.map((b, i) => (
+          <mesh key={i} name={'Carrot ' + i} position={[b.x, -1.426, b.z]} geometry={carrots} castShadow>
             <meshLambertMaterial vertexColors />
+            <mesh geometry={blossom} position={[0, 2.184, 0.175]} visible={false}>
+              <meshLambertMaterial vertexColors />
+            </mesh>
           </mesh>
-        </mesh>
-      ))}
-    </group>
+        ))}
+      </group>
+    </>
   );
 }
 

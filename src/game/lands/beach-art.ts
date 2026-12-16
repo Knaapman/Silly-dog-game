@@ -24,6 +24,13 @@ export const chute = new T.CatmullRomCurve3(
   ].map(([x, y, z]) => new T.Vector3(x, y, z))
 );
 
+// Bright lane markers on the slide double as optional slalom targets.
+export const slidePearls = [
+  [0.26, -0.75],
+  [0.557, 0.75],
+  [0.794, -0.75]
+] as const;
+
 export function slide() {
   const m = new Sculpt();
   // Distinct rounded lanes, rails and short foam streaks painted along the same spline used to move the animals.
@@ -85,6 +92,13 @@ export function slide() {
       [0.165, 0.165],
       1.84
     );
+  }
+  for (const [u, lane] of slidePearls) {
+    const p = chute.getPointAt(u), f = chute.getTangentAt(u);
+    const x = p.x + f.z * lane, z = p.z - f.x * lane;
+    m.oval(sun, [x, p.y + 0.125, z], [0.49, 0.064, 0.49]);
+    m.oval('#fde98b', [x, p.y + 0.61, z], [0.333, 0.333, 0.333]);
+    m.oval('#fffef3', [x - 0.124, p.y + 0.791, z + 0.163], [0.118, 0.118, 0.118]);
   }
   // Candy-striped beach arch and star.
   for (const u of [0.21, 0.6]) {

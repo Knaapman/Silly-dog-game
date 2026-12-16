@@ -430,3 +430,9 @@ body {
 .animal-faces button[data-selected=true] .pet-icon { filter: drop-shadow(0 1px 2px #40202170); }
 .animal-faces { background:#fffbee; }
 .animal-faces button[disabled] .pet-icon { opacity:.78; }
+
+/* Keep the book, player colours and individual cues readable while playing. */
+.park-tools {transition: opacity .38s;}
+@media (hover:hover) {
+  .park-tools[data-quiet="true"]:not(:hover):not(:focus-within) {opacity:.33;}
+}

@@ -1,3 +1,4 @@
+import { Bedrooms } from './Bedrooms';
 import { stageX, stageZ, buttonZ, spots, nearestSpot } from './home-spots';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef, useEffect } from 'react';
@@ -230,6 +231,17 @@ function build(p: PlayerRuntime) {
   }
 }
 
+function adopt(p: PlayerRuntime, px: number, pz: number) {
+  const pets = [...useHome.getState().pets];
+  const found = useBook.getState().personal[p.slot].length;
+  const available = 1 + Number(found >= 3) + Number(found >= 6);
+  pets[p.slot] = (pets[p.slot] + 1) % (available + 1);
+  save({ pets });
+  playCheep(p.position);
+  if (pets[p.slot]) discover('adopt', p.slot);
+  emit('heart', [px, 0.72, pz], { count: 11, color: [PLAYER_COLORS[p.slot], '#ff6890', '#fff'], up: 3, speed: 1.65 });
+}
+
 export function HomePlay() {
   const home = useHome();
   const badge = useMemo(heart, []);
@@ -269,14 +281,7 @@ export function HomePlay() {
       }
       const [px, pz] = spots[nearest];
       if (nearest === 2) {
-        const pets = [...state.pets];
-        const found = useBook.getState().personal[p.slot].length;
-        const available = 1 + Number(found >= 3) + Number(found >= 6);
-        pets[p.slot] = (pets[p.slot] + 1) % (available + 1);
-        save({ pets });
-        playCheep(p.position);
-        if (pets[p.slot]) discover('adopt', p.slot);
-        emit('heart', [px, 0.72, pz], { count: 11, color: [PLAYER_COLORS[p.slot], '#ff6890', '#fff'], up: 3, speed: 1.65 });
+        adopt(p, px, pz);
       } else {
         const pieces = [...state.pieces];
         pieces[nearest] = (pieces[nearest] + 1) % 5;
@@ -297,6 +302,7 @@ export function HomePlay() {
       {home.pets.map((kind, slot) => (kind > 0 ? <Pet key={slot} slot={slot} kind={kind} /> : null))}
       {home.pieces.map((choice, i) => (choice > 0 ? <Piece key={i + '-' + choice} i={i} choice={choice} /> : null))}
       <Treehouse stage={home.stage} />
+      <Bedrooms adopt={adopt} />
     </>
   );
 }

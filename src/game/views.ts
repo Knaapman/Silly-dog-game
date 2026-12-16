@@ -1,3 +1,5 @@
+import { reflectRiver } from './lands/Creek';
+import { updateWindows } from './lands/portal-views';
 import { captureMemory } from './village/book';
 import { closeup, renderCloseup } from './player/closeup';
 import * as THREE from 'three';
@@ -151,6 +153,8 @@ export function renderViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared:
   gl.info.reset();
   views.shared = shared;
   try {
+    const peek = !closeup.subject?.visible && updateWindows(gl, scene);
+    reflectRiver(gl, scene, shared, !peek && !closeup.subject?.visible && !views.split);
     drawViews(gl, scene, shared);
   } catch (error) {
     // A shadow pass can throw with a framebuffer still bound. Never let a

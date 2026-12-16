@@ -102,6 +102,28 @@ Vanaf huis loop je via de wandelpaden naar links voor Dinovallei, rechts voor Sp
 
 Open **V** of druk de rechterstick in en kies **Wandelkaart** om te zien waar iedereen is. Loop gerust ieder een andere kant op. Kies je een bestemming op de gewone kaart, dan reist iedereen mee. Je kunt ook door het gras steken of door het beekje waden.
 
+## Door de poorten
+
+Loop vanaf de bus de straat uit, links of rechts. Aan beide kanten staat voorbij de laatste huizen een groep van vier poorten. Kies het boogje met de bestemming die je wilt zien. Als je dichterbij komt, zie je door de poort wat daar gebeurt. Loop erdoor en je bent er meteen. Om terug te gaan draai je om en loop je door de poort met het huisje. De gewone paden blijven open. Dromenland gaat open na zes verschillende ontdekkingen.
+
+Met splitscreen aan kan de een door een poort terwijl de ander gewoon verder speelt. Via **V** of de rechterstick kun je op de kaart ook een bestemming voor iedereen kiezen. Staat splitscreen uit, dan reis je samen. Stap eerst allebei uit een voertuig.
+
+## Samen iets proberen
+
+Bij een HORI met Switch-indeling spring je met **A rechts** en roep je met **X boven**. Op het toetsenbord zijn dat **spatie** en **R**.
+
+- **De buurt**. Volg het bedbordje tussen de winkel en het huis. Alleen jij kunt spullen in je eigen kleurkamer veranderen. Bezoek mag op bed springen.
+- **Sneeuwberg**. Neem de lift en kies boven een slee. Groen is breed, blauw slingert en zwart heeft bewegende en hoge bellen. Ook een passagier kan springen.
+- **Spetterbaai**. Aan de oostkant ligt een surfplank klaar. Spring naar de ringen en duik met de roepknop naar de schelpen.
+- **Kermis**. Probeer de grijper of een botsauto. Toeter in de lichtbogen van de achtbaan. Bij de pijl kun je in het reuzenrad stappen.
+- **Dinovallei**. Volg Stampie naar de grot. Ren weg van de golven of spring eroverheen. Help elkaar bij het ei.
+- **Boerderij**. Loop achter de lammetjes en stuur ze het hek door. Blaffen helpt. Zonder blaf verdien je goud.
+- **Springbos**. Volg vanaf de bel de hangbrug. Help de uiltjes terug naar hun nest. Vanuit het vangnet kun je weer omhoog springen.
+- **Bouwplaats**. Kies materiaal door over een voorbeeld te lopen. Roep op een pijl om te stapelen. Met de hamer haal je een blok weg.
+- **Dromenland**. Houd op de vliegroute de springknop vast om te stijgen. Laat los om op de wolkennesten te landen. Neem de kuikens mee naar het kasteel.
+
+Luister onderweg naar de Sneeuwberg eens achter de waterval. Doe om de beurt het konijn na.
+
 ## Een sprint proberen
 
 Zoek in elk van de zeven gebieden de zwart-wit geblokte vlag. Spring op de startcirkel. Volg je eigen gekleurde pijl en ga op volgorde door de ringen. De lichte ring laat alvast zien waar je daarna heen gaat. Sta je onder een ring, spring er dan doorheen. Met een tweede druk in de lucht maak je een dubbele sprong.

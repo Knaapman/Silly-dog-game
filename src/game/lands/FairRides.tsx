@@ -7,12 +7,16 @@ import { useGame } from '../store';
 import { burstConfetti, emit } from '../fx';
 import { playBell, playWhoosh, playXylo } from '../audio';
 import { useSeeThrough } from '../world/seeThrough';
+import { picnicCue } from '../village/market-models';
 import { colours } from './fair-art';
 import {
   boardingPad,
   centers,
   gondola,
   gondolas,
+  gateAt,
+  starGates,
+  rail,
   railFrame,
   railLength,
   spinner,
@@ -22,6 +26,8 @@ import {
 } from './fair-rail';
 
 const turn = 2 * Math.PI;
+const overhead = rail.getSpacedPoints(72).filter((point) => point.y > 1.3);
+
 const live = (p: PlayerRuntime) =>
   !p.bot && !p.asleep && useGame.getState().players.some((child) => child.slot === p.slot && !child.picking);
 const at = (p: PlayerRuntime) => getInput(p.source as SourceId).pressed;
@@ -35,14 +41,19 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
       stand: train ? trackBed() : wheelFrame(),
       wheel: train ? null : spinner(),
       cars: colours.map((c) => gondola(c, train)),
+      gates: train ? starGates.map((i) => railFrame(i / 80)) : [],
+      cue: train ? picnicCue() : null,
       pad: boardingPad()
     }),
     [train]
   );
   const station = useRef<T.Mesh>(null);
+  const track = useRef<T.MeshLambertMaterial>(null);
   const rotor = useRef<T.Mesh>(null);
   const cars = useRef<T.Group>(null);
   const queue = useRef<T.Mesh>(null);
+  const gates = useRef<T.Group>(null);
+  const horn = useRef<T.Mesh>(null);
   const s = useMemo(
     () => ({
       seats: new Map<PlayerRuntime, number>(),
@@ -51,12 +62,13 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
       run: 0,
       boost: 0,
       last: 0,
+      lit: new Set<number>(),
       seat: new T.Vector3(),
       release: new T.Vector3()
     }),
     []
   );
-  useSeeThrough(station, x, train ? -9 : z, train ? 15 : 7, 0.235);
+  useSeeThrough(station, x, z, 7, 0.235);
   useSeeThrough(rotor, x, z - 1.6, 8, 0.195);
   useGameFrame((_, dt) => {
     if (!dt || !cars.current || !queue.current) return;
@@ -75,6 +87,14 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
         continue;
       }
       if (at(p).noise) {
+        // One voice from either carriage lights an arch for the whole train.
+        // Missing the cue has no effect on the ride or the next arch.
+        const gate = train ? gateAt(s.run) : -1;
+        if (gate >= 0 && !s.lit.has(gate)) {
+          s.lit.add(gate);
+          playBell(p.position);
+          burstConfetti(p.position, s.lit.size === starGates.length ? 60 : 16, 5);
+        }
         s.boost = now + 1180;
         playXylo((index * 2 + Math.floor(s.run * 7)) % 8, p.position);
         emit('heart', p.position, { count: 6, up: 3, color: colours[index] });
@@ -96,11 +116,36 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
         while ([...s.seats.values()].includes(i)) i++;
         if (i > 3) continue;
         s.seats.set(p, i);
-        if (!s.departure) s.departure = now + 2400;
+        if (!s.departure) {
+          s.departure = now + 2400;
+          s.lit.clear();
+          s.boost = 0;
+        }
         playXylo(i + 1, p.position);
       }
     }
-    // Everyone shares one ride and one camera. A normal lap ends at the station.
+    // The track extends both behind and in front of the passengers. Fade
+    // only for a pedestrian under a raised segment, never for the train itself.
+    if (train && track.current) {
+      let obscured = false;
+      for (const p of players.values()) {
+        if (p.asleep || s.seats.has(p)) continue;
+        const { x, y, z } = p.position;
+        if (overhead.some((point) => Math.abs(point.x - x) < 1.76 && point.z >= z && point.y > y + 0.52 * (point.z - z))) {
+          obscured = true;
+          break;
+        }
+      }
+      const surface = track.current;
+      surface.opacity = T.MathUtils.clamp(surface.opacity + (obscured ? -1 : 1) * dt * 3, 0.32, 1);
+      const transparent = surface.opacity < 0.999;
+      if (surface.transparent !== transparent) {
+        surface.transparent = transparent;
+        surface.depthWrite = !transparent;
+        surface.needsUpdate = true;
+      }
+    }
+    // A normal lap ends at the station.
     if (s.departure && now >= s.departure) {
       if (!s.run) playBell([x, 1, z]);
       const old = s.run;
@@ -128,6 +173,17 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
         car.position.set(x + Math.sin(angle) * wheelRadius, 0.45 + wheelRadius * (1 - Math.cos(angle)), z);
       }
     });
+    if (gates.current && horn.current) {
+      const gate = gateAt(s.run);
+      gates.current.children.forEach((hoop, i) => {
+        hoop.visible = s.lit.has(i);
+      });
+      horn.current.visible = gate >= 0 && !s.lit.has(gate) && s.seats.size > 0;
+      horn.current.position.copy(deck[0].position);
+      horn.current.position.y += 3.08;
+      horn.current.position.z += 0.88;
+      horn.current.scale.setScalar(1.43 + 0.13 * Math.sin(now * 0.012));
+    }
     for (const [p, i] of s.seats) {
       const car = deck[train ? Math.floor(i / 2) : 0];
       s.seat
@@ -152,8 +208,8 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
   });
   return (
     <>
-      <mesh ref={station} geometry={art.stand} position={train ? [0, 0, 0] : [x, 0, z]} castShadow receiveShadow>
-        <meshLambertMaterial vertexColors />
+      <mesh ref={train ? undefined : station} geometry={art.stand} position={train ? [0, 0, 0] : [x, 0, z]} castShadow receiveShadow>
+        <meshLambertMaterial ref={track} vertexColors />
       </mesh>
       {art.wheel && (
         <mesh ref={rotor} geometry={art.wheel} position={[x, 0.45 + wheelRadius, z - 1.52]} castShadow>
@@ -167,6 +223,21 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
           </mesh>
         ))}
       </group>
+      {art.cue && (
+        <>
+          <group ref={gates} name="Lichtbogen">
+            {art.gates.map(({ pos, dir }, i) => (
+              <mesh key={i} position={[pos.x, pos.y + 1.53, pos.z]} rotation-y={Math.atan2(dir.x, dir.z)} visible={false}>
+                <torusGeometry args={[2.32, 0.161, 6, 36]} />
+                <meshBasicMaterial color="#58ffe0" />
+              </mesh>
+            ))}
+          </group>
+          <mesh ref={horn} geometry={art.cue} rotation-x={-0.55} visible={false} name="Toeter!">
+            <meshBasicMaterial vertexColors depthTest={false} transparent />
+          </mesh>
+        </>
+      )}
       <mesh ref={queue} geometry={art.pad} position={[x, 0, padZ]} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>

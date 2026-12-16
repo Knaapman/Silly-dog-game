@@ -1,3 +1,4 @@
+import { FarmPasture } from './FarmPasture';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -205,6 +206,7 @@ export function FarmFields({ machine }: { machine: Tractor }) {
   });
   return (
     <>
+      <FarmPasture animal={models.lamb} kids={state.children} />
       <mesh geometry={models.grass} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>

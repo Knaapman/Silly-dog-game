@@ -1,3 +1,5 @@
+import {location} from './worldspace';
+import {players} from './runtime';
 import { getBus } from './audio';
 import { lands } from './lands/themes';
 import { DREAM, VILLAGE, YARD, useJourney } from './islands/journey';
@@ -84,10 +86,12 @@ const BASS_ROOTS = [48, 45, 41, 43, 48, 45, 41, 43];
 let timer: number | null = null;
 let nextTime = 0;
 let step = 0;
+let envelope = 1;
 
 function note(freq: number, at: number, dur: number, gain: number, type: OscillatorType, attack = 0.008, hold = 0) {
   const bus = getBus('music');
   if (!bus) return;
+  gain*=envelope;
   const { ctx, bus: out } = bus;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
@@ -222,6 +226,11 @@ type Cue = {
   bars: string[];
 };
 const outings: Record<number, Cue> = {
+  [-9]: {
+    // Springbos. A wooden whistle and an answering call a fifth above it.
+    tonic: 62, bpm: 94, bass: '11451551',
+    bars: '3.5..8 6..5.. 4.6.8. 7..5.. 3.5.68 6..3.. 5.2..3 1.....'.split(' ')
+  },
   [YARD]: {
     // Toy hammers. The second player replies a beat later.
     tonic: 60,
@@ -306,7 +315,11 @@ function outing(at: number, index: number, id: number, cue: Cue) {
     for (let k = 0; k < 3; k++) pluck(degree(cue, chord + k * 2) - 12, duration, volume, k * 0.013);
   }
 
-  if (id === lands.winter.id) {
+  if (id === -9) {
+    if (beat===0) pluck(root+12,0.64,0.051);
+    if (pitch) note(midi(pitch),t,0.5,0.046,'sine',0.065,0.08);
+    if (beat===3 && bar%2===1) note(midi(root+31),t+eighth*.55,0.27,0.022,'sine',0.055);
+  } else if (id === lands.winter.id) {
     if (beat === 0) note(midi(root), t, 2.4, 0.046, 'sine', 0.15, 0.85);
     if (beat === 2 || (beat === 4 && !cadence)) pluck(degree(cue, chord + beat) - 12, 1.3, 0.037);
     if (pitch) {
@@ -360,13 +373,28 @@ function outing(at: number, index: number, id: number, cue: Cue) {
 
 type Theme = 'park' | 'village' | 'dream' | number;
 let theme: Theme = 'park';
+// A walking player can change districts without ever changing the bus
+// destination. Use one score on the TV. Keep it while one child is still
+// there, even when the other child walks through a portal.
+let candidate: Theme = 'park', since=0, changed=-10;
+function scoreHere(world:number|null):Theme {
+  return world === DREAM ? 'dream' : world === VILLAGE ? 'village' : world !== null && outings[world] ? world : 'park';
+}
 function schedule(at: number) {
-  const world = useJourney.getState().island;
-  const next = world === DREAM ? 'dream' : world === VILLAGE ? 'village' : world !== null && outings[world] ? world : 'park';
-  if (next !== theme) {
-    theme = next;
-    step = 0;
+  const anchor = useJourney.getState().island;
+  const heard = new Set<Theme>();
+  if(anchor!==null && anchor<0){
+    for(const p of players.values()) if(!p.bot&&!p.asleep) heard.add(scoreHere(location(anchor,p.position).id));
   }
+  const next=heard.has(theme)?theme:heard.values().next().value??scoreHere(anchor);
+  if(candidate!==next || since>at){candidate=next;since=at;}
+  const elapsed=at-since;
+  // Let the last notes ring into the new motif. Brief excursions across
+  // a boundary should not restart a tune.
+  if(next!==theme && elapsed>=1.15){
+    theme=next;changed=at;step=0;
+  }
+  envelope=next===theme ? Math.min(1,.34+Math.max(0,at-changed)*.56):Math.max(.16,1-elapsed*.77);
   if (typeof theme === 'number') {
     const cue = outings[theme];
     const duration = outing(at, step, theme, cue);

@@ -1,3 +1,4 @@
+import { bench, columnX, columns, hammer, sampleX } from './workshop';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { seededRandom } from '../clock';
 import { milk, gold, sea } from './toys';
@@ -79,6 +80,53 @@ export function makeMat() {
   for(const [w,paint] of [[5.47,'#c7995d'],[5.1,'#ffde99']] as const){
     c.fillStyle=paint;c.fillRect(-w/2,-45,w,16);c.fillRect(26,-w/2,19,w);
   }
+  // The park's southern gate path runs under the yard mat. Continue the
+  // same curve on top, up to the ring road and the west end of the ramp.
+  for (const [width, paint] of [
+    [4.32, '#bc8546'],
+    [3.86, '#ffde99']
+  ] as const) {
+    c.beginPath();
+    c.moveTo(-14, 37);
+    c.bezierCurveTo(-13, 31, -12, 30, -12, 29);
+    c.strokeStyle = paint;
+    c.lineWidth = width;
+    c.stroke();
+    c.beginPath();
+    c.moveTo(-33, -6);
+    c.quadraticCurveTo(-29, -8, -24, -8);
+    c.stroke();
+  }
+  c.fillStyle = milk;
+  rect(-42.95, -11.68, 15.9, 11.71, 1);
+  c.fill();
+  c.fillStyle = '#18aea3';
+  rect(-42.73, -11.46, 15.46, 11.27, 0.8);
+  c.fill();
+  c.fillStyle = '#138083';
+  rect(-42.51, -11.28, 15.02, 2.65, 0.3);
+  c.fill();
+  for (let i = 0; i < columns; i++) {
+    const x = columnX(i);
+    c.fillStyle = '#fef4bd';
+    rect(x - 0.96, bench.pads - 1.28, 1.92, 2.56, 0.28);
+    c.fill();
+    c.strokeStyle = '#2aa6a1';
+    c.lineWidth = 0.25;
+    c.beginPath();
+    c.moveTo(x - 0.57, bench.pads + 0.21);
+    c.lineTo(x, bench.pads - 0.48);
+    c.lineTo(x + 0.57, bench.pads + 0.21);
+    c.stroke();
+    c.fillStyle = '#8cede6';
+    c.fillRect(x - 0.1, bench.z + 1.15, 0.2, 1.48);
+    oval(x, bench.z, 0.51, 0.51, '#11717e');
+    oval(x, bench.z - 0.07, 0.42, 0.42, '#50c0ac');
+  }
+  for (let i = 0; i <= hammer; i++) {
+    oval(sampleX(i), bench.paints, 1.1, 1.1, milk);
+    oval(sampleX(i), bench.paints, 0.94, 0.94, i === hammer ? '#fb7467' : '#265075');
+  }
   const roads = () => {
     rect(-24, -29, 50, 58, 6);
     for (const z of [-8, 8]) {
@@ -116,6 +164,7 @@ export function makeMat() {
     c.fillStyle = milk;
     for (const x of [-24, 26]) c.fillRect(x - 2.36, i * 0.81 - 0.21, 4.72, 0.42);
     for (const z of [-29, 29]) c.fillRect(i * 0.81 - 0.21, z - 2.36, 0.42, 4.72);
+    c.fillRect(-12 + i * 0.81 - 0.21, 29 - 2.36, 0.42, 4.72);
   }
   c.strokeStyle = '#cf955b';
   c.lineWidth = 0.149;

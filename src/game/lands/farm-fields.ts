@@ -1,3 +1,4 @@
+import { pen } from './farm-herding';
 import type { Vec2 } from '../layout';
 
 // Keep the orchard, grazing meadows and the animal trail outside the original chicken yard.
@@ -83,6 +84,10 @@ export const stones = [
 const solidSteps = [...bales, ...stones];
 export function fieldObstacle(x: number, z: number) {
   return (
+    (Math.abs(x - pen.x) < 6.5 &&
+      z > pen.gate - 1.6 &&
+      z < pen.bed + 4 &&
+      (Math.abs(x - pen.x) > pen.width - 1.6 || z > pen.bed + 1)) ||
     (x > -39.4 && x < -12.7 && Math.abs(z + 36) < 5.2) ||
     solidSteps.some(([a, b]) => Math.abs(x - a) < 2.26 && Math.abs(z - b) < 2.26) ||
     trees.some(([a, b]) => Math.hypot(x - a, z - b) < 1.76)

@@ -58,6 +58,10 @@ export function boardingPad() {
   m.add(cream, new T.ShapeGeometry(path), [0, 0.17, 0], [-Math.PI / 2, 0, 0]);
   return m.finish();
 }
+export const starGates = [14, 31, 51, 67];
+export function gateAt(progress: number) {
+  return starGates.findIndex((i) => progress >= i / 80 - 0.058 && progress <= i / 80 + 0.029);
+}
 export function trackBed() {
   const m = new Model();
   const rails = [-1, 1].map((side) =>
@@ -90,7 +94,7 @@ export function trackBed() {
         m.box(grape, foot.toArray(), [0.68, 0.22, 0.68]);
       }
     }
-    if ([14, 31, 51, 67].includes(i)) {
+    if (starGates.includes(i)) {
       m.add(sun, new T.TorusGeometry(2.32, 0.128, 6, 36), [pos.x, pos.y + 1.53, pos.z], [0, Math.atan2(dir.x, dir.z), 0]);
       star(m, pos.x, pos.y + 3.89, pos.z, 0.56);
     }

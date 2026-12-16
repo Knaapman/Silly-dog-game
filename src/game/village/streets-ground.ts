@@ -97,7 +97,7 @@ export function makeGround() {
   }
 
   // Baked contact shadows keep the paving readable even with mobile shadows off.
-  for (const z of [-23.8, 23.8]) for (let x = -30; x < 31; x += 1.2) if(Math.abs(x)>5) spot(x, z, 2.55, '#1b6d487a');
+  for (let x = -30; x < 31; x += 1.2) if (Math.abs(x) > 5) spot(x, 23.8, 2.55, '#1b6d487a');
   for (const x of [-29.8, 29.8]) for (let z = -22; z < 23; z += 1.2) if(Math.abs(z-9)>5) spot(x, z, 2.6, '#1b6d487a');
   for (const [x, z, r] of trees) {
     spot(x - 0.48 * r, z - 0.26 * r, r * 2.7, '#206547a3', 0.9);
@@ -108,6 +108,7 @@ export function makeGround() {
   rect(4.7, -18.34, 15.63, 13.65, '#457f4144', 0.38);
 
   function paths(fill: string, padding: number) {
+    rect(-24.9 - padding, -26.4 - padding, 49.8 + padding * 2, 3.8 + padding * 2, fill, 1.9);
     rect(-1.35 - padding, -4.5, 2.7 + 2 * padding, 23.5, fill, 1.2);
     rect(-1.1 - padding, -27, 2.35 + 2 * padding, 24, fill, 1.15);
     rect(-1.75-padding, -27,3.55+padding*2,8,fill,1.7);

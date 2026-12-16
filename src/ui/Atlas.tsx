@@ -645,7 +645,7 @@ export function Atlas() {
             {home ? (
               <>
                 <BookIcon />
-                {shared.length} / {finds.length} ontdekt
+                {kids.length>1?'Samen op reis':shared.length+' / '+finds.length+' ontdekt'}
               </>
             ) : park || quests ? (
               <button className="chapter" onClick={change}>

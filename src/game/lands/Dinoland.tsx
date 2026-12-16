@@ -1,3 +1,4 @@
+import { DinoStamp } from './DinoStamp';
 import { useEffect, useMemo, useRef } from 'react';
 import { DinoTrails } from './DinoTrails';
 import * as T from 'three';
@@ -273,6 +274,7 @@ export function Dinoland() {
         <meshLambertMaterial vertexColors />
       </mesh>
       <DinoTrails />
+      <DinoStamp />
       <Nursery />
       <Safari />
     </>

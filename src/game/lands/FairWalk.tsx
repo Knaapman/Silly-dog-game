@@ -28,7 +28,7 @@ function GhostHouse() {
   const horn = useRef<T.Mesh>(null);
   const lit = useRef([false, false, false]);
   const dance = useRef(0);
-  useSeeThrough(backing, -27, 15, 9, 0.163);
+  useSeeThrough(backing, -27, 15, 9, 0.035);
   useGameFrame((_, dt) => {
     if (!dt || !dolls.current || !horn.current) return;
     const t = gameNow() / 1000;

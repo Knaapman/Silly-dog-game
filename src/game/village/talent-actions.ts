@@ -9,6 +9,7 @@ import { randomStream } from '../rng';
 import { canBoard, players, props, type PlayerRuntime } from '../runtime';
 import { useGame, type PlayerInfo } from '../store';
 import { discover } from './book';
+import { roomStation } from './bedroom-plan';
 import { nearestSpot, stageX, stageZ } from './home-spots';
 import { hearth } from './festival-art';
 import { DIG_SPOTS, inPond, inPuddle } from './talent-ground';
@@ -361,6 +362,7 @@ function activeEffects(game: Game, track: Track) {
 export function reservedCall(p: PlayerRuntime) {
   const { x, y, z } = p.position;
   return (
+    !!roomStation(p.slot, p.position) ||
     (y < 2.53 && (nearestSpot(p) >= 0 || (Math.abs(x + 10) < 9.15 && z > -18.46 && z < -5.15))) ||
     (y > 2.82 && Math.abs(x - stageX) < 2.78 && Math.abs(z - stageZ) < 2) ||
     Math.hypot(x + 13, z - 0.7) <= 2.45 ||

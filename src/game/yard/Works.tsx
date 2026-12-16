@@ -1,3 +1,5 @@
+import { Prospecting } from './Prospecting';
+import { machineX as X } from './workshop';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef, useEffect } from 'react';
 import * as T from 'three';
@@ -150,7 +152,7 @@ function models() {
 }
 
 export type TruckState = { x: number; z: number; cargo: number; tip: number; riders: PlayerRuntime[] };
-const X = -31;
+
 const dig = (n: number) => ({
   slot: null as PlayerRuntime | null,
   angle: 0,
@@ -158,6 +160,8 @@ const dig = (n: number) => ({
   previous: 10,
   cooldown: -10,
   deliveries: 0,
+  gems: 0,
+  nextGem: 0,
   target: -1,
   offset: n * 2,
   seat: new T.Vector3(),
@@ -296,6 +300,7 @@ function Excavator({
   });
   return (
     <>
+      <Prospecting machine={machine} index={index} z={z} />
       <group position={[X, 0, z]}>
         <mesh geometry={parts.tracks} castShadow>
           <meshLambertMaterial vertexColors />

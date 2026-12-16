@@ -16,6 +16,11 @@ wake up Grandpa or try to get a friend onto the trampoline with you. There is no
   The cat, duck, cow and unicorn can also be earned through discoveries.
 - Open the map with **V**, press the right stick, or honk by the bus. Open **Wandelkaart** for a route overview.
   Explore nine regions on foot, including Springbos. Follow the marked paths or wade across the stream.
+  At either end of the village street, approach an arch to see the other side. Walk through to travel
+  independently in split-screen, or take everyone together via the map.
+- Find a bedroom behind the village, build a climbing tower, herd lambs, steer a surfboard, or follow
+  a dinosaur to a hidden egg. Visit the fair, cross the forest canopy, fly between cloud nests and
+  try all three sled runs. See [the play guide](INSTALL.md#samen-iets-proberen) for controls.
   Choose **Avonturen** for a round trip to help a lost chick or light the three beacons with your animal sounds.
   The original park and island code remain in the repository for compatibility and regression testing.
   Select the house on the map to go home. Near a return sign, hold yellow at the exit

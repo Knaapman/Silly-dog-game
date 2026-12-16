@@ -1,3 +1,4 @@
+import { bedX, pen, ribbons } from './farm-herding';
 import * as T from 'three';
 import { Model } from '../village/market-models';
 import { bales, gates, loft, pools, ramp, stones, type Resident } from './farm-fields';
@@ -106,7 +107,7 @@ export function paths() {
     [-14, 34, 8, 6],
     [-17, 22, 10, 3]
   ]) {
-    m.oval('#90cf54', [x, 0.005, z], [w*.43, 0.014, d*.54], up, 12);
+    m.oval('#90cf54', [x, 0.005, z], [w * 0.43, 0.014, d * 0.54], up, 12);
   }
   return m.finish();
 }
@@ -176,7 +177,6 @@ export function meadows() {
     [-44, 11],
     [-26, 11],
     [-44, 36],
-    [6, 38],
     [30, 38],
     [13, -24],
     [35, -17],
@@ -209,6 +209,67 @@ export function meadows() {
       m.oval(i % 3 ? butter : '#ff877c', [a, h, v], [0.27, 0.28, 0.139], up, 6);
       m.oval('#9c5330', [a, h, v + 0.088], [0.16, 0.16, 0.098], up, 6);
     }
+  }
+  return m.finish();
+}
+
+export function sheepPen() {
+  const m = new Model();
+  const { x, gate, width, bed } = pen;
+  const depth = bed + 2.6 - gate;
+  m.oval('#a2da65', [x, 0.02, bed - 0.8], [5.82, 0.07, 4.41], up, 18);
+  for (const [i, tint] of ribbons.entries()) {
+    m.oval('#dc963b', [bedX(i), 0.07, bed], [1.42, 0.16, 1.52]);
+    m.oval('#ffdb77', [bedX(i), 0.14, bed], [1.28, 0.18, 1.44]);
+    m.box(tint, [bedX(i), 0.31, bed], [1.87, 0.11, 1.7], 0.05);
+    for (const d of [-1, 1]) m.box(white, [bedX(i) + d * 0.78, 0.37, bed], [0.12, 0.035, 1.6]);
+  }
+  for (const side of [-1, 1]) {
+    const a = x + side * 5;
+    for (let i = 0; i < 4; i++) {
+      m.box(white, [a, 0.65, gate + (i * depth) / 3], [0.32, 1.32, 0.32]);
+      if (i > 0) m.box(white, [x + side * (5 - i * 1.43), 0.65, gate + depth], [0.31, 1.32, 0.31]);
+    }
+    for (const y of [0.46, 0.97]) {
+      m.box('#e89e61', [a, y, gate + depth / 2], [0.18, 0.21, depth]);
+      m.box('#e89e61', [x + (side * (5 + width)) / 2, y, gate], [5 - width, 0.21, 0.18]);
+      m.box('#e89e61', [x + side * 2.5, y, gate + depth], [5, 0.21, 0.18]);
+    }
+    const post = x + side * width;
+    m.box(teal, [post, 1.84, gate], [0.4, 3.68, 0.4], 0.08);
+    for (const y of [0.31, 3.29]) m.box(white, [post, y, gate], [0.51, 0.49, 0.51], 0.07);
+    m.oval(butter, [post, 3.96, gate], [0.35, 0.38, 0.35]);
+    m.rod(teal, [post, 3.62, gate], [x, 4.61, gate], 0.18);
+  }
+  m.box(teal, [x, 3.59, gate], [width * 2, 0.31, 0.25]);
+  // Sheep face looking over the gate in both directions.
+  m.oval('#fff8dc', [x, 4.34, gate], [1.12, 0.99, 0.28]);
+  m.oval('#995139', [x, 4.19, gate], [0.67, 0.68, 0.43]);
+  for (const side of [-1, 1]) {
+    m.oval('#995139', [x + side * 0.77, 4.46, gate], [0.36, 0.22, 0.2], [0, 0, -0.36 * side]);
+    m.oval('#fffceb', [x + side * 0.33, 4.76, gate], [0.35, 0.3, 0.35]);
+    for (const d of [-1, 1]) m.oval(ink, [x + side * 0.24, 4.22, gate + d * 0.41], [0.068, 0.115, 0.061]);
+  }
+  m.oval('#fffceb', [x, 4.72, gate], [0.32, 0.38, 0.51]);
+  m.oval(peach, [x, 3.98, gate], [0.127, 0.097, 0.46]);
+  return m.finish();
+}
+
+export function bow(tint: string) {
+  const m = new Model();
+  for (const d of [-1, 1]) {
+    m.oval(tint, [d * 0.21, 2.25, 0.54], [0.24, 0.197, 0.141], [0, 0, 0.51 * d]);
+    m.oval(tint, [d * 0.146, 2.15, 0.39], [0.094, 0.277, 0.09], [0.55, 0, 0.38 * d]);
+  }
+  m.oval(butter, [0, 2.21, 0.57], [0.137, 0.137, 0.143]);
+  return m.finish();
+}
+
+export function arrow() {
+  const m = new Model();
+  for (const d of [-1, 1]) {
+    m.box(teal, [d * 0.25, 0, 0], [0.34, 0.063, 0.99], 0.03, [0, -d * 0.73, 0]);
+    m.box('#fffaac', [d * 0.25, 0.05, 0], [0.21, 0.061, 0.89], 0.03, [0, -d * 0.73, 0]);
   }
   return m.finish();
 }

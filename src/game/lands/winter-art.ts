@@ -11,9 +11,9 @@ export const bells: Point[] = [
   [9.6, 1.3, 7.5]
 ];
 export const balls: Point[] = [
-  [-4, 0.66, -1.3],
-  [-11.3, 0.66, -2.4],
-  [-7, 0.66, -7.3]
+  [-2.8, 0.66, -3.1],
+  [-18, 0.66, -5],
+  [-8, 0.66, -8]
 ];
 
 export const marshmallows: Point[] = [
@@ -75,11 +75,6 @@ export function landscape() {
   // Snowman garden
   g.oval('#b4daff', [-8, 0, -4], [5.3, 0.04, 5.25], undefined, 32);
   g.oval('#d9faff', [-8, 0.04, -4], [5.08, 0.04, 5], undefined, 32);
-  for (const [x, , z] of balls) {
-    for (const a of [0.28, 0.5, 0.72]) {
-      g.oval('#89c7ef', [x + (-8 - x) * a, 0.09, z + (-4 - z) * a], [0.132, 0.045, 0.132], undefined, 8);
-    }
-  }
   // Three iced gingerbread trampolines, one for each note of the chord.
   marshmallows.forEach(([x, y, z], j) => {
     g.oval('#9edbff', [x, 0, z], [1.73, 0.18, 1.64], undefined, 12);
@@ -257,11 +252,11 @@ export function layer(index: number) {
   return g.finish();
 }
 
-export function sled() {
+export function sled(colour = coral) {
   const g = new Sculpt();
   for (const k of [-1, 1]) {
     g.sweep(
-      coral,
+      colour,
       [
         [k * 1.04, 0.24, -1.48],
         [k * 1.04, 0.24, 0.82],
@@ -289,7 +284,7 @@ export function sled() {
       [0, 1, 0]
     );
   }
-  g.oval(coral, [0, 0.76, 1.33], [1.166, 0.35, 0.15]);
+  g.oval(colour, [0, 0.76, 1.33], [1.166, 0.35, 0.15]);
   g.star([0, 0.81, 1.51], 0.274);
   return g.finish();
 }

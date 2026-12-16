@@ -110,13 +110,13 @@ export function fairground() {
   }
   // Garland along the far wall, far enough away never to obscure a player.
   for (const x of [-20, -10, 0, 10, 20]) {
-    if (x !== 0) m.rod(berry, [x, 0, -18], [x, 6.18, -18], 0.099);
-    m.oval(gold, [x, 6.36, -18], [0.25, 0.25, 0.25]);
+    m.rod(berry, [x, 0, -39.13], [x, 6.18, -39.13], 0.099);
+    m.oval(gold, [x, 6.36, -39.13], [0.25, 0.25, 0.25]);
     if (x === 20) continue;
     for (let i = 0; i < 10; i++) {
       const y = (f: number) => 6 - 1.6 * Math.sin((f / 10) * Math.PI);
-      m.rod(ink, [x + i, y(i), -18], [x + i + 1, y(i + 1), -18], 0.035);
-      m.add(colours[i % 4], new T.ConeGeometry(0.43, 0.88, 3), [x + i + 0.5, y(i + 0.5) - 0.39, -18], [0, 0, Math.PI]);
+      m.rod(ink, [x + i, y(i), -39.13], [x + i + 1, y(i + 1), -39.13], 0.035);
+      m.add(colours[i % 4], new T.ConeGeometry(0.43, 0.88, 3), [x + i + 0.5, y(i + 0.5) - 0.39, -39.13], [0, 0, Math.PI]);
     }
   }
   return m.finish();

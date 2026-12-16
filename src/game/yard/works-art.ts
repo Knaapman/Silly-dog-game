@@ -144,8 +144,11 @@ export function banks() {
       m.oval(i % 2 ? '#e98d47' : '#ffa354', [x, 0.16, z - 5 + 2 * i], [1.61, h, 2.4], 8);
       m.oval('#ffd166', [x, 0.52 * h, z - 5 + 2 * i], [1.44, 0.63 * h, 2], 8);
     }
+    // Leave the entire swing of the bucket clear for the aiming ring.
+    m.box(ink, [-35.1, 0.88, z - 6.8], [3.39, 0.46, 1.26], 0.11);
+    m.box(gold, [-35.1, 0.58, z - 6.8], [3.08, 0.68, 1.05], 0.09);
     for (const d of [-1, 1]) {
-      for (let j = 0; j < 3; j++) m.oval('#fad06c', [-31 + 3 * d + 0.58 * j, 0.064, z + 4 + j], [1.21, 0.83, 1.32], 8);
+      for (let j = 0; j < 3; j++) m.oval('#fad06c', [-31 + (3 + 0.38 * j) * d, 0.064, z + 6.37 + j], [1.21, 0.83, 1.32], 8);
     }
   }
   for (const { x, z, color } of sites) {
@@ -157,6 +160,7 @@ export function banks() {
   }
   for (const z of bridges) {
     for (const i of [-17, -12, -7, 7, 12, 17]) {
+      if (z > 0 && i < 0) continue;
       const x = i,
         z1 = z + Math.sign(z) * 9;
       m.rod('#996634', [x, 0, z1], [x, 1.37, z1], 0.285);

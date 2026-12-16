@@ -1,3 +1,5 @@
+import { LandFrame } from '../lands/LandFrame';
+import { DreamFlight } from './DreamFlight';
 import { DreamSkies } from './DreamSkies';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -57,44 +59,6 @@ function Clouds() {
         <meshLambertMaterial vertexColors />
       </mesh>
     </>
-  );
-}
-
-function Portal() {
-  const gate = useRef<T.Group>(null);
-  const door = useMemo(art.door, []);
-  const hint = useMemo(art.speakHere, []);
-  const mark = useRef<T.Mesh>(null);
-
-  useGameFrame((_, dt) => {
-    if (!dt) return;
-    // The arch blooms out of the landing pad as a child approaches from
-    // either side. At spawn the view down to the player is completely clear.
-    let nearest = 10;
-    for (const p of players.values()) {
-      if (playing(p) && !p.isLaunched()) nearest = Math.min(nearest, Math.hypot(p.position.x, p.position.z - 10));
-    }
-    if (gate.current) {
-      gate.current.scale.y = T.MathUtils.damp(gate.current.scale.y, 1 - T.MathUtils.smoothstep(nearest, 3, 5.7), 12, dt);
-      gate.current.visible = gate.current.scale.y > 0.02;
-    }
-    if (mark.current) mark.current.position.y = 2.38 + 0.15 * Math.sin(gameClock.time * 2.9);
-  });
-  return (
-    <group position={[0, 0, 10]}>
-      <group ref={gate} position={[0, 0, -1.7]} scale={[1, 0.01, 1]} visible={false}>
-        <mesh geometry={door}>
-          <meshLambertMaterial vertexColors />
-        </mesh>
-        <mesh geometry={hint} ref={mark}>
-          <meshBasicMaterial vertexColors />
-        </mesh>
-      </group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
-        <ringGeometry args={[1.42, 1.61, 42]} />
-        <meshBasicMaterial color="#fff4b8" />
-      </mesh>
-    </group>
   );
 }
 
@@ -383,7 +347,8 @@ export function Dreamland() {
       <DreamSkies />
       <Dusk />
       <Clouds />
-      <Portal />
+      <group position-z={-6}><LandFrame /></group>
+      <DreamFlight />
       <MoonGravity />
       <Whale />
       <Moon />

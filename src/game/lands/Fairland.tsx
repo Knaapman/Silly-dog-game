@@ -1,3 +1,4 @@
+import { FairArcade } from './FairArcade';
 import { FairRides } from './FairRides';
 import { FairWalk } from './FairWalk';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
@@ -411,6 +412,7 @@ export function Fairland() {
         <meshLambertMaterial vertexColors />
       </mesh>
       <FairRides />
+      <FairArcade />
       <FairWalk />
       <RigidBody type="fixed" colliders={false}>
         {[-14, 14].map((x) => (

@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { Model } from '../village/market-models';
+import { runs, takeOff, type Run } from './winter-runs';
+export { courseX, chimes } from './winter-runs';
 import type { Vec2, Vec3 } from '../layout';
 
 export const snow = '#fffdff',
@@ -11,9 +13,9 @@ export const snow = '#fffdff',
 const colours = [pink, '#985ae6', honey, '#28bd9c'];
 const zero: Vec3 = [0, 0, 0];
 
-// The same slope drives the mesh, its collision surface, the gondola and both sled lanes.
+// The same slope drives the mesh, its collision surface, the gondola and all three sled lanes.
 export function elevation(x: number, z: number) {
-  return Math.max(0, Math.min(10, (x - 8) * 0.625, 50 - x, (-z - 12) / 2.8, (50 + z) * 2));
+  return Math.max(0, Math.min(10, (x - 8) * 0.625, (50 - x) * 2, (-z - 12) / 2.8, (50 + z) * 2));
 }
 
 export function mountain() {
@@ -25,7 +27,7 @@ export function mountain() {
     for (let x = 8; x <= 50; x++) {
       const y = elevation(x, z);
       pos.push(x, y, z);
-      colour.set(x >= 29 && x <= 39 ? '#c3eeff' : z < -45 || x > 40 ? '#91b9ed' : y > 7 ? '#ffffff' : '#e0f6ff');
+      colour.set(x >= 29 && x <= 45 ? '#c3eeff' : z < -45 || x > 45 ? '#91b9ed' : y > 7 ? '#ffffff' : '#e0f6ff');
       colour.multiplyScalar(0.976 + 0.024 * Math.cos(x * 2 + z * 3));
       colours.push(colour.r, colour.g, colour.b);
       const i = pos.length / 3 - 1;
@@ -56,29 +58,75 @@ function fir(m: Model, x: number, z: number, h: number) {
   }
 }
 
-function banner(m: Model, at: Vec3, col: string, dir = 1) {
-  const [x, y, z] = at;
-  m.rod(ink, at, [x, y + 2.55, z], 0.064);
-  m.oval(honey, [x, y + 2.6, z], [0.14, 0.14, 0.14]);
-  m.box(col, [x + dir * 0.54, y + 2.1, z], [1.08, 0.72, 0.07], 0.04);
-  m.box(snow, [x + dir * 0.49, y + 2.1, z], [0.29, 0.29, 0.097], 0, [0, 0, Math.PI / 4]);
+function piste(m: Model, run: Run) {
+  const { startZ, colour, rank, centre } = run;
+  const x = centre(startZ),
+    y = elevation(x, startZ);
+  // Matching one, two or three snow diamonds on a coloured crest at each dock.
+  const signZ = startZ - 1.89;
+  for (const d of [-1, 1]) {
+    const px = x + d * 1.38;
+    m.rod(ink, [px, elevation(px, signZ), signZ], [px, y + 2.85, signZ], 0.083);
+    m.oval(honey, [px, y + 3.64, signZ], [0.15, 0.15, 0.15]);
+  }
+  m.box(colour, [x, y + 3.02, signZ], [3.36, 1.1, 0.35], 0.16);
+  m.box(snow, [x, y + 3.57, signZ], [3.43, 0.2, 0.43], 0.097);
+  for (let i = 0; i < rank; i++) {
+    m.box(snow, [x + (i - (rank - 1) / 2) * 0.82, y + 3.03, signZ + 0.18], [0.46, 0.46, 0.12], 0.04, [0, 0, Math.PI / 4]);
+  }
+  // Flat painted runners conform to the collision slope, with a break at the park path.
+  for (const [a, b] of [
+    [startZ, run.id === 'black' ? -5 : -3],
+    [9, 35]
+  ]) {
+    for (const dir of [-1, 1]) {
+      const n = (b - a) * 2;
+      const stripe = new T.PlaneGeometry(1, 1, 1, n);
+      const points = stripe.attributes.position;
+      for (let j = 0; j <= n; j++) {
+        const z = a + j / 2;
+        for (const k of [0, 1]) {
+          const px = centre(z) + dir * 2.23 + (k - 0.5) * 0.16;
+          points.setXYZ(j * 2 + k, px, elevation(px, z) + 0.044, z);
+        }
+      }
+      stripe.computeVertexNormals();
+      m.add(colour, stripe, zero, zero);
+    }
+  }
+  for (const [, bz, high] of run.bells) {
+    if (!high) continue;
+    const z = takeOff(run, bz);
+    for (const back of [0, 1.06]) {
+      for (const d of [-1, 1]) {
+        const end = z - back;
+        const to = centre(end);
+        m.rod(
+          honey,
+          [to, elevation(to, end) + 0.1, end],
+          [to + d * 1.4, elevation(to + d * 1.4, end - 0.78) + 0.1, end - 0.78],
+          0.136
+        );
+      }
+    }
+  }
 }
 
-// The two ski routes part only below the crossroads. A child who lets go
-// still makes it all the way down. Steering is for catching the chimes.
-export function courseX(z: number, fork: number) {
-  if (z <= 6 || z >= 42) return 34;
-  return 34 + fork * 7 * Math.sin((Math.PI * (z - 6)) / 36) ** 2;
+function finishGate(m: Model) {
+  for (const d of [-1, 1]) {
+    const x = 34 + d * 5.2;
+    m.rod(ink, [x, 0, 41], [x, 5.3, 41], 0.23);
+    for (let i = 0; i < 6; i++) tube(m, i % 2 ? pink : snow, [x, 0.42 + i * 0.82, 41], 0.29, 0.29, 0.82);
+    m.oval(honey, [x, 6.27, 41], [0.36, 0.41, 0.36]);
+  }
+  m.box(ink, [34, 5.51, 41], [11.52, 1.43, 0.58], 0.18);
+  m.box(snow, [34, 6.24, 41], [11.62, 0.24, 0.77], 0.11);
+  for (let i = 0; i < 15; i++)
+    for (let j = 0; j < 2; j++) m.box((i + j) % 2 ? ink : snow, [29.1 + i * 0.7, 0.053, 40.5 + j * 0.7], [0.7, 0.048, 0.7]);
+  for (const run of runs) {
+    m.box(run.colour, [34 + 3.59 * (run.rank - 2), 5.51, 41.28], [3.38, 1.17, 0.24], 0.11);
+  }
 }
-export const chimes: Vec2[] = [
-  [0, -34],
-  [2.65, -25],
-  [-2.8, -15],
-  [0, -6],
-  [-2, 12],
-  [2.55, 24],
-  [0, 37]
-];
 
 export function resort() {
   const m = new Model();
@@ -106,15 +154,13 @@ export function resort() {
     [13, -31],
     [11, -39],
     [18, -44],
-    [41, -45],
-    [44, -44],
-    [46, -36],
-    [45, -26],
-    [44, -24],
+    [44, -46],
+    [47, -36],
+    [47, -26],
     [47, -13],
-    [45, 10],
-    [46, 12],
-    [46, 30],
+    [47, 10],
+    [49, 18],
+    [49, 30],
     [48, 41],
     [15, 26],
     [18, 29],
@@ -166,7 +212,14 @@ export function resort() {
   // Wayfinding footprints from the village edge, and from the lift to the sled.
   for (let i = 0; i < 13; i++) {
     m.oval('#709ee3', [14.6 + i * 0.8, 0.016, -9.6 + 0.24 * (i % 2)], [0.24, 0.037, 0.14], zero, 7);
-    if (i < 6) m.oval('#6299e5', [28 + i * 0.8, 10.02, -41.7 + 0.3 * (i % 2)], [0.22, 0.04, 0.14], zero, 7);
+    if (i < 4) m.oval(runs[0].colour, [30 + i * 0.68, 10.02, -41.7 + 0.3 * (i % 2)], [0.22, 0.04, 0.14], zero, 7);
+    if (i < 6) {
+      const z = -40.93 + i * 0.71;
+      m.oval(runs[1].colour, [29.9 + 0.3 * (i % 2), elevation(30, z) + 0.035, z], [0.14, 0.045, 0.22], [z > -40 ? 0.344 : 0, 0, 0], 7);
+    }
+    // A bypass behind the green dock avoids auto-boarding on the way to black.
+    const z = -42.4 - 2.18 * Math.min(i / 2, 1) + 0.16 * (i % 2);
+    m.oval(runs[2].colour, [30 + i * 0.85, 10.02, z], [0.22, 0.04, 0.14], zero, 7);
   }
   // Hand jump shortcut up small rock outcrops.
   steps.forEach(([x, y, z], i) => {
@@ -175,25 +228,8 @@ export function resort() {
     m.oval('#6c99ca', [x, y + 0.01, z], [0.75, 0.026, 0.29]);
   });
 
-  // Route flags and peppermint banks leave the east–west path open.
-  for (let z = -42; z <= 42; z += 2) {
-    if (Math.abs(z) < 4) continue;
-    for (const fork of z > 6 && z < 42 ? [-1, 1] : [1]) {
-      for (const d of [-1, 1]) {
-        if (fork !== d && z > 6 && z < 42 && (z < 20 || z > 28)) continue;
-        const x = courseX(z, fork) + d * 4.86,
-          y = elevation(x, z);
-        const colour = fork === 1 ? pink : pine;
-        m.oval(z % 4 ? colour : snow, [x, y + 0.08, z], [0.42, 0.3, 0.97], [z >= -39 && z < -12 ? 0.344 : 0, 0, 0], 7);
-        if (z % 10 === 0 || z === -42 || z === 42) banner(m, [x, y, z], colour, d);
-      }
-    }
-  }
-  for (const z of [-40, -31, -22, -13, 7, 38]) {
-    for (const d of [-1, 1]) {
-      m.rod('#66c4ee', [34, elevation(34, z) + 0.08, z], [34 + d * 1.05, elevation(34, z - 1) + 0.08, z - 1], 0.12);
-    }
-  }
+  for (const run of runs) piste(m, run);
+  finishGate(m);
   // Giant snow hare marking the fork in the course.
   m.oval(snow, [34, 1.32, 24], [1.75, 1.51, 1.44]);
   m.oval(snow, [34, 3.32, 24], [1.88, 1.58, 1.44]);

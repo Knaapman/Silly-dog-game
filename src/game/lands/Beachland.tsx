@@ -1,6 +1,8 @@
+import { BeachSurf } from './BeachSurf';
 import { BeachCoast } from './BeachCoast';
 import { canCatchPail, relayDistance } from './partners';
-import { assistance, practice } from '../assist';
+import { assistance, practice, simpleControls } from '../assist';
+import { useProgress } from '../progress';
 import { useEffect, useMemo, useRef } from 'react';
 import { CylinderCollider, RigidBody } from '@react-three/rapier';
 import * as T from 'three';
@@ -13,14 +15,14 @@ import { useGame } from '../store';
 import { discover } from '../village/book';
 import { Prop } from '../world/Prop';
 import { useSeeThrough } from '../world/seeThrough';
-import { beach, palms, palm, slide, chute, buckets, pail, sandcastle, buoy, kite, crab } from './beach-art';
+import { beach, palms, palm, slide, chute, slidePearls, buckets, pail, sandcastle, buoy, kite, crab } from './beach-art';
 
 const water = ['#ffffff', '#8af6fc', '#46dceb'];
 function playing(p: PlayerRuntime) {
   return !p.bot && !p.asleep && !useGame.getState().players.find((k) => k.slot === p.slot)?.picking;
 }
 
-type SlideRide = { age: number; start: T.Vector3; at: T.Vector3; offset: number; splash: boolean };
+type SlideRide = { age: number; start: T.Vector3; at: T.Vector3; offset: number; splash: boolean; next: number; pearls: number };
 function Lagoon() {
   const float = useRef<T.Mesh>(null);
   const state = useMemo(
@@ -65,7 +67,7 @@ function Lagoon() {
         // A lane on either side keeps two siblings visible when they board together.
         const recent = Array.from(s.active.values()).filter((r) => r.age < 0.42);
         const offset = [-0.542, 0.542, -1, 1].find((x) => !recent.some((r) => r.offset === x)) ?? 0;
-        ride = { age: 0, start: pos.clone(), at: pos.clone(), offset, splash: false };
+        ride = { age: 0, start: pos.clone(), at: pos.clone(), offset, splash: false, next: 0, pearls: 0 };
         s.active.set(p, ride);
       }
       if (ride) {
@@ -83,11 +85,26 @@ function Lagoon() {
           const f = (t - 1.14) / 2.5;
           const u = f * (0.78 + f * (0.81 - 0.59 * f));
           const dir = chute.getTangentAt(u, s.tangent);
+          // Follow the stick perpendicular to each bend, so steering towards
+          // a pearl on screen always moves the animal towards that pearl.
+          const pad = getInput(p.source as SourceId);
+          const across = dir.z * pad.x - dir.x * pad.z;
+          ride.offset = T.MathUtils.clamp(ride.offset + across * dt * 5, -0.97, 0.97);
           chute.getPointAt(u, ride.at);
           ride.at.x += dir.z * ride.offset;
           ride.at.z -= dir.x * ride.offset;
           ride.at.y += foot + 0.117;
           p.hold(ride.at, false, Math.atan2(dir.x, dir.z));
+          const pearl = slidePearls[ride.next];
+          if (pearl && u >= pearl[0]) {
+            ride.next++;
+            const reach = 0.58 + 0.36 * (simpleControls(p.slot) ? 1 : assistance(p.slot));
+            if (Math.abs(ride.offset - pearl[1]) < reach) {
+              ride.pearls++;
+              playXylo(ride.pearls + 2, ride.at);
+              emit('star', ride.at, { count: 8, color: ['#ffce24', '#fffadd'], speed: 2, up: 3, size: 0.143 });
+            }
+          }
           if (Math.floor(t * 17) > Math.floor(prev * 17))
             emit('drop', ride.at, { count: 3, up: 2.4, speed: 1.75, gravity: 8, size: 0.097, color: water });
         } else if (!ride.splash) {
@@ -107,7 +124,9 @@ function Lagoon() {
           const inRing = Math.hypot(pos.x - target.x, pos.z - target.z) < 1.311;
           practice(p.slot, inRing ? 'success' : 'retry');
           if (inRing) {
-            burstConfetti(pos, 39);
+            const perfect = ride.pearls === slidePearls.length;
+            if (perfect) useProgress.getState().addStar();
+            burstConfetti(pos, perfect ? 66 : 39);
             playBoing(pos, 1.23);
             p.hop(11);
           }
@@ -374,6 +393,7 @@ export function Beachland() {
         ))}
       </RigidBody>
       <BeachCoast />
+      <BeachSurf />
       <Lagoon />
       <Castle />
       <Prop kind="ball" color="#ff5751" position={[2.1, 0.5, -2.14]} />

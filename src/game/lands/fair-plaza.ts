@@ -30,6 +30,7 @@ export function pathways() {
     dotTrail(m, side * 6, 7, side * 10, 33, tone);
     dotTrail(m, side * 8, -5, side * 22, -5, sun);
     for (const z of [-8, 5, 16, 30]) {
+      if (side < 0 && z === -8) continue;
       const x = side * 39;
       m.rod(tone, [x, 0, z], [x, 3.8, z], 0.086);
       m.oval(cream, [x, 3.84, z], [0.41, 0.63, 0.41]);
@@ -43,7 +44,9 @@ export function pathways() {
   dotTrail(m, -10, 33, -33, 33, grape);
   dotTrail(m, 10, 33, 15, 32, blue);
   dotTrail(m, -20, 6, -18, 28, grape);
-  dotTrail(m, -28, -18, -9, -28, sun);
+  dotTrail(m, -26, -18, -8, -18, sun);
+  dotTrail(m, -7, -9, -8, -19, blue);
+  dotTrail(m, -27, -5, -39, -7, coral);
   dotTrail(m, 5, -27, 22, -32, blue);
   // A safe approach and a more technical sequence of jumps reach the same stage.
   for (const b of stage) {

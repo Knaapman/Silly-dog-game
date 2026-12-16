@@ -1,0 +1,45 @@
+import { expect, test } from '@playwright/test';
+import { Game } from './game';
+import { channel, pier } from '../src/game/lands/beach-surf';
+
+test('Spetterbaai: two surfers can board, dive, jump and leave independently', async ({ page }) => {
+  const g = new Game(page);
+  await g.open();
+  await g.state("g=>g.start('kb1',false,-1)");
+  await g.seconds(0.62);
+  await g.join('kb2');
+  await page.keyboard.press('v');
+  await page.locator('[data-place=beach]').click();
+  await g.seconds(1);
+  await g.teleport(0, channel - 1.6, 1, pier);
+  await g.teleport(1, channel + 1.6, 1, pier);
+  await g.seconds(0.75);
+  expect((await g.player(0)).launched).toBe(false);
+  await g.tap('KeyR');
+  await g.tap('Slash');
+  await g.seconds(1.44);
+  await g.tap('KeyR');
+  await g.tap('Enter');
+  await g.seconds(0.45);
+  const dive = await g.player(0),
+    jump = await g.player(1);
+  expect(dive.launched).toBe(true);
+  expect(dive.y).toBeLessThan(0.45);
+  expect(jump.y).toBeGreaterThan(1.8);
+  expect(dive.z).toBeCloseTo(22, 0);
+  await g.seconds(0.78);
+  await g.tap('ShiftRight');
+  await g.hold('KeyD', 0.62);
+  expect((await g.player(1)).launched).toBe(false);
+  expect((await g.player(0)).x).toBeGreaterThan(channel + 1);
+  await g.tap('Space');
+  await g.seconds(0.45);
+  expect((await g.player(0)).y).toBeGreaterThan(1.8);
+  await g.seconds(10);
+  expect((await g.player(0)).launched).toBe(false);
+  expect((await g.player(0)).z).toBeLessThan(-31);
+  await g.tap('KeyR');
+  await g.seconds(2);
+  expect((await g.player(0)).z).toBeGreaterThan(-25);
+  g.expectNoErrors();
+});

@@ -264,40 +264,6 @@ export function moonEyes(awake: boolean) {
   return s.finish();
 }
 
-export function door() {
-  const s = new Sculpt();
-  for (const k of [-1, 1]) {
-    s.oval('#7b66db', [1.6 * k, 1.02, 0], [0.21, 1.41, 0.2]);
-    cloud(s, 1.57 * k, 0.09, 0, 1.11, cream);
-  }
-  arc(s, 0, 2.05, 0, 1.6, 0.21, '#8565e5');
-  for (let i = 0; i < 11; i++) {
-    const a = (Math.PI * i) / 10;
-    s.oval('#ffdd6e', [Math.cos(a) * 1.6, 2.05 + Math.sin(a) * 1.6, 0.15], [0.095, 0.095, 0.095]);
-  }
-  s.oval('#513c9e', [0, 3.47, 0.1], [0.89, 0.89, 0.24]);
-  s.sweep(
-    cream,
-    [
-      [-0.47, 3.43, 0.32],
-      [0, 3.84, 0.34],
-      [0.47, 3.43, 0.32]
-    ],
-    [0.07, 0.07]
-  );
-  s.sweep(
-    cream,
-    [
-      [-0.32, 3.47, 0.34],
-      [-0.28, 3.14, 0.34],
-      [0.28, 3.14, 0.34],
-      [0.32, 3.47, 0.34]
-    ],
-    [0.067, 0.067]
-  );
-  return s.finish();
-}
-
 export function speakHere() {
   const s = new Sculpt();
   s.oval('#453a93', [0, 0, 0], [0.58, 0.58, 0.18]);

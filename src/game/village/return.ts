@@ -1,3 +1,4 @@
+import {personalTrip} from '../lands/Portals';
 import {location} from '../worldspace';
 import { useEffect } from 'react';
 import { useGameFrame } from '../clock';
@@ -52,7 +53,7 @@ export function ReturnGate() {
       if (amount >= 0.9999) {
         playTwinkle(p.position);
         progress.delete(p);
-        travel('home');
+        if(!personalTrip(p,-1)) travel('home');
         return;
       }
     }

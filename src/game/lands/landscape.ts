@@ -53,7 +53,7 @@ function groves() {
     if (plants.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (tree ? 6.8 : 4) ** 2)) continue;
     plants.push({ x, z, size, tree, snow: z < -55 && Math.abs(x) < 58, hue: Math.floor(rand() * 5) });
   }
-  return plants;
+  return plants.filter(({x,z})=>!(x>-16 && x<24 && z>-64 && z<-43) && !(Math.abs(x)<32 && z>-39 && z<-22));
 }
 export const plants = groves();
 let painting: HTMLCanvasElement | undefined;

@@ -44,7 +44,9 @@ function ridges() {
     const x = i * 15;
     for (let j = 0; j < 3; j++) {
       const h = 8 + 4 * Math.cos(x + j * 1.5);
-      m.add('#599faa', new T.ConeGeometry(h * 0.29, h, 7), [x + j * 4, h * 0.5, -192 + 3 * Math.sin(j + x)], [0, 0, 0]);
+      const at = x + j * 4, depth = -199 + 3 * Math.sin(j + x);
+      m.oval('#599faa',[at,h*.24,depth],[h*.36,h*.51,h*.36],undefined,8);
+      m.oval('#8ac7c9',[at,h*.57,depth],[h*.27,h*.42,h*.27],undefined,8);
     }
   }
   return m.finish();
@@ -121,7 +123,9 @@ const vertexShader = `
    tint=mix(color*light,vec3(.69,.88,1.),mist);
    gl_Position=projectionMatrix*p;
    // These two silhouettes are the only landscape beyond local fog.
-   gl_Position.z=min(gl_Position.z,gl_Position.w*(.99999-.00001*opacity));
+   // Preserve depth order behind the mist. A constant clamped depth
+   // made distant hills and their trees cut triangles out of each other.
+   gl_Position.z=min(gl_Position.z,gl_Position.w-.028);
  }
 `;
 const fragmentShader = `

@@ -202,6 +202,24 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
   const region = useJourney(s => s.island);
   const adventure = region !== null;
   const local = adventure && region<0;
+  const [quiet,setQuiet]=useState(false);
+  useEffect(()=>{
+    if(!local)return;
+    let timer:number;
+    const wake=()=>{
+      window.clearTimeout(timer);
+      setQuiet(false);
+      timer=window.setTimeout(()=>setQuiet(true),4300);
+    };
+    wake();
+    window.addEventListener('pointermove',wake);
+    window.addEventListener('pointerdown',wake);
+    return ()=>{
+      clearTimeout(timer);
+      window.removeEventListener('pointermove',wake);
+      window.removeEventListener('pointerdown',wake);
+    };
+  },[local]);
   return (
     <>
       <div className={`park-hud pointer-events-none absolute inset-x-0 top-0 z-20 ${adventure ? "adventure" : ""}`}>
@@ -231,7 +249,7 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
             </button>
           )}
         </div>}
-        <div className="park-tools pointer-events-auto flex">
+        <div data-quiet={local&&quiet} className="park-tools pointer-events-auto flex">
           <button
             className="flex items-center justify-center rounded-full border-4 border-white bg-teal-500 text-white shadow-lg active:scale-90"
             title="Op reis (V)"
