@@ -1,3 +1,5 @@
+import {skyAt} from '../sky/state';
+import {zone} from '../worldspace';
 import {location,onLand} from '../worldspace';
 import {farmMud} from '../lands/farm-fields';
 import { footing, landingWeight } from './reactions';
@@ -342,6 +344,8 @@ const UNDER_GROUND = 0.25;
 export function keepAboveGround(f: FrameCtx, rb: RapierRigidBody) {
   const { s, t } = f;
   if (s.holdAt) return;
+  const anchor=useJourney.getState().island;
+  if(anchor && anchor<0 && skyAt(t.x+zone(anchor).x))return;
   const g = inAdventure() ? 0 : groundHeight(t.x, t.z);
   if (t.y > g - UNDER_GROUND) return;
   rb.setTranslation({ x: t.x, y: g + f.rad + 0.05, z: t.z }, true);
@@ -355,7 +359,7 @@ export function keepAboveGround(f: FrameCtx, rb: RapierRigidBody) {
 export function respawnIfLost(f: FrameCtx, rb: RapierRigidBody, world: World, rapier: Rapier) {
   const { t } = f;
   const anchor=useJourney.getState().island;
-  if (t.y < -8 || (anchor!==null&&anchor<0 ? !onLand(anchor,t,3) : Math.abs(t.x) > WORLD_HALF_X + 6 || Math.abs(t.z) > WORLD_HALF_Z + 6)) {
+  if (t.y < -8 || (anchor!==null&&anchor<0 ? !skyAt(t.x+zone(anchor).x) && !onLand(anchor,t,3) : Math.abs(t.x) > WORLD_HALF_X + 6 || Math.abs(t.z) > WORLD_HALF_Z + 6)) {
     const p = safeSpot(f.slot, f.s.pos, world, rapier);
     rb.setTranslation(p, true);
     rb.setLinvel({ x: 0, y: 0, z: 0 }, true);

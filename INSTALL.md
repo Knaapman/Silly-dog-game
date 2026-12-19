@@ -61,7 +61,16 @@ Open **V** of druk de rechterstick in en kies **Wandelkaart** om te zien waar ie
 
 ## Door de poorten
 
-Loop vanaf de bus de straat uit, links of rechts. Aan beide kanten staat voorbij de laatste huizen een groep van vier poorten. Kies het boogje met de bestemming die je wilt zien. Als je dichterbij komt, zie je door de poort wat daar gebeurt. Loop erdoor en je bent er meteen. Om terug te gaan draai je om en loop je door de poort met het huisje. De gewone paden blijven open. Dromenland gaat open na zes verschillende ontdekkingen.
+Loop in **De buurt** naar rechts langs de markt. Stap op het blauwe plateau met vleugels. De lift brengt je naar **Wolkenhaven**. Kies daar een van de vier gekleurde paden en loop door de poort.
+
+- **Boomtoppen**. Spring van tak naar tak en wacht op de slingerbrug.
+- **Getijdentempel**. Kijk naar het water en steek over als het zakt.
+- **Appelspoor**. De rode strook laat zien waar een karretje aankomt.
+- **Draaimolen**. Spring over de draaiende wijzers.
+
+Bij de vlaggen heb je een checkpoint. Als je valt, begin je daar weer. Haal de finish voor één ster. Pak onderweg alle drie de gouden diamanten voor twee sterren. Vind in dezelfde ronde ook de roze ster voor drie sterren. Het spel bewaart de beste score per avontuur op dit apparaat.
+
+Loop bij de start terug over het bord op de grond of neem na de finish de lift. In Wolkenhaven brengt het plateau achter de kompasroos je terug naar **De buurt**. De gewone paden in het park blijven open. Dromenland gaat open na zes verschillende ontdekkingen.
 
 Met splitscreen aan kan de een door een poort terwijl de ander gewoon verder speelt. Via **V** of de rechterstick kun je op de kaart ook een bestemming voor iedereen kiezen. Staat splitscreen uit, dan reis je samen. Stap eerst allebei uit een voertuig.
 
@@ -169,7 +178,7 @@ De kleur van de vacht mag je vrij veranderen.
 
 ## Terug naar huis
 
-Op de kaart kun je altijd **De buurt** kiezen. Loop door de poort met het huisje om in je eentje terug te gaan als het scherm gesplitst is.
+Op de kaart kun je altijd **De buurt** kiezen. Gebruik in Wolkenhaven de lift met het huisje om in je eentje terug te gaan als het scherm gesplitst is.
 
 ## Controllers en de tv
 

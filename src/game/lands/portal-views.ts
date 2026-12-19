@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { gameClock } from '../clock';
 import { effectiveQuality } from '../settings';
-import { zone } from '../worldspace';
+import { titleFor } from '../sky/state';
 import type { Doorway } from './gates';
 
 export type WindowView = {
@@ -46,7 +46,7 @@ export function updateWindows(gl: T.WebGLRenderer, scene: T.Scene) {
     }
     const rate = (w.distance < 9 ? 1 : 0.45) * (quality === 'low' ? 7 : quality === 'high' ? 14 : 22);
     const age = w.target ? (now - w.last) * rate : 999 - w.distance;
-    if (age >= 1 && age > overdue && scene.getObjectByName('World ' + zone(w.gate.to).name)) {
+    if (age >= 1 && age > overdue && scene.getObjectByName('Sky ' + titleFor(w.gate.to))) {
       overdue = age;
       selected = w;
     }
@@ -60,17 +60,8 @@ export function updateWindows(gl: T.WebGLRenderer, scene: T.Scene) {
   else if (w.target.width !== s) w.target.setSize(s, s);
   const x = w.root.position.x - g.x,
     z = w.root.position.z - g.z;
-  // Look down the forest trail instead of into the back of a tree.
-  const dx = g.to === -9 ? 2 : g.to === -8 ? 3 : g.exitX - g.aimX,
-    dz = g.to === -9 ? 16 : g.to === -8 ? 26 : g.exitZ - g.aimZ,
-    len = Math.max(1, Math.hypot(dx, dz));
-  const away = g.to === -1 ? 23 : Math.min(27, len + 3);
-  cam.position.set(
-    x + g.aimX + (dx * away) / len + (w.offset * dz) / len,
-    away * 0.43 + 2,
-    z + g.aimZ + (dz * away) / len - (w.offset * dx) / len
-  );
-  cam.lookAt(x + g.aimX, g.to === -8 ? 5 : 1.55, z + g.aimZ);
+  cam.position.set(x + g.aimX + w.offset, 7, z + g.aimZ + 15);
+  cam.lookAt(x + g.aimX, 1, z + g.aimZ);
   const prev = gl.getRenderTarget(),
     shadows = gl.shadowMap.autoUpdate;
   const hidden = [];

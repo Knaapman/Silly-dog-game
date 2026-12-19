@@ -11,7 +11,8 @@ import { Panorama } from './lands/Panorama';
 import { BeaconQuest } from './quests/BeaconQuest';
 import { ChickQuest } from './quests/ChickQuest';
 import { Footpaths } from './lands/Footpaths';
-import {useState, useLayoutEffect, type ReactNode} from 'react';
+import {useState} from 'react';
+import {DistrictModels} from './DistrictModels';
 import { takeFlip } from './village/stunt';
 import {themeFor} from './lands/themes';
 import {LandFrame} from './lands/LandFrame';
@@ -655,31 +656,6 @@ function Players() {
       ))}
     </>
   );
-}
-
-// Models passed as geometry props aren't owned by the renderer. Release their
-// GPU buffers before React detaches the descendants. A second player's region
-// or a player model may still be using a shared geometry.
-function DistrictModels({ children, name, x, z }: { children: ReactNode; name: string; x: number; z: number }) {
-  const group = useRef<THREE.Group>(null);
-  const scene = useThree(s => s.scene);
-  useLayoutEffect(() => {
-    const root = group.current!;
-    return () => {
-      const owned = new Set<THREE.BufferGeometry>();
-      root.traverse(node => {
-        if (node instanceof THREE.Mesh) owned.add(node.geometry);
-      });
-      const preserve = (node: THREE.Object3D) => {
-        if (node === root) return;
-        if (node instanceof THREE.Mesh) owned.delete(node.geometry);
-        for (const child of node.children) preserve(child);
-      };
-      preserve(scene);
-      for (const geometry of owned) geometry.dispose();
-    };
-  }, [scene]);
-  return <group ref={group} position={[x, 0, z]} name={name}>{children}</group>;
 }
 
 // Ground, bridges and fences are always present. Activities are mounted before

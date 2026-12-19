@@ -1,3 +1,4 @@
+import {clearSky} from '../sky/state';
 import { resetBeacon } from '../quests/BeaconProgress';
 import { resetChick } from '../quests/ChickProgress';
 import { clearSprints } from '../lands/courses';
@@ -101,6 +102,7 @@ export const useBook = create<Book>((set) => ({
     for (let i = 0; i < 4; i++) for (const id of finds) removeKey('memory:' + i + ':' + id);
     removeKey('quilt:v1');
     clearSprints();
+    clearSky();
     resetBeacon();
     resetChick();
     removeKey('home:v1');

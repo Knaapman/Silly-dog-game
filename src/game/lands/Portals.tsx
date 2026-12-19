@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { DistrictModels } from '../DistrictModels';
+import { adventures, fresh, hubX, lift, setRun, skyAt, titleFor, useSky } from '../sky/state';
+import { Station, Lift } from '../sky/Station';
+import { Course, moveTo } from '../sky/course';
+import { Forest } from '../sky/Forest';
+import { Fair } from '../sky/Fair';
+import { Mine } from '../sky/Mine';
+import { Temple } from '../sky/Temple';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { gameClock, useGameFrame } from '../clock';
 import { canBoard, players, type PlayerRuntime } from '../runtime';
@@ -14,6 +22,24 @@ import { approach, cuts, forgetWindow, windows, type WindowView } from './portal
 
 const sparkle: ParticleKind[] = ['star', 'heart', 'star', 'chunk', 'feather', 'feather', 'puff', 'drop', 'confetti', 'feather'];
 
+// The return exit is behind the runner. Paint it onto the deck so a
+// foreground arch never covers the takeoff or the player.
+function Exit({ x, z }: { x: number; z: number }) {
+  const sign = useMemo(() => cartouche(-1, false), []);
+  useEffect(() => () => sign.dispose(), [sign]);
+  return (
+    <group position={[x, 0.04, z]}>
+      <mesh position={[0,0,-0.87]} rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[3.98, 1.35]} />
+        <meshBasicMaterial map={sign} transparent alphaTest={0.05} />
+      </mesh>
+      <mesh position={[0, 0, 0.04]} rotation-x={-Math.PI / 2}>
+        <circleGeometry args={[0.21, 3, -Math.PI / 2]} />
+        <meshBasicMaterial color="#fff4cc" />
+      </mesh>
+    </group>
+  );
+}
 function Arch({ door: g, anchor, locked }: { door: Doorway; anchor: number; locked: boolean }) {
   const a = zone(anchor),
     x = g.x - a.x,
@@ -91,7 +117,7 @@ function Arch({ door: g, anchor, locked }: { door: Doorway; anchor: number; lock
     }
   });
   return (
-    <group name={'Portal ' + zone(g.to).name} ref={group} position={[x, 0, z]}>
+    <group name={'Portal ' + titleFor(g.to)} ref={group} position={[x, 0, z]}>
       <mesh geometry={art}>
         <meshLambertMaterial ref={bow} vertexColors transparent />
       </mesh>
@@ -119,9 +145,11 @@ export function personalTrip(p: PlayerRuntime, to: -1 | -2) {
 export function Portals({ anchor }: { anchor: number }) {
   const open = useBook((s) => s.found.length >= DREAM_COST),
     a = zone(anchor);
+  const [active, show] = useState(false);
   const history = useMemo(() => new WeakMap<PlayerRuntime, { x: number; z: number }>(), []);
   useLayoutEffect(
     () => () => {
+      useSky.setState({ slots: {} });
       cuts.clear();
       approach.clear();
     },
@@ -134,8 +162,11 @@ export function Portals({ anchor }: { anchor: number }) {
     cuts.clear();
     if (!dt || game.phase !== 'play') return;
     approach.clear();
+    let needed = false;
+    for (const slot of Object.keys(useSky.getState().slots)) if (!players.has(+slot)) setRun(+slot);
     for (const p of players.values()) {
       const body = p.getBody();
+      if (!p.bot && skyAt(p.position.x + a.x)) needed = true;
       if (!body || p.bot || p.asleep || game.players.find((k) => k.slot === p.slot)?.picking) {
         history.delete(p);
         continue;
@@ -144,7 +175,16 @@ export function Portals({ anchor }: { anchor: number }) {
         x = pos.x + a.x,
         z = pos.z + a.z,
         prev = history.get(p);
-      for (const g of gates) if ((g.to !== -2 || open) && (g.x - x) ** 2 + (g.z - z) ** 2 < 18 ** 2) approach.add(g.to);
+      const area = skyAt(x);
+      if (area || Math.hypot(x - lift.x, z - lift.z) < (active ? 9 : 5)) needed = true;
+      if (area === -1 && (pos.y < -2 || Math.abs(x - hubX) > 18 || z < -10 || z > 14)) {
+        moveTo(p, hubX - a.x, 5 - a.z);
+        history.delete(p);
+        continue;
+      }
+      const run = useSky.getState().slots[p.slot];
+      if (run?.id !== area) setRun(p.slot, area ? fresh(area) : undefined);
+      if (area === -1 && z > 7) approach.add(-1);
       const destination = personal.get(p);
       if (destination) {
         personal.delete(p);
@@ -159,48 +199,82 @@ export function Portals({ anchor }: { anchor: number }) {
           continue;
         }
       }
-      const gate = prev && crossing(prev.x, prev.z, x, z, pos.y, open);
-      const record = prev ?? { x, z };
-      record.x = x;
-      record.z = z;
-      if (!prev) history.set(p, record);
-      if (!gate || !canBoard(p) || [...players.values()].some((q) => q.grabbedBy === p.slot)) continue;
-      // Parents who opt out of split-screen have deliberately chosen
-      // one shared camera. In that case keep everyone on its side.
-      if (!useSettings.getState().split) {
-        const companions = [...players.values()].filter((q) => q !== p && !q.bot && !q.asleep);
-        if (companions.some((q) => !canBoard(q) || game.players.find((k) => k.slot === q.slot)?.picking)) continue;
-        for (const [i, q] of companions.entries()) {
-          q.position.set(gate.exitX - a.x + (i % 2 ? 1.65 : -1.65), 1.1, gate.exitZ - a.z + (z >= gate.z ? 1 : -1) * (2.4 + i * 0.65));
-          q.getBody()?.setTranslation(q.position, true);
-          q.getBody()?.setLinvel({ x: 0, y: 0, z: 0 }, true);
-          history.delete(q);
-          cuts.add(q.slot);
-        }
+      const gate = prev && crossing(prev.x, prev.z, x, z, pos.y);
+      if (prev) {
+        prev.x = x;
+        prev.z = z;
+      } else history.set(p, { x, z });
+      const near = (cx: number, cz: number) => pos.y < 2 && pos.y > 0 && Math.hypot(x - cx, z - cz) < 1.7;
+      const enter = near(lift.x, lift.z);
+      const leave = near(hubX, 10);
+      const finish = run?.finished && adventures.some((d) => d.id === area && near(d.x, -86));
+      if (!gate && !enter && !leave && !finish) continue;
+      const group = useSettings.getState().split ? [p] : [...players.values()].filter((q) => !q.bot && !q.asleep);
+      if (
+        group.some(
+          (q) =>
+            !canBoard(q) ||
+            game.players.find((k) => k.slot === q.slot)?.picking ||
+            [...players.values()].some((child) => child.grabbedBy === q.slot)
+        )
+      )
+        continue;
+      if (finish && group.some((q) => !useSky.getState().slots[q.slot]?.finished)) continue;
+      const target = leave ? undefined : (gate?.to ?? -1);
+      const tx = leave ? lift.x : (gate?.exitX ?? hubX);
+      const tz = leave ? lift.z + 3.5 : gate ? (gate.to === -1 ? -2.8 : 0.35) : enter ? 6 : 1;
+      needed = true;
+      if (leave) approach.add(-1);
+      for (const [i, q] of group.entries()) {
+        const off = group.length === 1 ? 0 : (i % 2 ? 1 : -1) * 0.92;
+        moveTo(q, tx - a.x + off, tz - a.z + Math.floor(i / 2) * 1.5);
+        setRun(q.slot, target ? fresh(target) : undefined);
+        history.delete(q);
+        playTwinkle(q.position);
+        emit('star', q.position, {
+          color: ['#ffffff', '#fff48d', zone(target ?? -1).hue],
+          speed: 3,
+          count: 20,
+          up: 3,
+          life: 0.66,
+          gravity: 6
+        });
       }
-      const vx = x - gate.x,
-        vz = z - gate.z;
-      record.x = gate.exitX + vx;
-      record.z = gate.exitZ + vz + (vz ? Math.sign(vz) : Math.sign(body.linvel().z) || -1) * 1.45;
-      p.position.set(record.x - a.x, pos.y, record.z - a.z);
-      body.setTranslation(p.position, true);
-      cuts.add(p.slot);
-      playTwinkle(p.position);
-      emit('star', p.position, {
-        color: ['#ffffff', '#fff48d', zone(gate.to).hue],
-        speed: 3,
-        count: 20,
-        up: 3,
-        life: 0.66,
-        gravity: 6
-      });
     }
+    if (needed !== active) show(needed);
   }, -2);
   return (
     <>
-      {gates.map((gate, i) => (
-        <Arch key={i} door={gate} anchor={anchor} locked={!open && gate.to === -2} />
-      ))}
+      <group position={[lift.x - a.x, 0, lift.z - a.z]}>
+        <Lift home={false} />
+      </group>
+      {active && (
+        <DistrictModels name="Sky" x={0} z={0}>
+          <group position={[hubX - a.x, 0, -a.z]} name="Sky Wolkenhaven">
+            <Station />
+            <group position={[0, 0, 10]}>
+              <Lift home />
+            </group>
+          </group>
+          {adventures.map(({ id, name, x }, i) => {
+            const Challenge = [Forest, Temple, Mine, Fair][i];
+            return (
+              <group key={id} position={[x - a.x, 0, -a.z]} name={'Sky ' + name}>
+                <Course id={id} x={x - a.x} z={-a.z}>
+                  <Challenge />
+                </Course>
+              </group>
+            );
+          })}
+          {gates.map((gate, i) =>
+            gate.to === -1 ? (
+              <Exit key={i} x={gate.x - a.x} z={gate.z - a.z} />
+            ) : (
+              <Arch key={i} door={gate} anchor={anchor} locked={false} />
+            )
+          )}
+        </DistrictModels>
+      )}
     </>
   );
 }

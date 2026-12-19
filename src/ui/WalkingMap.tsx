@@ -1,4 +1,4 @@
-import { gates } from '../game/lands/gates';
+import { lift,skyAt } from '../game/sky/state';
 import { useId } from 'react';
 import {bridges,creek,lanes,branches,riverZ} from '../game/lands/park-plan';
 import { zone, zones } from '../game/worldspace';
@@ -180,7 +180,7 @@ export function WalkingMap({ back }: { back: () => void }) {
   const walkers = a
     ? Array.from(players.values())
         .filter((p) => !p.bot)
-        .map((p) => ({ slot: p.slot, x: east(a.x + p.position.x), y: south(a.z + p.position.z) }))
+        .map((p) => skyAt(a.x+p.position.x)?{slot:p.slot,x:east(lift.x),y:south(lift.z)}:{ slot: p.slot, x: east(a.x + p.position.x), y: south(a.z + p.position.z) })
     : [];
   return (
     <div className="travel-overlay" role="dialog" aria-label="Wandelkaart" onClick={back}>
@@ -270,13 +270,12 @@ export function WalkingMap({ back }: { back: () => void }) {
               )}
             </g>
           ))}
-          {gates.map(({x,z,to},i)=>(
-            <g key={'gate'+i} transform={`translate(${east(x)} ${south(z)})`}>
-              <title>{'Poort naar '+zone(to).name}</title>
-              <path d="M-8 7V0a8 8 0 0 1 16 0V7Z" stroke={ink} strokeWidth="2.7" fill={to===-2&&!dreamOpen()?ink:zone(to).hue} />
-              <path d="M-4 5V0a4 4 0 0 1 8 0V5" stroke={cream} strokeWidth="2.6" fill="none"/>
-            </g>
-          ))}
+          <g transform={`translate(${east(lift.x)} ${south(lift.z)})`}>
+            <title>Lift naar Wolkenhaven</title>
+            <circle r="14" fill="#6040ac" stroke={cream} strokeWidth="3"/>
+            <path d="M-7 0L0 -7L7 0M0 -7V8" stroke={cream} strokeWidth="4" fill="none"/>
+            <text y="-19" fontSize="16" textAnchor="middle" stroke={cream} strokeWidth="5" paintOrder="stroke" fill={ink}>Wolkenhaven</text>
+          </g>
           <text x="400" y="34" fontSize="30" textAnchor="middle" stroke={cream} strokeWidth="8" paintOrder="stroke" fill={ink}>
             Wandelkaart
           </text>

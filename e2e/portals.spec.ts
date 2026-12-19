@@ -1,3 +1,4 @@
+import { hubX, lift } from '../src/game/sky/state';
 import { test, expect, type Page } from '@playwright/test';
 import { gates } from '../src/game/lands/gates';
 import { Game } from './game';
@@ -14,6 +15,13 @@ async function park(page: Page, unlock = true) {
   }, unlock);
   await g.state("g=>g.start('kb1',false,-1)");
   await g.seconds(1);
+  await g.teleport(0, lift.x, 1, lift.z + 3.5);
+  await g.seconds(0.5, true);
+  await g.screenshot('test-results/lift.jpg');
+  await g.hold('KeyW', 0.45);
+  await g.seconds(0.6, true);
+  expect(Math.abs((await g.player()).x - hubX)).toBeLessThan(2);
+  await g.screenshot('test-results/hub.jpg');
   return g;
 }
 test('walk through every window, turn back through its partner, never change the map anchor', async ({ page }) => {
@@ -26,7 +34,9 @@ test('walk through every window, turn back through its partner, never change the
     const p = await g.player();
     expect(Math.abs(p.x - gate.exitX), 'arrive ' + gate.to).toBeLessThan(1.2);
     expect(p.z).toBeLessThan(gate.exitZ);
-    await g.hold('KeyS', 1.04);
+    await g.seconds(0.25, true);
+    await g.screenshot('test-results/sky' + gate.to + '.jpg');
+    await g.hold('KeyS', 0.86);
     const q = await g.player();
     expect(Math.abs(q.x - gate.x), 'return ' + gate.to).toBeLessThan(1.2);
     expect(q.z).toBeGreaterThan(gate.z);
@@ -45,7 +55,7 @@ test('a live view, one traveller and one child who keeps playing, with cameras o
   const view = () =>
     page.evaluate(() => {
       const s = (window as any).__silly,
-        u = s.scene.getObjectByName('Portal Kermis').getObjectByName('Doorkijk').material.uniforms;
+        u = s.scene.getObjectByName('Portal Draaimolen').getObjectByName('Doorkijk').material.uniforms;
       return [u.open.value, !!u.picture.value?.isRenderTargetTexture, s.gl.getRenderTarget() === null];
     });
   expect(await view()).toEqual([1, true, true]);
@@ -63,15 +73,12 @@ test('a live view, one traveller and one child who keeps playing, with cameras o
   expect(await page.evaluate(() => (window as any).__silly.views.views.split)).toBe(false);
   g.expectNoErrors();
 });
-test('a locked dream door cannot bypass the six photos', async ({ page }) => {
+test('the lift returns to the village without needing any photos', async ({ page }) => {
   const g = await park(page, false);
-  const d = gates.find((d) => d.to === -2)!;
-  await g.teleport(0, d.x, 1, d.z + 2);
-  await g.seconds(0.55);
-  await g.hold('KeyW', 0.75);
+  await g.hold('KeyS', 1.25);
   const p = await g.player();
-  expect(Math.abs(p.x - d.x)).toBeLessThan(1);
-  expect(p.z).toBeLessThan(d.z);
+  expect(Math.abs(p.x - lift.x)).toBeLessThan(1);
+  expect(p.z).toBeGreaterThan(lift.z);
   g.expectNoErrors();
 });
 test('the home tile is personal even when the map is centred on the farm', async ({ page }) => {
@@ -88,5 +95,56 @@ test('the home tile is personal even when the map is centred on the farm', async
   expect((await g.player(0)).z).toBeLessThan(-96);
   expect((await g.player(1)).z).toBeGreaterThan(0);
   expect(await page.evaluate(() => (window as any).__silly.useJourney.getState().island)).toBe(-5);
+  g.expectNoErrors();
+});
+
+test('three gold diamonds, a secret, personal checkpoints and a saved finish', async ({ page }) => {
+  const g = await park(page);
+  const d = gates.find((k) => k.to === -9)!;
+  await g.join('kb2');
+  await g.teleport(1, hubX, 1, 1);
+  await g.teleport(0, d.x, 1, d.z + 2);
+  await g.seconds(0.5);
+  await g.hold('KeyW', 0.45);
+  const land = async (x: number, y: number, z: number) => {
+    await g.teleport(0, d.exitX + x, y, z);
+    await g.seconds(0.55);
+  };
+  await land(14, 3.55, -14);
+  await land(0, 1, -28);
+  await land(5, -3.3, -32);
+  expect((await g.player()).z).toBeCloseTo(-28, 0);
+  expect((await g.player(1)).x).toBeCloseTo(hubX, 0);
+  await land(-14, 3.55, -42);
+  await land(-21, 2, -42);
+  await land(0, 1, -56);
+  await land(14, 3.55, -70);
+  await land(0, 1, -83);
+  await expect(page.getByTestId('sky-run-0').getByLabel('3 van 3 sterren')).toBeVisible();
+  await g.hold('KeyW', 0.35);
+  expect((await g.player()).x).toBeCloseTo(hubX, 0);
+  await g.seconds(0.5, true);
+  await expect(page.getByTestId('sky-best').first().getByLabel('Boomtoppen').getByLabel('3 van 3 sterren')).toBeAttached();
+  g.expectNoErrors();
+});
+
+test('high tide, a runaway cart and a rotating hand send the player back safely', async ({ page }) => {
+  const g = await park(page);
+  for (const [id, x, z, wait] of [
+    [-7, 0, -8, 8],
+    [-5, -1.6, -9, 4],
+    [-8, -0.4, -19, 5.3]
+  ]) {
+    const d = gates.find((k) => k.to === id)!;
+    await g.teleport(0, d.x, 1, d.z + 2);
+    await g.seconds(0.35);
+    await g.hold('KeyW', 0.46);
+    await g.teleport(0, d.exitX + x, 1, z);
+    await g.seconds(wait);
+    const p = await g.player();
+    expect(p.x).toBeCloseTo(d.exitX - 0.92, 0);
+    expect(p.z).toBeCloseTo(0, 0);
+    expect(p.y).toBeGreaterThan(0);
+  }
   g.expectNoErrors();
 });

@@ -1,3 +1,4 @@
+import { SkyHud } from './SkyHud';
 import { DiscoveryBadge, Excursion, IndividualCues } from './DiscoveryBadge';
 import { Objective } from './Journey';
 import { useJourney } from '../game/islands/journey';
@@ -291,6 +292,7 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
           </button>
         </div>
       </div>
+      {local && <SkyHud />}
       <IndividualCues />
       <AnimalPickers />
       {!adventure && <><RainbowSky /><PartyFlash /></>}

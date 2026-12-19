@@ -1,5 +1,6 @@
 import { practice } from '../assist';
-import {onLand} from '../worldspace';
+import {onLand, zone} from '../worldspace';
+import { adventures, hubX, useSky } from '../sky/state';
 import { useJourney } from '../islands/journey';
 import { pickSpawn } from './physics';
 import type * as RAPIER from '@dimforge/rapier3d-compat';
@@ -101,6 +102,18 @@ function besideFriend(slot: number, from: THREE.Vector3, world: RAPIER.World, ra
   const ball = new rapier.Ball(0.6);
   const others = [...players.values()].filter((p) => p.slot !== slot);
   for (const p of friendsFor(slot, from)) {
+    // A friend may be on a moving platform. Join on a wide, safe landing
+    // and keep each child's own progress, without skipping any checkpoints.
+    const anchor = useJourney.getState().island;
+    const target = useSky.getState().slots[p.slot];
+    if (target && anchor && anchor < 0) {
+      const own = useSky.getState().slots[slot];
+      const stage = own?.id === target.id ? own.checkpoint : 0;
+      const a = zone(anchor);
+      const course = adventures.find(d => d.id === target.id);
+      const x = (course?.x ?? hubX) - a.x;
+      return new THREE.Vector3(x + (p.position.x > x ? -1.6 : 1.6), 1.2, (course ? -28 * stage : 4) - a.z);
+    }
     const near = groundHeight(p.position.x, p.position.z);
     for (const r of vehicleOf.has(p) ? [4.5, 5.25, 6] : [2.5, 4]) {
       for (let k = 0; k < 8; k += 1) {
