@@ -6,6 +6,7 @@ import { winterCourse } from './winter-course';
 import { beachCourse } from './beach-course';
 import { fairCourse } from './fair-course';
 import { loadJson, saveJson, removeKey } from '../storage';
+import { playStatsEnabled, playStatsGeneration, recordPlay } from '../playStats';
 
 export type Gate = readonly [number, number, number, number];
 export type Course = { name: string; seconds: number; points: readonly Gate[] };
@@ -37,6 +38,27 @@ export function finish(id: number, slot: number, seconds: number) {
     saveJson(key, records);
   }
   return { time, best, gold: time <= courses[id].seconds };
+}
+// Runner-local bookkeeping only. Share the course totals, never the slot or personal best.
+export function sprintStats(course: Course) {
+  const key = 'Sprint · ' + course.name;
+  let active: number | undefined;
+  function end(score?: Pick<ReturnType<typeof finish>, 'time' | 'gold'>) {
+    const counted = active === playStatsGeneration();
+    active = undefined;
+    if (!counted) return;
+    if (!score) return recordPlay(key, 'leave');
+    recordPlay(key, 'finish');
+    recordPlay(key, 'finishSeconds', Math.max(1, Math.round(score.time)));
+    if (score.gold) recordPlay(key, 'goal');
+  }
+  function start() {
+    end(); // Jumping on the start again ends the previous attempt.
+    if (!playStatsEnabled()) return;
+    active = playStatsGeneration();
+    recordPlay(key, 'start');
+  }
+  return { start, end };
 }
 export function inside([a, b, c, r]: Gate, { x, y, z }: { x: number; y: number; z: number }) {
   return Math.abs(y - b) < 1.2 && (x - a) ** 2 + (z - c) ** 2 <= r * r;

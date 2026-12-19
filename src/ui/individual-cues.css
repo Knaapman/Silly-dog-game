@@ -63,6 +63,7 @@
   place-items: center;
   background: conic-gradient(#09ab80 var(--cue-charge, 0deg), transparent 0);
 }
+.personal-cue[data-action='replay'] .cue-ring,
 .personal-cue[data-action='home'] .cue-ring {
   background: conic-gradient(#09ab80 var(--cue-charge, 0deg), #e8cba1 0);
 }

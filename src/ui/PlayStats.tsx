@@ -46,7 +46,9 @@ function summary({ key, counts: c, retries }: Activity) {
   if (c.attempt) words.push(c.attempt + ' ' + (c.attempt === 1 ? 'poging' : 'pogingen'));
   if (c.success || c.attempt) words.push((c.success ?? 0) + '× raak');
   if (c.start || c.finish) words.push((c.finish ?? 0) + (ride ? '× rit afgemaakt' : '× gehaald'));
-  if (c.goal) words.push(c.goal + '× alle doelen gehaald');
+  if (key.startsWith('Sprint · ') && c.finish) words.push((c.goal ?? 0) + '× goud');
+  else if (c.goal) words.push(c.goal + '× alle doelen gehaald');
+  if (c.crown) words.push(c.crown + '× kroon');
   if (c.finish && c.finishSeconds) words.push('gemiddeld ' + Math.round(c.finishSeconds / c.finish) + ' s');
   if (c.clean) words.push(c.clean + '× in één keer');
   if (c.short) words.push(c.short + '× binnen 15 s');

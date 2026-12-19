@@ -13,6 +13,7 @@ import { isPaused, useGame } from '../game/store';
 import { DREAM_COST, friends, keepsakes, useBook, type Find } from '../game/village/book';
 import { narrate } from '../game/village/places';
 import { nearestSpot, stageX, stageZ } from '../game/village/home-spots';
+import { canReplay, replayCharge } from '../game/sky/replay';
 import { byDoor, returnCharge } from '../game/village/return';
 import { reservedCall } from '../game/village/talent-actions';
 import { lands } from '../game/lands/themes';
@@ -85,6 +86,7 @@ const hints = {
   bus: 'Toeter voor de bus!',
   catchPail: 'Roep om de emmer!',
   home: 'Houd vast om naar huis te gaan',
+  replay: 'Houd de roepknop vast om dit level opnieuw te spelen',
   closed: 'Vind zes foto’s!',
   moon: 'Roep om te dromen!',
   furniture: 'Roep voor een ander meubel!',
@@ -104,6 +106,18 @@ function CuePicture({ id }: { id: Cue }) {
           <path d="M6 22Q17 21 21 28Q25 21 36 22Q21 45 6 22Z" fill="#fff3cd" />
           <g fill="#382849"><circle cx="14" cy="18" r="2"/><circle cx="28" cy="18" r="2"/><ellipse cx="21" cy="28" rx="3" ry="2.5"/></g>
         </svg>
+      );
+    case 'replay':
+      return (
+        <span className="flex items-center gap-1">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#146075" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M3 4v6h6M3.5 9a9 9 0 1 1 1 8" />
+          </svg>
+          <span className="flex flex-col items-center whitespace-nowrap">
+            Opnieuw
+            <span className="text-[0.86em] text-[#146075]">Houd vast</span>
+          </span>
+        </span>
       );
     case 'home':
       return <HomeIcon size={22} />;
@@ -156,6 +170,7 @@ function nearby(p: PlayerRuntime, stage: number | null): Cue | null {
     if (cart?.riders[1] === p) return 'delivery';
   }
   if (!canBoard(p)) return null;
+  if (canReplay(p)) return 'replay';
   if (byDoor(p)) return 'home';
   if (stage === -9 && Math.hypot(x - 28, z - 24) < 9) return 'foxes';
   if (stage === DREAM && y <= 4 && Math.hypot(x + 10, z) < 4.4) return 'dream';
@@ -239,7 +254,7 @@ export function IndividualCues() {
         }
         const stage=location(anchor,p.position).id;
         let id = nearby(p, stage);
-        let fill = id === 'home' ? returnCharge(slot) : 0;
+        let fill = id === 'replay' ? replayCharge(slot) : id === 'home' ? returnCharge(slot) : 0;
         const held = getInput(source).held.noise;
         const age = gameNow() - p.noiseAt;
         if (

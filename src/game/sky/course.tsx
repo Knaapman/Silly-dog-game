@@ -1,4 +1,3 @@
-import { recordPlay } from '../playStats';
 import { useEffect, createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
 import { CylinderGeometry, Group, Vector3 } from 'three';
 import { gameClock, useGameFrame } from '../clock';
@@ -6,7 +5,7 @@ import { players, type PlayerRuntime } from '../runtime';
 import { playBell, playTwinkle } from '../audio';
 import { burstConfetti, emit } from '../fx';
 import { cuts } from '../lands/portal-views';
-import { setRun, useSky, runTitle } from './state';
+import { setRun, useSky } from './state';
 import { FinishPads } from './Station';
 
 export function moveTo(p: PlayerRuntime, x: number, z: number) {
@@ -26,7 +25,6 @@ function api(id: number, x: number, z: number, level: number) {
       const run = useSky.getState().slots[p.slot];
       if (run?.id !== id || run.level !== level) return;
       if (!run.finished) {
-        recordPlay(runTitle(run), 'retry', run.checkpoint + 1);
         setRun(p.slot, { ...run, retries: run.retries + 1 });
       }
       moveTo(p, x + (p.slot % 2 ? 1 : -1) * 0.92, z - 28 * run.checkpoint + Math.floor(p.slot / 2));

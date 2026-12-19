@@ -121,13 +121,73 @@ test('three gold diamonds, a secret, personal checkpoints and a saved finish', a
   await land(14, 3.55, -70);
   await land(0, 1, -83);
   await expect(page.getByTestId('sky-run-0').getByLabel('3 van 3 sterren')).toBeVisible();
+  await expect(page.getByTestId('sky-crown-0')).toHaveCount(0);
+  await expect(page.locator('[data-player-cue="0"][data-action=replay]')).toContainText('Opnieuw');
+  await g.hold('KeyR', 0.28);
+  await g.seconds(0.1);
+  expect((await g.player()).z).toBeCloseTo(-83, 0);
+  await g.hold('KeyR', 0.95);
+  await g.seconds(0.5);
+  expect((await g.player()).z).toBeCloseTo(0.35, 0);
+  expect((await g.player(1)).x).toBeCloseTo(hubX, 0);
+  const state = () => page.evaluate(() => (window as any).__silly.useSky.getState());
+  expect((await state()).slots[0]).toMatchObject({ checkpoint: 0, retries: 0, mask: 0, secret: false, finished: false });
+  expect((await state()).best[-9]).toBe(3);
+  await land(14, 3.55, -14);
+  await land(0, 1, -28);
+  await land(-14, 3.55, -42);
+  await land(-21, 2, -42);
+  await land(0, 1, -56);
+  await land(14, 3.55, -70);
+  await land(0, 1, -83);
+  await expect(page.getByTestId('sky-crown-0')).toBeVisible();
+  expect((await state()).crowns).toEqual([-9]);
+  const counts = await page.evaluate(() => (window as any).__silly.playStats.activityRows()
+    .find((r: { key: string }) => r.key === 'Boomtoppen 1').counts);
+  expect(counts).toMatchObject({ start: 2, finish: 2, star3: 2, clean: 1, crown: 1, replay: 1, retry: 1 });
+  expect(counts.leave).toBeUndefined();
+  await g.screenshot('test-results/sky-crown.jpg');
   await g.hold('KeyA', 0.34);
   await g.hold('KeyW', 0.35);
   // The other player is parked at the landing spot. Arrive beside them.
   expect((await g.player()).x).toBeCloseTo(hubX - 1.65, 1);
   expect((await g.player(1)).x).toBeCloseTo(hubX, 0);
   await g.seconds(0.5, true);
-  await expect(page.getByTestId('sky-best').first().getByLabel('Boomtoppen').getByLabel('3 van 3 sterren')).toBeAttached();
+  await expect(page.getByTestId('sky-best').first().getByLabel('Boomtoppen').getByLabel('Niveau 1, drie sterren en een kroon')).toBeAttached();
+  await page.keyboard.press('v');
+  await page.locator('[data-place=quests]').click();
+  await expect(page.locator('[data-quest=lift]')).toContainText('1/12 levels · 3/36 sterren');
+  await expect(page.locator('[data-quest=lift]')).toContainText('1/12 kronen');
+  await g.screenshot('test-results/sky-atlas.jpg');
+  g.expectNoErrors();
+});
+
+test('shared camera waits for both players and requires a fresh hold to replay together', async ({ page }) => {
+  const g = await park(page);
+  const gate = gates.find((k) => k.to === -9)!;
+  await g.join('kb2');
+  await page.evaluate(() => (window as any).__silly.useSettings.getState().set({ split: false }));
+  for (const z of [0, -28, -56]) {
+    await g.teleport(0, gate.exitX - 1, 1, z);
+    await g.teleport(1, gate.exitX + 1, 1, z);
+    await g.seconds(0.65);
+  }
+  await g.teleport(0, gate.exitX - 1, 1, -83);
+  await g.seconds(0.6);
+  await expect(page.getByTestId('sky-run-0').getByLabel('1 van 3 sterren')).toBeVisible();
+  await expect(page.locator('[data-action=replay]')).toHaveCount(0);
+  await page.keyboard.down('KeyR');
+  await g.seconds(0.95);
+  expect((await g.player(1)).z).toBeCloseTo(-56, 0);
+  await g.teleport(1, gate.exitX + 1, 1, -83);
+  await g.seconds(1.2);
+  await page.keyboard.up('KeyR');
+  await g.seconds(0.1);
+  await expect(page.locator('[data-action=replay]')).toHaveCount(2);
+  await g.screenshot('test-results/sky-together.jpg');
+  await g.hold('Slash', 0.95);
+  await g.seconds(0.5);
+  for (const slot of [0, 1]) expect((await g.player(slot)).z).toBeCloseTo(0.35, 0);
   g.expectNoErrors();
 });
 

@@ -39,6 +39,11 @@ test('seven courses require a start jump, check gates in order and track each ru
       expect(await check(0), place + ' gate ' + i).toBe((i + 1) % c.points.length);
     }
     expect(await check(1)).toBe(0);
+    const rows = await page.evaluate(() => (window as any).__silly.playStats.activityRows());
+    const row = rows.find((r: { key: string }) => r.key === 'Sprint · ' + c.name);
+    expect(row.counts).toMatchObject({ start: 1, finish: 1, goal: 1 });
+    expect(row.counts.finishSeconds).toBeGreaterThan(0);
+    expect(row.counts.leave).toBeUndefined();
   }
   g.expectNoErrors();
 });

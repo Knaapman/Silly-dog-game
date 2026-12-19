@@ -1,5 +1,6 @@
 import {worldPoint,active} from '../worldspace';
 import {localPoint} from '../worldspace';
+import { useSky } from '../sky/state';
 import { byDoor } from './return';
 import { useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -215,7 +216,7 @@ function Power({ info, game, paths, home }: { info: PlayerInfo; game: Game; path
       info.picking ||
       info.asleep ||
       p.asleep ||
-      !canBoard(p) || byDoor(p) ||
+      !canBoard(p) || byDoor(p) || useSky.getState().slots[p.slot]?.finished ||
       p.power === 'chili' ||
       !getInput(info.source).held.noise
     ) {

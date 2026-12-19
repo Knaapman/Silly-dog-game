@@ -36,6 +36,9 @@ export function readActivities(raw: unknown) {
   return aggregate;
 }
 let enabled = loadJson(OPT_OUT) !== true;
+// An in-progress run must not add its finish to a newly cleared or restarted tally.
+let generation = 0;
+export const playStatsGeneration = () => generation;
 const totals = readActivities(loadJson(STORE));
 let dirty = false;
 // A complete snapshot replaces the file, so retries or closing twice never add counts.
@@ -171,11 +174,13 @@ export function activityRows() {
 }
 export const playStatsEnabled = () => enabled;
 export function setPlayStatsEnabled(value: boolean) {
+  if (enabled !== value) generation++;
   enabled = value;
   flushPlayStats();
   saveJson(OPT_OUT, !enabled);
 }
 export function clearPlayStats() {
+  generation++;
   clearTimeout(timer);
   dirty = false;
   timer = undefined;

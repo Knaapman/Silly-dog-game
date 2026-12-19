@@ -15,6 +15,7 @@ test('Wolkenhaven: choose the winged lift, walk forward together, see prizes bef
   await page.keyboard.press('v');
   await page.locator('[data-place=quests]').click();
   await expect(page.locator('[data-quest=lift]')).toHaveAttribute('data-focus', 'true');
+  await expect(page.locator('[data-quest=lift]')).toContainText('4 poorten · 12 levels');
   await page.keyboard.press('Space');
   await g.seconds(1.4);
   for (const slot of [0, 1]) {

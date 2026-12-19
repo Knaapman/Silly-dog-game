@@ -1,7 +1,8 @@
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
-import { adventures, levels, scoreKey, unlocked, stars, useSky, type Run } from '../game/sky/state';
+import { adventures, crowned, levels, scoreKey, unlocked, stars, useSky, type Run } from '../game/sky/state';
+import { routeCue } from '../game/sky/routeCue';
 import { layoutRects, useViews } from '../game/views';
-import { StarIcon } from './Icons';
+import { CrownIcon, StarIcon } from './Icons';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
 
 function tip({ id, level, checkpoint }: Run) {
@@ -50,6 +51,7 @@ const pill = 'flex items-center rounded-full bg-[#1b3156]/95 px-2 py-1 text-whit
 
 function Scoreboard() {
   const best = useSky((s) => s.best);
+  const crowns = useSky((s) => s.crowns);
   return (
     <div data-testid="sky-best" className="flex max-w-full items-center justify-center gap-1.5 @min-[540px]:gap-3">
       {adventures.map(({ id, name, hue }) => (
@@ -64,13 +66,18 @@ function Scoreboard() {
             {levels.map((level) => {
               const count = best[scoreKey(id, level)] ?? 0;
               const open = level <= unlocked(best, id);
+              const hasCrown = crowns.includes(scoreKey(id, level));
               return (
                 <span
                   key={level}
                   data-level={level}
                   className={'flex items-center gap-0.5 text-sm ' + (open ? 'text-white' : 'text-[#bdc8da]')}
                 >
-                  {open ? (
+                  {hasCrown ? (
+                    <span className="inline-flex" aria-label={'Niveau ' + level + ', drie sterren en een kroon'}>
+                      <CrownIcon size={19} />
+                    </span>
+                  ) : open ? (
                     <>
                       <span className="hidden @min-[310px]:inline-flex" aria-label={count + ' van 3 sterren'}>
                         {count}
@@ -95,24 +102,23 @@ function Scoreboard() {
 }
 
 function RouteCue({ run }: { run: Run }) {
-  if (run.finished) return null;
-  const gold = !(run.mask & (1 << run.checkpoint));
-  const pink = !run.secret && run.checkpoint === (run.id === -5 ? 2 : 1);
-  // Only the first course in each world has fixed branches.
-  if (run.level !== 1 || (!gold && !pink)) return null;
-  const left = run.id === -9 && run.checkpoint === 1;
+  const completed = useSky((s) => !!s.best[scoreKey(run.id, run.level)]);
+  const { gold, pink } = routeCue(run, completed);
+  if (!gold && !pink) return null;
   return (
     <span className="ml-1 inline-flex items-center gap-0.5 border-l border-white/40 pl-1" data-branch={run.checkpoint}>
       {pink && (
-        <span className="flex items-center text-[#ffbada]" aria-label="Roze ster links">
-          ←<Prize secret got small />
+        <span className="flex items-center text-[#ffbada]" aria-label={'Roze ster ' + pink}>
+          {pink === 'links' && '←'}
+          <Prize secret got small />
+          {pink === 'rechts' && '→'}
         </span>
       )}
       {gold && (
-        <span className="flex items-center text-[#ffe59d]" aria-label={'Diamant ' + (left ? 'links' : 'rechts')}>
-          {left && '←'}
+        <span className="flex items-center text-[#ffe59d]" aria-label={'Diamant ' + gold}>
+          {gold === 'links' && '←'}
           <Prize got small />
-          {!left && '→'}
+          {gold === 'rechts' && '→'}
         </span>
       )}
     </span>
@@ -156,7 +162,12 @@ function Progress({ slot, run }: { slot: number; run: Run }) {
       </span>
       {run.finished ? (
         <span className="flex items-center gap-1 px-1" role="status">
-          Gelukt! <Stars count={stars(run)} />
+          {crowned(run) ? (
+            <span className="inline-flex items-center gap-1 text-[#ffdf72]" data-testid={'sky-crown-' + slot}>
+              <CrownIcon size={24} className="animate-pop" /> Kroon!
+            </span>
+          ) : 'Gelukt!'}
+          <Stars count={stars(run)} />
         </span>
       ) : (
         <>
@@ -176,7 +187,7 @@ function Progress({ slot, run }: { slot: number; run: Run }) {
 
 // Follow the camera groups, including the moment two children share a view again.
 export function SkyHud() {
-  const slots = useSky((s) => s.slots);
+  const { slots, best, crowns } = useSky();
   const split = useViews((s) => s.split);
   const groups = useViews((s) => s.groups);
   const active = Object.keys(slots).map(Number);
@@ -191,6 +202,8 @@ export function SkyHud() {
         const { x, y, w, h } = rects[i];
         const first = slots[players[0]];
         const reserveRejoin = split && y + h === 1;
+        const key = scoreKey(first.id, first.level);
+        const chaseCrown = best[key] === 3 && !crowns.includes(key);
         return (
           <div
             key={i}
@@ -209,14 +222,23 @@ export function SkyHud() {
                 {players.some((slot) => !slots[slot].finished) ? (
                   <div className="flex flex-wrap justify-center gap-2">
                     <Rewards />
-                    {h === 1 && tip(first) && (
+                    {chaseCrown ? (
+                      <span className={pill + ' gap-1 text-sm'}>
+                        <CrownIcon size={18} /> 3 <StarIcon size={16} /> zonder vallen
+                      </span>
+                    ) : h === 1 && tip(first) && (
                       <span className="hidden items-center rounded-full bg-[#1b3156]/90 px-3 py-1 text-white @min-[565px]:inline-flex">
                         {tip(first)}
                       </span>
                     )}
                   </div>
                 ) : (
-                  <span className={pill + ' gap-2'}>
+                  <span className={pill + ' flex-wrap justify-center gap-2'}>
+                    {chaseCrown && (
+                      <span className="inline-flex items-center gap-1 text-sm">
+                        <CrownIcon size={18} /> 3 <StarIcon size={16} /> zonder vallen
+                      </span>
+                    )}
                     {first.level < 3 ? '← Wolkenhaven' : '↑ Wolkenhaven'}
                     {first.level < 3 && <span className="text-[#ffdc70]">Niveau {first.level + 1} →</span>}
                   </span>

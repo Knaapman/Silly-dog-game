@@ -16,6 +16,18 @@ export function StarIcon({ size = 24, filled = true, className }: IconProps & { 
   );
 }
 
+export function CrownIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 24" className={className} aria-hidden>
+      <path d="M5 18L2 5l7 5 5-8 5 8 7-5-3 13Z" stroke="#fff1a1" strokeWidth="1.5" strokeLinejoin="round" fill="#ffcc32" />
+      <path d="M5 18h18v2a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z" fill="#ff9625" stroke="#fff1a1" strokeWidth="1.5" />
+      <path d="M14 8l3 4-3 4-3-4Z" fill="#f64680" stroke="white" strokeWidth="0.8" />
+      <circle cx="2.5" cy="5.5" r="2" fill="#ffed96" />
+      <circle cx="25.5" cy="5.5" r="2" fill="#ffed96" />
+    </svg>
+  );
+}
+
 export function SpeakerIcon({ size = 28, muted = false }: IconProps & { muted?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

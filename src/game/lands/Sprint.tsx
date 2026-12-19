@@ -6,7 +6,7 @@ import { playXylo, playBell, playCheer } from '../audio';
 import { burstConfetti } from '../fx';
 import { PLAYER_COLORS } from '../config';
 import { getInput, type SourceId } from '../input';
-import { bestTime, courses, finish, inside } from './courses';
+import { bestTime, courses, finish, inside, sprintStats } from './courses';
 import { useGame } from '../store';
 import { Model } from '../village/market-models';
 
@@ -60,6 +60,8 @@ function Racer({ id, slot }: { id: number; slot: number }) {
     hoop = useRef<T.Mesh>(null),
     preview = useRef<T.Mesh>(null);
   const label = useMemo(badge, []);
+  const stats = useMemo(() => sprintStats(course), [course]);
+  useEffect(() => () => stats.end(), [stats]);
   const run = useRef({ index: 0, start: 0, finish: 0, message: '', armed: true });
   const color = PLAYER_COLORS[slot];
   useEffect(() => () => label.map.dispose(), [label]);
@@ -71,6 +73,7 @@ function Racer({ id, slot }: { id: number; slot: number }) {
     const root = group.current;
     root.visible = false;
     if (!p || p.bot || p.asleep) {
+      if (s.index) stats.end();
       s.index = 0;
       s.finish = 0;
       return;
@@ -80,6 +83,7 @@ function Racer({ id, slot }: { id: number; slot: number }) {
     if (Math.hypot(pos.x - sx, pos.z - sz) > 3) s.armed = true;
     const free = canBoard(p) && !useGame.getState().players.some((child) => child.slot === slot && child.picking);
     if (near && s.armed && free && getInput(p.source as SourceId).pressed.jump) {
+      stats.start();
       s.start = now;
       s.index = 1;
       s.finish = 0;
@@ -90,6 +94,7 @@ function Racer({ id, slot }: { id: number; slot: number }) {
       playXylo((s.index - 1) % 8, pos);
       if (++s.index === course.points.length) {
         const score = finish(id, slot, now - s.start);
+        stats.end(score);
         s.index = 0;
         s.finish = now + 5;
         s.message = (score.gold ? '★ ' : '⚑ ') + format(score.time) + ' s' + (score.best ? '  ↑' : '');
@@ -97,7 +102,10 @@ function Racer({ id, slot }: { id: number; slot: number }) {
         playCheer();
       }
     }
-    if (s.index && Math.hypot(pos.x - course.points[s.index][0], pos.z - course.points[s.index][2]) > 31) s.index = 0;
+    if (s.index && Math.hypot(pos.x - course.points[s.index][0], pos.z - course.points[s.index][2]) > 31) {
+      stats.end();
+      s.index = 0;
+    }
     if (!s.index && now >= s.finish && !near) return;
     root.visible = true;
     root.userData.next = s.index;

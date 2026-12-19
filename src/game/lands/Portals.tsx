@@ -16,6 +16,7 @@ import {
   laneFor
 } from '../sky/state';
 import { Station, Lift, LevelLanes } from '../sky/Station';
+import { requestReplay } from '../sky/replay';
 import { Course, moveTo } from '../sky/course';
 import { Forest } from '../sky/Forest';
 import { Fair } from '../sky/Fair';
@@ -249,9 +250,10 @@ export function Portals({ anchor }: { anchor: number }) {
       const near = (cx: number, cz: number) => pos.y < 2 && pos.y > 0 && Math.hypot(x - cx, z - cz) < 1.7;
       const enter = near(lift.x, lift.z);
       const leave = near(hubX, 10);
-      const home = run?.finished && adventures.find((d) => d.id === area);
+      const home = run?.finished && run.id === area && run.level === level && adventures.find((d) => d.id === area);
       const next = home && level < 3 && near(home.x + shift + 3, -86);
-      const finish = next || (home && near(home.x + shift - (level < 3 ? 3 : 0), -86));
+      const replay = home && !next && requestReplay(p, run, dt);
+      const finish = next || replay || (home && near(home.x + shift - (level < 3 ? 3 : 0), -86));
       if (!gate && !enter && !leave && !finish) continue;
       const group = useSettings.getState().split ? [p] : [...players.values()].filter((q) => !q.bot && !q.asleep);
       if (
@@ -264,11 +266,14 @@ export function Portals({ anchor }: { anchor: number }) {
       )
         continue;
       if (finish && group.some((q) => !useSky.getState().slots[q.slot]?.finished)) continue;
-      const target = leave ? undefined : next ? area : (gate?.to ?? -1);
-      const targetLevel = next ? level + 1 : gate && gate.to !== -1 ? laneFor(hitX - gate.x, unlocked(scores, gate.to)) : 1;
+      const sameCourse = next || replay;
+      const target = leave ? undefined : sameCourse ? area : (gate?.to ?? -1);
+      const entryLevel = gate && gate.to !== -1 ? laneFor(hitX - gate.x, unlocked(scores, gate.to)) : 1;
+      const targetLevel = replay ? level : next ? level + 1 : entryLevel;
       if (target) retain(target, targetLevel);
-      const tx = leave ? lift.x : levelX(next ? home.x : (gate?.exitX ?? hubX), targetLevel);
-      const tz = leave ? lift.z + 3.5 : gate ? (gate.to === -1 ? -2.8 : 0.35) : enter ? 6 : 1;
+      const tx = leave ? lift.x : levelX(sameCourse ? home.x : (gate?.exitX ?? hubX), targetLevel);
+      const landing = gate?.to === -1 ? -2.8 : 0.35;
+      const tz = leave ? lift.z + 3.5 : replay || gate ? landing : enter ? 6 : 1;
       needed = true;
       if (leave) approach.add(-1);
       for (const [i, q] of group.entries()) {

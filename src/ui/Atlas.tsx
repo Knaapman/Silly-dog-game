@@ -164,13 +164,19 @@ export function Atlas() {
   const chick = useChick();
   const beacon = useBeacon();
   const best = useSky(s => s.best);
+  const crowns = useSky(s => s.crowns.length);
+  const scores = courses.flatMap(c => levels.map(level => best[scoreKey(c.id, level)] ?? 0));
+  const finished = scores.filter(Boolean).length;
+  const starCount = scores.reduce((sum, score) => sum + score, 0);
   const adventures = [
     {
       id: 'lift',
       title: 'Wolkenhaven',
-      route: 'Vier luchtavonturen',
+      route: finished
+        ? `${finished}/${scores.length} levels · ${starCount}/${scores.length * 3} sterren`
+        : '4 poorten · 12 levels',
       hint: 'Loop de lift met vleugels op!',
-      done: courses.every(c => levels.every(level => best[scoreKey(c.id, level)] === 3))
+      done: scores.every(score => score === 3)
     },
     {
       id: 'chick',
@@ -573,7 +579,9 @@ export function Atlas() {
                 </span>
                 <b>{title}</b>
                 <span className="quest-route">{route}</span>
-                <span className="quest-clue">{hint}</span>
+                <span className="quest-clue">
+                  {id === 'lift' && crowns > 0 ? `${crowns}/${scores.length} kronen` : hint}
+                </span>
                 {done && <Mark />}
               </button>
             ))}

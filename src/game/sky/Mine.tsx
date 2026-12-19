@@ -96,7 +96,7 @@ const orchards = [-1, 1].flatMap((s) =>
   }))
 );
 
-function trestle(layout = decks, tracks = lanes) {
+function trestle(layout = decks, tracks = lanes, level = 1) {
   const m = new Model();
   for (const [x, y, z, w, d] of layout) {
     const station = w === 12;
@@ -139,8 +139,15 @@ function trestle(layout = decks, tracks = lanes) {
       for (const a of [-1, 1]) m.rod(milk, [u - a * 0.74, y + 0.25, z + 1.26], [u + a * 0.74, y + 1.65, z + 1.26], 0.09);
     }
   }
-  // Golden fruit marks a short spur to the hidden orchard behind the loading yard.
-  for (const x of [-4, -5.2]) apple(m, x, 0.31, -56, 0.27, wheat);
+  // Place the golden fruit on the platforms leading to this level's hidden orchard.
+  if (level === 1) {
+    for (const x of [-4, -5.2]) apple(m, x, 0.31, -56, 0.27, wheat);
+  } else if (level === 2) {
+    for (const x of [10.7, 11.55]) apple(m, x, 1.37, -42, 0.27, wheat);
+  } else {
+    apple(m, -3.55, 0.31, -42, 0.27, wheat);
+    apple(m, -7.3, 0.96, -42, 0.27, wheat);
+  }
   for (const { x, z, barn } of orchards) {
     m.oval('#ba6b42', [x, -5, z], [5.3, 4.5, 6.4], undefined, 9);
     m.oval(grass, [x, -2, z], [5.8, 2.2, 6.8], undefined, 10);
@@ -370,11 +377,11 @@ function Freight({ level }: { level: number }) {
       }
     return {
       pads,
-      base: trestle(pads, apples ? [] : freightLines),
+      base: trestle(pads, apples ? [] : freightLines, level),
       moving: apples ? a.finish() : flatCar(),
       arches: apples ? m.finish() : null
     };
-  }, [apples]);
+  }, [apples, level]);
   return (
     <>
       <mesh geometry={art.base} receiveShadow name={apples ? 'Appelregen' : 'Wisselspoor'}>

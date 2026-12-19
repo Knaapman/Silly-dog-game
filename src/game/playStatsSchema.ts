@@ -6,6 +6,7 @@ export const events = [
   'star1',
   'star2',
   'star3',
+  'crown',
   'find',
   'checkpoint',
   'attempt',
@@ -25,7 +26,7 @@ export type Activity = {
   retries: number[];
   checkpoints: number[];
 };
-export const BUILD = 'wolkenhaven-3';
+export const BUILD = 'wolkenhaven-kronen';
 export const STATS_PATH = '/__local/speeloverzicht';
 export const labels = new Set([
   'Kraan',
@@ -41,6 +42,15 @@ export const labels = new Set([
   'Reuzenrad',
   'Geheim · Koningsplons',
   'Geheim · Popcornregen',
+  ...[
+    'Wolkenzigzag',
+    'Blokkensprint',
+    'Vulkaansprong',
+    'Hooibaalsprint',
+    'Sneeuwtopsprint',
+    'Vuurtorensprint',
+    'Spokensprint'
+  ].map((name) => 'Sprint · ' + name),
   ...['Boomtoppen', 'Getijdentempel', 'Appelspoor', 'Draaimolen'].flatMap((n) => [1, 2, 3].map((i) => n + ' ' + i)),
   ...[
     'De buurt',

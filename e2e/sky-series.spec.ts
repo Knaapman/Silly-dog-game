@@ -24,6 +24,7 @@ test('finish a series, ride a moving wagon, dodge apples and replay the middle l
     const x = levelX(gate.exitX, level);
     expect((await g.player()).x).toBeCloseTo(x, 0);
     expect(await current()).toMatchObject({ level, id: -5, checkpoint: 0 });
+    await expect(page.getByTestId('sky-run-0').getByLabel('Diamant rechts')).toBeVisible();
     if (level === 2) {
       const t = await page.evaluate(() => (window as any).__silly.clock.gameClock.time);
       await g.teleport(0, x + 7 * Math.sin(t * 0.76), 0.65, -9);
@@ -53,6 +54,9 @@ test('finish a series, ride a moving wagon, dodge apples and replay the middle l
   expect((await g.player()).x).toBeCloseTo(hubX, 0);
   await enter(gate.x, gate.z + 2);
   expect(await current()).toMatchObject({ level: 2, checkpoint: 0 });
+  await g.teleport(0, levelX(gate.exitX, 2), 1, -28);
+  await g.seconds(0.6, true);
+  await expect(page.getByTestId('sky-run-0').getByLabel('Roze ster rechts')).toBeVisible();
   const rows = await page.evaluate(() => (window as any).__silly.playStats.activityRows());
   const info = (i: number) => rows.find((r: { key: string }) => r.key === 'Appelspoor ' + i);
   expect(info(1).counts).toMatchObject({ finish: 1, clean: 1, short: 1 });

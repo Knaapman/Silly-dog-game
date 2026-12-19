@@ -72,7 +72,9 @@ Kies op de kaart **Avonturen → Wolkenhaven** of loop in **De buurt** rechts la
 
 **Eén ster opent het volgende level.** Je verdient die door de finish te halen. Bij een val begin je weer bij de laatste vlag. Voor twee sterren pak je ook de drie gouden diamanten. Vind in dezelfde ronde de roze ster voor drie sterren. Het spel bewaart per level de beste score van jullie samen.
 
-Loop bij de finish naar rechts voor het volgende level of naar links voor Wolkenhaven. Na het derde level ligt de terugweg recht voor je. Bij de start kun je altijd terug over het bord op de grond. Wil je een level opnieuw spelen? Loop over het nummer bij de poort.
+**Kun je alle twaalf kronen verzamelen?** Voor een kroon haal je drie sterren in één ronde zonder terug te vallen naar een vlag. De pijlen wijzen naar de gouden diamanten. In level 2 en 3 verschijnt de pijl naar de roze ster pas nadat jullie dat level een keer hebben gehaald. Op de kaart bij **Avonturen** zie je hoeveel levels, sterren en kronen jullie al hebben.
+
+Loop bij de finish naar rechts voor het volgende level of naar links voor Wolkenhaven. Na het derde level ligt de terugweg recht voor je. Bij de start kun je altijd terug over het bord op de grond. Voor nog een poging houd je bij de finish de roepknop vast tot het rondje vol is. Op het toetsenbord is dat **R** of **/**. Je begint meteen weer bij de start van hetzelfde level. Bij splitscreen kan de ander doorspelen. Speel je samen op één scherm met splitscreen uit, dan kun je pas samen opnieuw beginnen als iedereen binnen is. Je kunt ook later terugkomen via het nummer bij de poort.
 
 In Wolkenhaven brengt het plateau achter de kompasroos je terug naar **De buurt**. De gewone paden in het park blijven open. Dromenland gaat open na zes verschillende ontdekkingen.
 
@@ -221,7 +223,7 @@ stil zolang het menu open is. Een deel van dit menu is in het Engels.
 
 ## Speeloverzicht
 
-Het spel telt standaard bezoeken en speeltijd per gebied, ontdekkingen en pogingen bij onder meer de kraan en de eendjes. Per level telt het starts, herkansingen per deel, finishes, sterren en gestopte rondes vóór de finish. Een herhaling betekent dat iemand een level of rit start die al eens is afgemaakt sinds het begin van de telling. De speeltijd van alle spelers wordt opgeteld. Bij samen spelen telt een parcours per speler en een gedeelde rit één keer. Een rit afmaken telt apart van alle doelen halen, zoals alle bellen raken op de slee.
+Het spel telt standaard bezoeken en speeltijd per gebied, ontdekkingen en pogingen bij onder meer de kraan en de eendjes. Per level telt het starts, herkansingen per deel, finishes, sterren, kronen en gestopte rondes vóór de finish. Bij de zeven sprints zie je ook hoe vaak jullie goud halen en de gemiddelde finishtijd. Persoonlijke records blijven op het apparaat. Een herhaling betekent dat iemand een level of rit start die al eens is afgemaakt sinds het begin van de telling. De speeltijd van alle spelers wordt opgeteld. Bij samen spelen telt een parcours per speler en een gedeelde rit één keer. Een rit afmaken telt apart van alle doelen halen, zoals alle bellen raken op de slee.
 
 De gemiddelde finishtijd gaat alleen over gehaalde rondes. De klok staat stil in het pauzemenu. “In één keer” betekent zonder teruggezet te zijn. Een snelle tijd is een aanwijzing voor de moeilijkheid. Lang ergens blijven kan ook betekenen dat iemand de weg zoekt.
 
