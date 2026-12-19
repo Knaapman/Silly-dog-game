@@ -8,7 +8,7 @@ import { getInput, type SourceId } from '../input';
 import type { PlayerRuntime } from '../runtime';
 import { aimed, crystalAngle, machineX, tip } from './workshop';
 import { crystal, finder, jewels } from './workshop-art';
-import { makeCue } from './Workshop';
+import { makeCue } from './WorkshopScene';
 
 type Operator = { slot: PlayerRuntime | null; angle: number; last: number; gems: number; nextGem: number };
 type Jewel = T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>;

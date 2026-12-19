@@ -13,7 +13,7 @@ import { useSeeThrough } from '../world/seeThrough';
 import { makeMat } from './mat';
 import * as toys from './toys';
 import { Truck } from './Truck';
-import { Workshop } from './Workshop';
+import { Workshop } from './WorkshopScene';
 import { Works, type TruckState } from './Works';
 
 const top = new T.Vector3(-1, 0.245, -4);
