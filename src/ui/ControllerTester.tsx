@@ -3,7 +3,8 @@ import {
   actionLabels,
   actionSlots,
   calibrated,
-  learnSwitch,
+  learnButtons,
+  type LearnStyle,
   labels,
   layout,
   preference,
@@ -19,8 +20,12 @@ import { CameraIcon } from './Icons';
 
 // Two identical pads can report a generic Xbox name via USB adapters.
 // Learn the four physical face buttons once for that model and driver.
-const sequence = ['A rechts', 'B onder', 'X boven', 'Y links'];
-type Lesson = { index: number; id: string; standard: boolean; values: number[]; release: boolean; error: boolean };
+const sequences = {
+  switch: ['A rechts', 'B onder', 'X boven', 'Y links'],
+  stadia: ['A onder', 'B rechts', 'X links', 'Y boven']
+};
+const names: Record<Style, string> = { auto: 'Automatisch', switch: 'HORI / Switch', xbox: 'Xbox', stadia: 'Stadia', position: 'Posities' };
+type Lesson = { style: LearnStyle; index: number; id: string; standard: boolean; values: number[]; release: boolean; error: boolean };
 const EXIT_HOLD_MS = 1500;
 
 /** Standard button -> what it does in the game. */
@@ -49,6 +54,7 @@ function Btn({
   w = 26,
   h = 26,
   target,
+  teaching,
   round = true
 }: {
   pad: PadSnapshot;
@@ -58,14 +64,15 @@ function Btn({
   w?: number;
   h?: number;
   target?: number;
+  teaching?: LearnStyle;
   round?: boolean;
 }) {
-  // While learning, draw the physical Switch requested by the parent.
+  // Draw the requested profile before applying any new mapping.
   // An adapter's current Xbox interpretation is exactly what is being fixed.
   const lesson = target !== undefined;
   const lit = lesson ? i === target : !!pad.buttons[i];
-  const letter = (lesson ? faces.switch : labels(pad.id))[i];
-  const m = MEANING[i < 2 ? (lesson ? 1 - i : actionSlots(pad.id)[i]) : i];
+  const letter = (teaching ? faces[teaching] : labels(pad.id))[i];
+  const m = MEANING[i < 2 ? (teaching ? (teaching === 'switch' ? 1 - i : i) : actionSlots(pad.id)[i]) : i];
   const ui = m?.action ? ACTION_UI[m.action] : undefined;
   return (
     <div
@@ -100,7 +107,7 @@ function Btn({
 
 function PadPicture({ pad, lesson }: { pad: PadSnapshot; lesson: Lesson | null }) {
   const turn = lesson && lesson.values.length - Number(lesson.release && !lesson.error && lesson.values.length > 0);
-  const target = turn === null ? undefined : [1, 0, 3, 2][turn];
+  const target = turn === null ? undefined : lesson?.style === 'stadia' ? turn : [1, 0, 3, 2][turn];
   const [sx, sy] = pad.stick;
   const [dx, dz] = pad.dpad;
   return (
@@ -140,10 +147,10 @@ function PadPicture({ pad, lesson }: { pad: PadSnapshot; lesson: Lesson | null }
       <Btn pad={pad} i={17} x={118} y={66} w={22} h={18} round={false} />
       <Btn pad={pad} i={16} x={160} y={66} w={22} h={18} />
       {/* face buttons, by position */}
-      <Btn pad={pad} target={target} i={3} x={222} y={16} />
-      <Btn pad={pad} target={target} i={2} x={194} y={44} />
-      <Btn pad={pad} target={target} i={1} x={250} y={44} />
-      <Btn pad={pad} target={target} i={0} x={222} y={72} />
+      <Btn pad={pad} target={target} teaching={lesson?.style} i={3} x={222} y={16} />
+      <Btn pad={pad} target={target} teaching={lesson?.style} i={2} x={194} y={44} />
+      <Btn pad={pad} target={target} teaching={lesson?.style} i={1} x={250} y={44} />
+      <Btn pad={pad} target={target} teaching={lesson?.style} i={0} x={222} y={72} />
     </div>
   );
 }
@@ -173,11 +180,11 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
         const pad = pads.find((p) => p.index === lesson.index && p.id === lesson.id && p.standard === lesson.standard);
         if (!pad) learning.current = null;
         else {
-          const down = pad.raw.slice(0, 4).flatMap((pressed, i) => (pressed ? [i] : []));
+          const down = pad.raw.slice(0, lesson.style === 'stadia' && !pad.standard ? 5 : 4).flatMap((pressed, i) => (pressed ? [i] : []));
           if (!down.length) {
             lesson.release = false;
             if (lesson.values.length === 4) {
-              learnSwitch(pad.id, pad.standard, lesson.values);
+              learnButtons(pad.id, pad.standard, lesson.values, lesson.style);
               discardPendingPresses();
               learning.current = null;
             }
@@ -232,7 +239,8 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
           const player = players.find((p) => p.source === `pad${pad.index}`);
           const lesson = learning.current?.index === pad.index ? learning.current : null;
           const keys = actionLabels(pad.id);
-          const isSwitch = !!lesson || layout(pad.id) === 'switch';
+          const style = lesson?.style ?? layout(pad.id);
+          const isSwitch = style === 'switch';
           return (
             <div key={pad.index} className="min-w-0 rounded-2xl bg-white/10 p-3 pt-8" data-pad={pad.index}>
               <PadPicture pad={pad} lesson={lesson} />
@@ -241,16 +249,16 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
                   className="inline-block h-3 w-3 rounded-full"
                   style={{ background: player?.color ?? 'transparent', border: '2px solid white' }}
                 />
-                Controller {pad.index + 1} · {isSwitch ? 'HORI / Switch' : layout(pad.id) === 'xbox' ? 'Xbox' : 'USB'}
+                Controller {pad.index + 1} · {names[style]}
               </p>
               <p className="truncate text-[11px] text-white/60" title={pad.id}>
                 {pad.standard ? 'Browser' : 'USB'} · {pad.id}
               </p>
               {lesson ? (
                 <div className="mt-2 rounded-xl bg-sky-950 p-3" data-calibrate={lesson.values.length} role="status">
-                  <div className="text-sm">HORI / Switch · {Math.min(4, lesson.values.length + 1)} van 4</div>
+                  <div className="text-sm">{names[lesson.style]} · {Math.min(4, lesson.values.length + 1)} van 4</div>
                   <b className="text-lg text-amber-200">
-                    {lesson.release ? 'Laat de knop los' : 'Druk op ' + sequence[lesson.values.length]}
+                    {lesson.release ? 'Laat de knop los' : 'Druk op ' + sequences[lesson.style][lesson.values.length]}
                   </b>
                   {lesson.error && <p className="text-xs">Probeer de aangegeven knop nog eens.</p>}
                   <button
@@ -278,9 +286,9 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
                         exitSince.current.clear();
                       }}
                     >
-                      {styles.map((s, i) => (
+                      {styles.map((s) => (
                         <option key={s} value={s}>
-                          {['Automatisch', 'HORI / Switch', 'Xbox', 'Posities'][i]}
+                          {names[s]}
                         </option>
                       ))}
                     </select>
@@ -299,6 +307,7 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
                     className="my-2 rounded-full bg-teal-700 px-3 py-1 text-sm font-bold disabled:opacity-40"
                     onClick={() => {
                       learning.current = {
+                        style: style === 'stadia' ? 'stadia' : 'switch',
                         id: pad.id,
                         index: pad.index,
                         standard: pad.standard,
@@ -308,12 +317,12 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
                       };
                     }}
                   >
-                    HORI instellen
+                    {style === 'stadia' ? 'Stadia instellen' : 'HORI instellen'}
                   </button>
                   <p className="text-xs text-white/80">
-                    {isSwitch && calibrated(pad.id, pad.standard)
+                    {calibrated(pad.id, pad.standard)
                       ? '✓ Ingesteld voor dit type controller.'
-                      : 'Ziet de browser je HORI als Xbox? Leer het spel de vier knoppen.'}
+                      : style === 'stadia' ? 'Kloppen de knoppen niet? Stel A, B, X en Y in.' : 'Ziet de browser je HORI als Xbox? Leer het spel de vier knoppen.'}
                   </p>
                 </>
               )}

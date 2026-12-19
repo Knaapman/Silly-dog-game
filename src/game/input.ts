@@ -167,13 +167,24 @@ let anyKeyListener: ((code: string) => void) | null = null;
 // DirectInput: left, bottom, right, top, L, R, ZL, ZR, -, +, LS, RS,
 // Home, Capture. Expose physical positions to the tester before binding actions.
 const DINPUT_TO_STANDARD = [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, -1, -1, -1, -1, 12, 13];
+// Unmapped Stadia HID on Windows has a gap before X and Y. Standard
+// Gamepad API devices already have the correct indices, even over Bluetooth.
+const STADIA_HID = [0, 1, 3, 4, 6, 7, -1, -1, 10, 11, 13, 14, -1, -1, -1, -1, 12, 17];
 function physicalButtons(gp:Gamepad) {
   const raw = gp.buttons.map((b) => b.pressed || b.value > 0.5);
   const standard=gp.mapping==='standard';
-  const order = layout(gp.id)==='switch' && calibrated(gp.id, standard);
-  const buttons = standard ? (order ? raw.slice() : raw) : DINPUT_TO_STANDARD.map((i) => i >= 0 && !!raw[i]);
+  const order = calibrated(gp.id, standard);
+  const stadia = !standard && layout(gp.id) === 'stadia';
+  const hid = stadia && gp.axes.length >= 10;
+  const mapping = hid ? STADIA_HID : DINPUT_TO_STANDARD;
+  const buttons = standard || (stadia && !hid) ? raw.slice() : mapping.map((i) => i >= 0 && !!raw[i]);
+  if (hid) {
+    buttons[6] = gp.axes[4] > 0;
+    buttons[7] = gp.axes[3] > 0;
+  }
+  if (stadia && order?.includes(4)) buttons[4] = !!raw[6];
   if(order) for(let i=0;i<4;i++) buttons[i]=!!raw[order[i]];
-  if (standard) return buttons;
+  if (standard || (stadia && !hid && gp.axes.length < 8)) return buttons;
   // Promote the hat before sampling edges. Navigation, joining and walking then
   // receive the same directions, including short taps between rendered frames.
   const [x, z] = hatDirection(gp);

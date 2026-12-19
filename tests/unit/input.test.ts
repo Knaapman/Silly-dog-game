@@ -416,3 +416,25 @@ it('switching a standard XInput device to HORI swaps gameplay and menu controls 
  }
  expect(nav).toEqual(['confirm','confirm','confirm']);
 });
+
+it('recognises Stadia over standard and raw USB without firing another action on Y', async () => {
+  for (const raw of [false, true]) {
+    const pad = raw ? horiPad() : standardPad();
+    pad.id = raw ? 'USB (Vendor: 18d1 Product: 9400)' : 'Google Stadia Controller';
+    const t = await loadInput([pad]);
+    const profile = await import('../../src/game/padProfile');
+    expect(profile.layout(pad.id)).toBe('stadia');
+    expect(profile.actionLabels(pad.id)).toEqual(['A', 'B', 'X', 'Y']);
+    t.frame();
+    for (const [pos, key] of ['jump', 'bonk', 'lick', 'noise'].entries()) {
+      const i = raw ? [0, 1, 3, 4][pos] : pos;
+      press(pad, i, true);
+      t.tick(32);
+      const frame = t.frame();
+      expect(Object.keys(frame.pressed).filter(k => frame.pressed[k as keyof typeof frame.pressed])).toEqual([key]);
+      press(pad, i, false);
+      t.tick(32);
+      t.frame();
+    }
+  }
+});

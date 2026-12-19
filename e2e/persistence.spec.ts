@@ -132,3 +132,40 @@ test('A pet and the furniture return after reloading the neighbourhood', async (
   await play();
   expect(await page.evaluate(()=>(window as any).__silly.runtime.debugInfo.home)).toEqual({stage:0,pieces:[1,0],pets:[1,0,0,0]});
 });
+
+test('Stadia mapping survives reopening the game alongside HORI', async ({ page }) => {
+  // The deterministic simulation disables storage, so use the real game here.
+  await page.addInitScript(() => {
+    const pads = ['Generic Bluetooth Controller', 'HORIPAD S'].map((id, index) => ({
+      id, index, mapping: 'standard', connected: true, axes: [0,0,0,0],
+      buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 }))
+    }));
+    navigator.getGamepads = () => pads as unknown as Gamepad[];
+  });
+  const open = async () => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Play' }).click();
+    await page.getByTestId('animal-picker-go-0').click();
+    await page.keyboard.press('Escape');
+    await page.getByTitle('Test controllers').click();
+  };
+  await open();
+  await page.getByLabel('Indeling 1').selectOption('stadia');
+  const first = page.locator('[data-pad="0"]');
+  await first.getByText('Stadia instellen', { exact: true }).click();
+  const press = (i: number, down: boolean) => page.evaluate(([i, down]) => {
+    Object.assign(navigator.getGamepads()[0]!.buttons[i], { pressed: down, value: Number(down) });
+  }, [i, down] as const);
+  for (const raw of [2,0,3,1]) {
+    await expect(first.getByRole('status')).toContainText('Druk op');
+    await press(raw, true);
+    await expect(first.getByRole('status')).toContainText('Laat de knop los');
+    await press(raw, false);
+  }
+  await expect(first.getByRole('status')).toBeHidden();
+  await open();
+  await expect(page.getByLabel('Indeling 1')).toHaveValue('stadia');
+  await expect(page.locator('[data-pad="1"] [data-layout=switch]')).toContainText('A rechts');
+  await press(2, true);
+  await expect(first.locator('[data-button="0"]')).toHaveAttribute('data-lit', 'true');
+});

@@ -87,6 +87,16 @@ Zoek in elk van de zeven gebieden de zwart-wit geblokte vlag. Spring op de start
 
 Elke kleur houdt per parcours een eigen snelste tijd bij. De ster toont de tijd voor goud. Je kunt ook daarna nog finishen. Loop terug en spring opnieuw vanaf de start om te herkansen. Als je ver wegloopt, verdwijnt de poging. Je record blijft staan.
 
+## Stadia instellen
+
+**A onder** is kiezen en springen. **B rechts** is terug, **X links** is vastpakken en **Y boven** maakt geluid.
+
+1. Druk tijdens het spelen op **Esc**. Open het controllerpictogram.
+2. Kies bij de juiste controller onder **Indeling** de optie **Stadia**. Dat kan ook als Windows de controller anders noemt.
+3. Reageren de vier knoppen verkeerd? Kies **Stadia instellen** en druk op **A, B, X, Y**. Laat na elke druk de knop los. Controleer het plaatje en kies **Klaar**.
+
+De browser onthoudt de indeling per controllernaam. Als twee adapters exact dezelfde naam doorgeven, delen ze die keuze. Je kunt tussen Stadia en HORI wisselen zonder de eerder aangeleerde knoppen te verliezen.
+
 ## Knoppen van de HORI Pad Mini
 
 **A rechts** is kiezen en springen. **B onder** is terug in het menu en een kopstoot tijdens het spelen. **Y links** is likken of vastpakken en wisselt tussen kaart en boek. **X boven** maakt geluid en gebruikt je talent.

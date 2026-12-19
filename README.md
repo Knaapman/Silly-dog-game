@@ -20,7 +20,7 @@ Druk op elke extra controller op een knop om mee te doen. Met één toetsenbord 
 
 Lopen jullie uit elkaar? Dan krijgt ieder een eigen deel van het scherm. Loop weer naar elkaar toe en het beeld komt vanzelf samen.
 
-[Spelgids voor ouders](INSTALL.md) · [HORI instellen](INSTALL.md#knoppen-van-de-hori-pad-mini) · [Hulp bij het starten](INSTALL.md#problemen-oplossen) · [Bestaande installatie bijwerken](INSTALL.md#bijwerken-naar-de-nieuwste-versie)
+[Spelgids voor ouders](INSTALL.md) · [Stadia instellen](INSTALL.md#stadia-instellen) · [HORI instellen](INSTALL.md#knoppen-van-de-hori-pad-mini) · [Hulp bij het starten](INSTALL.md#problemen-oplossen) · [Bestaande installatie bijwerken](INSTALL.md#bijwerken-naar-de-nieuwste-versie)
 
 ---
 

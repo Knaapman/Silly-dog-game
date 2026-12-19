@@ -123,3 +123,47 @@ test('two HORI pads behind the same Xbox adapter learn the physical buttons, inc
   await expect(page.getByTestId('atlas')).toBeHidden();
   g.expectNoErrors();
 });
+
+test('Stadia learns its physical buttons while the HORI keeps A on the right', async ({ page }) => {
+  const g = new Game(page);
+  await g.withPads();
+  const open = async () => {
+    await g.open();
+    await page.evaluate(() => {
+      (window as any).__addPad(0, 'standard', 'Generic Bluetooth Controller');
+      (window as any).__addPad(1, 'standard', 'HORIPAD S');
+    });
+    await g.pad(0, 0);
+    await g.seconds(1);
+    await page.keyboard.press('Escape');
+    await page.getByTitle('Test controllers').click();
+  };
+  await open();
+  const first = page.locator('[data-pad="0"]');
+  await page.getByLabel('Indeling 1').selectOption('stadia');
+  await first.getByText('Stadia instellen', { exact: true }).click();
+  for (const [pos, raw] of [2, 0, 3, 1].entries()) {
+    await expect(first.getByRole('status')).toContainText('Druk op ' + ['A onder','B rechts','X links','Y boven'][pos]);
+    await expect(first.locator('[data-button="' + pos + '"]')).toHaveAttribute('data-lit','true');
+    await page.evaluate(i => (window as any).__press(0, i, true), raw);
+    await expect(first.getByRole('status')).toContainText('Laat de knop los');
+    await page.evaluate(i => (window as any).__press(0, i, false), raw);
+  }
+  await expect(first.getByRole('status')).toBeHidden();
+  await expect(page.getByLabel('Indeling 1')).toHaveValue('stadia');
+  await expect(first.locator('[data-layout=stadia]')).toContainText('A onder');
+  await expect(page.locator('[data-pad="1"] [data-layout=switch]')).toContainText('A rechts');
+  await page.getByText('Klaar', { exact: true }).click();
+  await g.pad(0, 0);
+  await g.seconds(0.4);
+  const picker = page.getByTestId('animal-picker-go-0');
+  await expect(picker.locator('text')).toHaveAttribute('x', '21');
+  await g.pad(0, 2);
+  await g.seconds(1);
+  await expect(picker).toBeHidden();
+  await g.pad(0, 11);
+  await expect(page.getByTestId('atlas')).toBeVisible();
+  await g.pad(0, 0);
+  await expect(page.getByTestId('atlas')).toBeHidden();
+  g.expectNoErrors();
+});
