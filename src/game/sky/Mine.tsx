@@ -1,4 +1,6 @@
-import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
+import { useSurface } from '../world/surface';
+import type { Surface } from '../runtime';
+import { CuboidCollider, CylinderCollider, RigidBody, type RapierRigidBody, type RapierCollider } from '@react-three/rapier';
 import { useMemo, useRef } from 'react';
 import * as T from 'three';
 import { Model } from '../village/market-models';
@@ -94,9 +96,9 @@ const orchards = [-1, 1].flatMap((s) =>
   }))
 );
 
-function trestle() {
+function trestle(layout = decks, tracks = lanes) {
   const m = new Model();
-  for (const [x, y, z, w, d] of decks) {
+  for (const [x, y, z, w, d] of layout) {
     const station = w === 12;
     const edge = station ? grass : y ? wheat : teal;
     m.box(wood, [x, y - 0.47, z], [w, 0.7, d]);
@@ -125,7 +127,7 @@ function trestle() {
       }
     }
   }
-  for (const { x, y, z, reach, speed } of lanes) {
+  for (const { x, y, z, reach, speed } of tracks) {
     for (let u = -reach; u <= reach; u += 1) m.box(wood, [x + u, y - 0.05, z], [0.35, 0.15, 1.8]);
     for (const s of [-1, 1]) {
       m.box(iron, [x, y + 0.02, z + s * 0.62], [reach * 2 + 1, 0.1, 0.16]);
@@ -161,7 +163,11 @@ function trestle() {
   return m.finish();
 }
 
-export function Mine() {
+export function Mine({ level = 1 }: { level?: number }) {
+  if (level > 1) return <Freight level={level} />;
+  return <Crossing />;
+}
+function Crossing() {
   const course = useCourse();
   const art = useMemo(() => ({ deck: trestle(), cart: wagon() }), []);
   const carts = useRef<T.Group>(null);
@@ -229,6 +235,168 @@ export function Mine() {
         <Marker key={i} kind="hard" index={i} x={x} y={y + 1} z={z} />
       ))}
       <Marker kind="secret" index={0} x={-20} y={3.8} z={-57} />
+    </>
+  );
+}
+
+// The second train has flat wagons. Ride them out to the freight platforms,
+// then jump across to the next load as the cars pass one another.
+function flatCar() {
+  const m = new Model();
+  m.box(plum, [0, -0.69, 0], [5.3, 0.96, 5.4], 0.15);
+  m.box(berry, [0, -0.4, 0], [5.54, 0.59, 5.65], 0.12);
+  for (let i = 0; i < 8; i++) m.box(i % 2 ? teal : '#36bfb4', [0, -0.08, (i - 3.5) * 0.7], [5.4, 0.16, 0.68]);
+  for (const s of [-1, 1]) {
+    m.rod(milk, [s * 1.1, 0.04, 0.65], [0, 0.04, -0.48], 0.135);
+    m.rod(milk, [s * 1.1, 0.04, -0.2], [0, 0.04, -1.33], 0.135);
+    for (const end of [-1, 1]) {
+      const x = s * 1.82,
+        z = 2.73 * end;
+      m.rod(iron, [x, -1, z], [x, -1, z + end * 0.15], 0.53);
+      m.rod(wheat, [x, -1, z + end * 0.15], [x, -1, z + end * 0.28], 0.25);
+      m.oval(milk, [s * 2.35, -0.35, z + end * 0.1], [0.15, 0.15, 0.15]);
+    }
+  }
+  return m.finish();
+}
+function Shuttle({ i, art }: { i: number; art: T.BufferGeometry }) {
+  const ref = useRef<RapierRigidBody>(null),
+    deck = useRef<RapierCollider>(null),
+    parent = useRef<T.Group>(null);
+  const speed = [0.76, 0.76, 0.98, 0.98, 1.14, 1.3][i],
+    phase = [0, 0.55, 0, Math.PI, 0, 1.4][i];
+  const z = -9 - 10 * (i % 2) - 28 * Math.floor(i / 2);
+  const next = useMemo(() => new T.Vector3(), []);
+  const surface = useMemo<Surface>(
+    () => ({ velocityAt: (_, out) => out.set(7 * speed * Math.cos(gameClock.time * speed + phase), 0, 0) }),
+    [speed, phase]
+  );
+  useSurface(deck, surface);
+  useGameFrame(() => {
+    if (!ref.current || !parent.current) return;
+    parent.current.getWorldPosition(next);
+    next.x += 7 * Math.sin(gameClock.time * speed + phase);
+    next.z += z;
+    ref.current.setNextKinematicTranslation(next);
+  });
+  return (
+    <group ref={parent}>
+      <RigidBody ref={ref} type="kinematicPosition" colliders={false} position={[0, 0, z]}>
+        <CuboidCollider ref={deck} args={[2.7, 0.58, 2.8]} position={[0, -0.58, 0]} />
+        <mesh geometry={art} receiveShadow>
+          <meshLambertMaterial vertexColors />
+        </mesh>
+      </RigidBody>
+    </group>
+  );
+}
+
+const stages = [0, 1, 2];
+const freightLines = stages.flatMap((i) => [-9, -19].map((z) => ({ ...lane(z - i * 28, 1, 0, 0, -1.62), reach: 12 })));
+function freightDecks(apples: boolean) {
+  const pads: Deck[] = decks.slice(0, 4);
+  for (const i of stages) {
+    const z = -i * 28;
+    if (apples) {
+      pads.push([0, 0, z - 14, 8, 20], [6.4, 0.65, z - 8, 3.55, 3.55], [6.4, 0.65, z - 20, 3.55, 3.55]);
+    }
+    pads.push([10, 1.06, z - 14, 3.8, 4.4]);
+  }
+  if (apples) pads.push([-8, 0.65, -42, 3.7, 3.7], [-13.65, 1.5, -42, 3.5, 4]);
+  else pads.push([15.8, 1.78, -42, 3.3, 3.5]);
+  return pads;
+}
+// Leave a visible safe bay on each side between runs. The third chute
+// weaves across all lanes, so the player must watch the path or jump.
+function AppleRun({ stage, model }: { stage: number; model: T.BufferGeometry }) {
+  const c = useCourse(),
+    group = useRef<T.Group>(null);
+  const count = stage + 2;
+  useGameFrame((_, dt) => {
+    if (!group.current || !dt) return;
+    const runners = c.players();
+    group.current.children.forEach((g, i) => {
+      const u = (gameClock.time * (0.29 + stage * 0.042) + i / count) % 1;
+      const t = Math.max(0, (u - 0.21) / 0.79);
+      const z = -23 + 18 * t;
+      const x = stage === 0 ? (i === 0 ? -1.35 : 1.35) : stage === 1 ? (i - 1) * 2.55 : 2.6 * Math.sin(t * 5 + (i * Math.PI) / 2);
+      const ball = g.children[0],
+        stripe = g.children[1];
+      g.position.set(x, 0, z);
+      ball.rotation.x = t * 18;
+      ball.scale.setScalar(Math.min(1, u * 7, (1 - u) * 14));
+      stripe.scale.z = Math.min(5, -z - 4);
+      stripe.position.z = stripe.scale.z / 2;
+      for (const p of runners) {
+        const pos = c.local(p);
+        if (u > 0.12 && u < 0.986 && Math.hypot(pos.x - x, pos.z + 28 * stage - z, pos.y - 1) < 1.02 + 0.46 * p.size) c.reset(p);
+      }
+    });
+  });
+  return (
+    <group ref={group} position-z={-stage * 28}>
+      {Array.from({ length: count }, (_, i) => (
+        <group key={i}>
+          <mesh position-y={1} geometry={model}>
+            <meshLambertMaterial vertexColors />
+          </mesh>
+          <mesh position-y={0.06}>
+            <boxGeometry args={[2, 0.025, 1]} />
+            <meshBasicMaterial transparent opacity={0.55} color="#ff2038" depthWrite={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+function Freight({ level }: { level: number }) {
+  const apples = level === 3;
+  const art = useMemo(() => {
+    const pads = freightDecks(apples);
+    const a = new Model();
+    apple(a, 0, 0, 0, 1.03);
+    for (const s of [-1, 1]) a.oval(plum, [s * 0.35, 0.14, 0.95], [0.09, 0.16, 0.09]);
+    const m = new Model();
+    if (apples)
+      for (const i of stages) {
+        const z = -14 - 28 * i;
+        for (const s of [-1, 1]) {
+          for (let n = -8; n <= 8; n += 4) m.box(milk, [s * 1.33, 0.025, z + n], [0.13, 0.025, 1.68]);
+          m.rod(berry, [s * 4.35, 0, z - 9], [s * 4.35, 4.48, z - 9], 0.25);
+        }
+        m.box(plum, [0, 4.75, z - 9], [9.4, 0.66, 0.55]);
+        for (let k = -4; k <= 4; k++) m.box(k % 2 === 0 ? berry : milk, [k, 4.72, z - 8.67], [0.98, 0.49, 0.15], 0, [0, 0, 0.2]);
+        apple(m, 0, 5.9, z - 9, 1, wheat);
+      }
+    return {
+      pads,
+      base: trestle(pads, apples ? [] : freightLines),
+      moving: apples ? a.finish() : flatCar(),
+      arches: apples ? m.finish() : null
+    };
+  }, [apples]);
+  return (
+    <>
+      <mesh geometry={art.base} receiveShadow name={apples ? 'Appelregen' : 'Wisselspoor'}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      {art.arches && (
+        <mesh geometry={art.arches}>
+          <meshLambertMaterial vertexColors />
+        </mesh>
+      )}
+      <RigidBody type="fixed" colliders={false}>
+        {art.pads.map(([x, y, z, w, d], i) => (
+          <CuboidCollider key={i} position={[x, y - 0.4, z]} args={[w / 2, 0.4, d / 2]} />
+        ))}
+      </RigidBody>
+      {apples
+        ? stages.map((i) => <AppleRun key={i} stage={i} model={art.moving} />)
+        : freightLines.map((_, i) => <Shuttle i={i} key={i} art={art.moving} />)}
+      {stages.map((i) => (
+        <Marker key={i} kind="hard" index={i} x={10} y={2.06} z={-14 - i * 28} />
+      ))}
+      <Marker kind="secret" index={0} x={apples ? -13.65 : 15.8} y={apples ? 2.5 : 2.78} z={-42} />
     </>
   );
 }

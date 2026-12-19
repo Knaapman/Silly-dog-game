@@ -1,4 +1,4 @@
-import { fresh, stars, skyAt } from '../../src/game/sky/state';
+import { fresh, stars, skyAt, scoreKey, laneFor, levelX, unlocked, adventures, levels } from '../../src/game/sky/state';
 import { describe, it, expect } from 'vitest';
 import { gates, crossing } from '../../src/game/lands/gates';
 import { lanes } from '../../src/game/lands/park-plan';
@@ -19,6 +19,23 @@ describe('the park doorways', () => {
       expect(crossing(x, z - 60, x, z + 1, 1)).toBeUndefined();
       expect(crossing(x, z, x, z, 1)).toBeUndefined();
     }
+  });
+  it('keeps old stars, offers only unlocked lanes and separates all twelve courses', () => {
+    const keys = new Set<number>();
+    for (const { id, x } of adventures) {
+      expect(scoreKey(id, 1)).toBe(id);
+      expect(unlocked({}, id)).toBe(1);
+      expect(unlocked({ [id]: 1 }, id)).toBe(2);
+      expect(unlocked({ [id]: 1, [scoreKey(id, 2)]: 1 }, id)).toBe(3);
+      for (const level of levels) {
+        keys.add(scoreKey(id, level));
+        expect(skyAt(levelX(x, level))).toBe(id);
+        for (let lane = 1; lane <= level; lane++) {
+          expect(laneFor((lane - 0.5) * 4.12 / level - 2.06, level)).toBe(lane);
+        }
+      }
+    }
+    expect(keys.size).toBe(12);
   });
   it('only links the floating station and exclusive courses', () => {
     for (const g of gates) {

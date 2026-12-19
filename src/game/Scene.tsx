@@ -1,3 +1,4 @@
+import { ParkSecrets } from './lands/ParkSecrets';
 import { WhisperPass } from './lands/WhisperPass';
 import { Creek } from './lands/Creek';
 import { Portals } from './lands/Portals';
@@ -685,6 +686,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
         </> : theme&&Toy ? <><LandFrame/><Toy/></> :
           b.id===-9 ? <Wildwood/> : b.id===YARD ? <><Yard/><LandFrame/></> : <Dreamland/>}
         {b.id!==VILLAGE && b.id!==-9 && <Sprint id={b.id}/>}
+        {(b.id===VILLAGE || b.id===-9) && <ParkSecrets id={b.id}/>}
         <Powers area={b.id}/><PawTrail/>
       </Contained>
     </DistrictModels>

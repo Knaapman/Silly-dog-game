@@ -643,3 +643,27 @@
     aspect-ratio: 1.88;
   }
 }
+
+.atlas .quest-cards button {
+  padding-bottom: .5em;
+}
+.atlas .quest-cards button b {
+  font-size: .94em;
+  margin: .25em 0;
+}
+.quest-route {
+  color: #226979;
+  font-size: .74em;
+  line-height: 1.15;
+  padding-inline: .5em;
+  min-height: 2.3em;
+  display: grid;
+  place-items: center;
+  text-wrap: balance;
+}
+.quest-clue {
+  padding: .5em .4em .15em;
+  font-size: .86em;
+  line-height: 1.15;
+  text-wrap: balance;
+}

@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react';
+import { recordPlay } from '../playStats';
+import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { gameNow, useGameFrame } from '../clock';
 import { getInput, type SourceId } from '../input';
@@ -34,6 +35,7 @@ const at = (p: PlayerRuntime) => getInput(p.source as SourceId).pressed;
 
 function Outing({ kind }: { kind: keyof typeof centers }) {
   const train = kind === 'coaster';
+  const activity = train ? 'Achtbaan' : 'Reuzenrad';
   const [x, z] = centers[kind];
   const padZ = z + 2.9;
   const art = useMemo(
@@ -68,6 +70,9 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
     }),
     []
   );
+  useEffect(() => () => {
+    if (s.run > 0 && s.seats.size) recordPlay(activity, 'leave');
+  }, [s, activity]);
   useSeeThrough(station, x, z, 7, 0.235);
   useSeeThrough(rotor, x, z - 1.6, 8, 0.195);
   useGameFrame((_, dt) => {
@@ -78,6 +83,7 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
       const valid = rider(p.slot) === p && live(p) && Math.abs(p.position.x - x) < 23 && Math.abs(p.position.z - z) < 29;
       if (!valid || at(p).jump) {
         s.seats.delete(p);
+        if (!s.seats.size && s.run > 0) recordPlay(activity, 'leave');
         p.hold(null);
         if (valid) {
           s.cool.set(p, now + 1950);
@@ -90,7 +96,9 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
         // One voice from either carriage lights an arch for the whole train.
         // Missing the cue has no effect on the ride or the next arch.
         const gate = train ? gateAt(s.run) : -1;
+        if (train && s.run > 0) recordPlay(activity, 'attempt');
         if (gate >= 0 && !s.lit.has(gate)) {
+          recordPlay(activity, 'success');
           s.lit.add(gate);
           playBell(p.position);
           burstConfetti(p.position, s.lit.size === starGates.length ? 60 : 16, 5);
@@ -147,7 +155,11 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
     }
     // A normal lap ends at the station.
     if (s.departure && now >= s.departure) {
-      if (!s.run) playBell([x, 1, z]);
+      // One shared lap per departure, regardless of seats occupied.
+      if (!s.run) {
+        recordPlay(activity, 'start');
+        playBell([x, 1, z]);
+      }
       const old = s.run;
       const speed = train ? 0.87 + 0.41 * Math.sin(s.run * turn) ** 2 : 1;
       s.run = Math.min(1, s.run + (dt * (now < s.boost ? 1.32 : 1) * speed) / (train ? 13.5 : 15));
@@ -197,6 +209,10 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
       }
     }
     if (s.run >= 1) {
+      if (s.seats.size) {
+        recordPlay(activity, 'finish');
+        if (train && s.lit.size === starGates.length) recordPlay(activity, 'goal');
+      }
       for (const [p] of s.seats) {
         p.hold(null);
         s.cool.set(p, now + 2800);

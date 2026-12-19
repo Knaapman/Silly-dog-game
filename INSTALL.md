@@ -61,16 +61,20 @@ Open **V** of druk de rechterstick in en kies **Wandelkaart** om te zien waar ie
 
 ## Door de poorten
 
-Loop in **De buurt** naar rechts langs de markt. Stap op het blauwe plateau met vleugels. De lift brengt je naar **Wolkenhaven**. Kies daar een van de vier gekleurde paden en loop door de poort.
+Kies op de kaart **Avonturen → Wolkenhaven** of loop in **De buurt** rechts langs de markt. Stap op het blauwe plateau met vleugels. Boven vind je vier poorten met elk drie levels.
 
-- **Boomtoppen**. Spring van tak naar tak en wacht op de slingerbrug.
-- **Getijdentempel**. Kijk naar het water en steek over als het zakt.
-- **Appelspoor**. De rode strook laat zien waar een karretje aankomt.
-- **Draaimolen**. Spring over de draaiende wijzers.
+| Poort | Level 1 | Level 2 | Level 3 |
+| --- | --- | --- | --- |
+| Boomtoppen | Spring naar de slingerbrug | Volg de vuurvliegjes | Steek over op bewegende vlotten |
+| Getijdentempel | Wacht tot het water zakt | Ontwijk de fonteinen | Spring bij de parels om de brug te maken |
+| Appelspoor | Kijk uit voor de karretjes | Spring van wagon naar wagon | Ontwijk de rollende appels |
+| Draaimolen | Spring over de wijzers | Kies de vorm die op het bord staat | Reis mee op de gondels |
 
-Bij de vlaggen heb je een checkpoint. Als je valt, begin je daar weer. Haal de finish voor één ster. Pak onderweg alle drie de gouden diamanten voor twee sterren. Vind in dezelfde ronde ook de roze ster voor drie sterren. Het spel bewaart de beste score per avontuur op dit apparaat.
+**Eén ster opent het volgende level.** Je verdient die door de finish te halen. Bij een val begin je weer bij de laatste vlag. Voor twee sterren pak je ook de drie gouden diamanten. Vind in dezelfde ronde de roze ster voor drie sterren. Het spel bewaart per level de beste score van jullie samen.
 
-Loop bij de start terug over het bord op de grond of neem na de finish de lift. In Wolkenhaven brengt het plateau achter de kompasroos je terug naar **De buurt**. De gewone paden in het park blijven open. Dromenland gaat open na zes verschillende ontdekkingen.
+Loop bij de finish naar rechts voor het volgende level of naar links voor Wolkenhaven. Na het derde level ligt de terugweg recht voor je. Bij de start kun je altijd terug over het bord op de grond. Wil je een level opnieuw spelen? Loop over het nummer bij de poort.
+
+In Wolkenhaven brengt het plateau achter de kompasroos je terug naar **De buurt**. De gewone paden in het park blijven open. Dromenland gaat open na zes verschillende ontdekkingen.
 
 Met splitscreen aan kan de een door een poort terwijl de ander gewoon verder speelt. Via **V** of de rechterstick kun je op de kaart ook een bestemming voor iedereen kiezen. Staat splitscreen uit, dan reis je samen. Stap eerst allebei uit een voertuig.
 
@@ -81,14 +85,14 @@ Bij een HORI met Switch-indeling spring je met **A rechts** en roep je met **X b
 - **De buurt**. Volg het bedbordje tussen de winkel en het huis. Alleen jij kunt spullen in je eigen kleurkamer veranderen. Bezoek mag op bed springen.
 - **Sneeuwberg**. Neem de lift en kies boven een slee. Groen is breed, blauw slingert en zwart heeft bewegende en hoge bellen. Ook een passagier kan springen.
 - **Spetterbaai**. Aan de oostkant ligt een surfplank klaar. Spring naar de ringen en duik met de roepknop naar de schelpen.
-- **Kermis**. Probeer de grijper of een botsauto. Toeter in de lichtbogen van de achtbaan. Bij de pijl kun je in het reuzenrad stappen.
+- **Kermis**. Loop bij de eendjes naar links of rechts. Roep één keer per worp als de ring groen is. Probeer ook de grijper of een botsauto. Toeter in de lichtbogen van de achtbaan. Bij de pijl kun je in het reuzenrad stappen.
 - **Dinovallei**. Volg Stampie naar de grot. Ren weg van de golven of spring eroverheen. Help elkaar bij het ei.
 - **Boerderij**. Loop achter de lammetjes en stuur ze het hek door. Blaffen helpt. Zonder blaf verdien je goud.
 - **Springbos**. Volg vanaf de bel de hangbrug. Help de uiltjes terug naar hun nest. Vanuit het vangnet kun je weer omhoog springen.
-- **Bouwplaats**. Kies materiaal door over een voorbeeld te lopen. Roep op een pijl om te stapelen. Met de hamer haal je een blok weg.
+- **Bouwplaats**. Ga bij de kraan op de gele knop staan. Roep als de ring groen is en probeer vijf blokken te stapelen. Bij het bouwspel kies je materiaal door over een voorbeeld te lopen. Roep op een pijl om te stapelen. Met de hamer haal je een blok weg.
 - **Dromenland**. Houd op de vliegroute de springknop vast om te stijgen. Laat los om op de wolkennesten te landen. Neem de kuikens mee naar het kasteel.
 
-Luister onderweg naar de Sneeuwberg eens achter de waterval. Doe om de beurt het konijn na.
+Luister onderweg naar de Sneeuwberg eens achter de waterval. Doe om de beurt het konijn na. Kijk ook goed wat de badeend in de vijver voordoet en dans eens mee met de vosjes bij het kampvuur.
 
 ## Een sprint proberen
 
@@ -209,7 +213,18 @@ stil zolang het menu open is. Een deel van dit menu is in het Engels.
   - **Surprises**, **Controller rumble** en **Graphics** (*Auto* / *Low* / *High* / *Ultra*).
 - **Progress** (sterren, hoedjes en stickers), **Photos** (de foto's die de kinderen maakten, met **Save** om op te
   slaan) en **Put it on the desktop** (zie [de lokale installatie](docs/lokaal.md)).
+- **Speeloverzicht** telt de activiteiten van alle spelers samen. Je kunt het tellen uitzetten en het overzicht apart wissen. Je sterren, ontdekkingen en foto's blijven dan bewaard. [Hoe de tellingen werken](#speeloverzicht).
 - **Play log**: een kort verslag van de laatste tien speelsessies op deze pc: hoe soepel het spel liep, of er dieren
   vast kwamen te zitten, of een controller wegviel, en eventuele fouten. Met **Save** sla je het op als bestand, om
   mee te sturen als er iets niet goed gaat; **Clear** maakt het leeg. Er wordt nooit vanzelf iets verstuurd.
 - Een plaatje met alle knoppen van controller en toetsenbord.
+
+## Speeloverzicht
+
+Het spel telt standaard bezoeken en speeltijd per gebied, ontdekkingen en pogingen bij onder meer de kraan en de eendjes. Per level telt het starts, herkansingen per deel, finishes, sterren en gestopte rondes vóór de finish. Een herhaling betekent dat iemand een level of rit start die al eens is afgemaakt sinds het begin van de telling. De speeltijd van alle spelers wordt opgeteld. Bij samen spelen telt een parcours per speler en een gedeelde rit één keer. Een rit afmaken telt apart van alle doelen halen, zoals alle bellen raken op de slee.
+
+De gemiddelde finishtijd gaat alleen over gehaalde rondes. De klok staat stil in het pauzemenu. “In één keer” betekent zonder teruggezet te zijn. Een snelle tijd is een aanwijzing voor de moeilijkheid. Lang ergens blijven kan ook betekenen dat iemand de weg zoekt.
+
+De tellingen staan in deze browser, zonder namen, spelerprofielen, opnames of een lijst met individuele acties. Bij gebruik van `play.bat`, `update.bat` of `npm run play` via localhost schrijft het spel de totalen ook naar een apart bestand op dezelfde computer. Op Windows staat het in `%LOCALAPPDATA%\Silly-Park\speeloverzicht.json`. Op Linux en macOS is dat `~/.local/share/Silly-Park/speeloverzicht.json`. Met de losse HTML-download of vanaf een ander apparaat via wifi blijven de tellingen in de browser.
+
+Via **Esc → Speeloverzicht** kun je het tellen stoppen. Eerdere tellingen blijven staan. **Wis overzicht** vraagt een tweede keer om bevestiging. Gebruik daarvoor dezelfde browser en startwijze zodat ook het lokale bestand wordt gewist. Het technische speellog staat hier los van.

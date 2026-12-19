@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import { playTap } from '../game/audio';
 import { usePhotos } from '../game/photo';
 import { canNavigateMap, onAlbumSwitch, onUiNav, type UiNav } from '../game/input';
-import { useJourney } from '../game/islands/journey';
+import { useJourney, VILLAGE } from '../game/islands/journey';
+import { useGuide } from '../game/guide';
+import { useSky, adventures as courses, scoreKey, levels } from '../game/sky/state';
 import { startChick, pauseChick, useChick, chickHints } from '../game/quests/ChickQuest';
 import { startBeacon, pauseBeacon, useBeacon, beaconHints } from '../game/quests/BeaconQuest';
 import { IslandMap } from './Journey';
@@ -137,13 +139,39 @@ const order: Find[] = [
 ];
 const sequence = order.concat(finds.filter((id) => !order.includes(id)));
 
+// The same wings and upward chevrons as the lift outside the market.
+function LiftPostcard() {
+  return (
+    <svg viewBox="0 0 160 100" aria-hidden>
+      <rect width="160" height="100" fill="#67cef0"/>
+      <path d="M22 74a58 58 0 0 1 116 0" fill="none" stroke="#fd6280" strokeWidth="9" />
+      <path d="M30 74a50 50 0 0 1 100 0" fill="none" stroke="#ffc53d" strokeWidth="8" />
+      <path d="M37 74a43 43 0 0 1 86 0" fill="none" stroke="#56deb6" strokeWidth="7" />
+      <path d="M0 65Q10 53 24 60Q40 35 65 64Q91 47 104 61Q124 39 139 60Q147 51 160 58V100H0Z" fill="#effdfa" />
+      <ellipse cx="80" cy="79" rx="39" ry="12" fill="#aac7e8"/>
+      <ellipse cx="80" cy="69" rx="40" ry="16" stroke="#283267" strokeWidth="5" fill="#fcb646"/>
+      <ellipse cx="80" cy="66" rx="37" ry="14" stroke="#47ebef" strokeWidth="3" fill="#283267"/>
+      {[1,-1].map(side=><path key={side} transform={`translate(80 0) scale(${side} 1)`} d="M36 64Q32 37 66 29Q66 44 55 48L62 47Q62 60 49 61L54 64Q48 74 36 70Z" fill="#fff8d5" stroke="#283267" strokeWidth="3" strokeLinejoin="round"/>)}
+      <path d="M65 70L80 60L95 70M68 52L80 43L92 52" fill="none" stroke="#ffe073" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
 export function Atlas() {
   const { found: shared, personal, page } = useBook();
   const connected = useJourney((s) => s.island !== null && s.island < 0);
   const world: readonly Destination[] = connected ? parkWorld : legacy;
   const chick = useChick();
   const beacon = useBeacon();
+  const best = useSky(s => s.best);
   const adventures = [
+    {
+      id: 'lift',
+      title: 'Wolkenhaven',
+      route: 'Vier luchtavonturen',
+      hint: 'Loop de lift met vleugels op!',
+      done: courses.every(c => levels.every(level => best[scoreKey(c.id, level)] === 3))
+    },
     {
       id: 'chick',
       title: 'Red het kuiken',
@@ -199,7 +227,7 @@ export function Atlas() {
           : cards.length;
   const tabsForWalk = world.length + 1;
   const portrait = window.matchMedia('(max-aspect-ratio:4/5)').matches;
-  const columns = quests ? (portrait ? 1 : 3) : portrait ? 2 : home ? 5 : 4;
+  const columns = quests ? (portrait ? 2 : 4) : portrait ? 2 : home ? 5 : 4;
   function set(n: number) {
     moved.current = true;
     cursor.current = n;
@@ -270,8 +298,11 @@ export function Atlas() {
       const { id, hint } = adventures[i];
       if (id !== 'chick') pauseChick(true);
       if (id !== 'beacon') pauseBeacon(true);
-      if (id === 'carnival') return travel('carnival');
-      if (id === 'chick') startChick();
+      if (id === 'lift') {
+        useGuide.getState().stop();
+        useJourney.getState().visit(VILLAGE, 'lift');
+      } else if (id === 'carnival') return travel('carnival');
+      else if (id === 'chick') startChick();
       else startBeacon();
       useGame.getState().setMapOpen(false);
       playTap();
@@ -527,7 +558,7 @@ export function Atlas() {
             </div>
           )
         ) : quests ? (
-          <div className="destinations" style={{ gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))' }}>
+          <div className="destinations quest-cards" style={{ gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))' }}>
             {adventures.map(({ id, title, route, hint, done }, i) => (
               <button
                 key={id}
@@ -535,15 +566,14 @@ export function Atlas() {
                 data-place={id === 'carnival' ? id : undefined}
                 data-focus={focus === i}
                 onClick={() => choose(i)}
-                onMouseEnter={() => set(i)}
-                style={{ paddingBottom: '.5em', gap: '.16em' }}
+                onMouseMove={() => focus !== i && set(i)}
               >
-                <span className="postmark" style={{ width: portrait ? '48%' : '100%', background: '#9de7ff' }}>
-                  {id === 'chick' ? <ParkPostcard id="coop" /> : id === 'beacon' ? <Postmark place="beach" /> : <FindArt id="ducks" />}
+                <span className="postmark" style={{ background: '#9de7ff' }}>
+                  {id === 'lift' ? <LiftPostcard /> : id === 'chick' ? <ParkPostcard id="coop" /> : id === 'beacon' ? <Postmark place="beach" /> : <FindArt id="ducks" />}
                 </span>
                 <b>{title}</b>
-                <span style={{ color: '#226979', fontSize: '.76em' }}>{route}</span>
-                <span style={{ padding: '.35em .6em', fontSize: '.87em', lineHeight: 1.15 }}>{hint}</span>
+                <span className="quest-route">{route}</span>
+                <span className="quest-clue">{hint}</span>
                 {done && <Mark />}
               </button>
             ))}

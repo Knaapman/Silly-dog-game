@@ -222,7 +222,7 @@ function Power({ info, game, paths, home }: { info: PlayerInfo; game: Game; path
       state.owner = null;
       return;
     }
-    // In the duck booth a held call keeps throwing balls, even on foot.
+    // The duck booth owns the call button. A long press must not also trigger a power.
     const { x, y, z } = p.position;
     if ((active?.id??useJourney.getState().island) === lands.carnival.id && Math.abs(x) < 5.9 && z >= -9 && z <= -2.27 && y < 3) {
       state.owner = null;

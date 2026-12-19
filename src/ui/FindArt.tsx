@@ -482,15 +482,11 @@ const pictures: Record<Find, ReactElement> = {
   ),
   carnival: (
     <g>
-      <path d="M15 34V9h12" fill="none" />
-      <path d="M15 9 27 5V15Z" fill={gold} />
-      <path d="M13 38V21Q20 19 23 28H37L42 22M37 18l10 8" fill="none" strokeWidth="4" />
-      <rect x="7" y="30" width="49" height="21" rx="10" fill={berry} />
-      <path d="M14 37h15" stroke="#ffafa3" fill="none" />
-      {dot(48, 37, 4, milk)}
-      <rect x="4" y="43" width="56" height="11" rx="5.5" fill="#635480" />
-      <path d="M11 47h18" stroke="#b8afdb" strokeWidth="2" />
-      <g transform="translate(53 16)">{shine}</g>
+      <circle cx="32" cy="32" r="27" fill={milk} stroke="#03895e" strokeWidth="7" />
+      <circle cx="32" cy="32" r="27" fill="none" stroke="#36ff8e" strokeWidth="4" />
+      <g transform="translate(33 35) scale(.93)">{duck}</g>
+      <circle cx="51" cy="49" r="9" fill={berry} />
+      {dot(48, 46, 2.4, milk)}
     </g>
   ),
   winter: (

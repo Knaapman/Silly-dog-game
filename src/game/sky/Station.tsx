@@ -215,7 +215,7 @@ function liftArt(home: boolean) {
   return m.finish();
 }
 
-function liftLabel(home: boolean) {
+function liftLabel(home: boolean, next?: number) {
   return paint(640, 144, (c) => {
     for (const [inset, color] of [
       [0, navy],
@@ -231,7 +231,7 @@ function liftLabel(home: boolean) {
     c.font = '400 82px "Lilita One",sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(home ? '← De buurt' : 'Wolkenhaven', 320, 77, 543);
+    c.fillText(next ? '↑ Level ' + next : home ? '← De buurt' : 'Wolkenhaven', 320, 77, 543);
   });
 }
 
@@ -250,9 +250,9 @@ function makeHalo() {
   return m.finish();
 }
 
-export function Lift({ home }: { home: boolean }) {
+export function Lift({ home, next }: { home: boolean; next?: number }) {
   const art = useMemo(() => liftArt(home), [home]);
-  const label = useMemo(() => liftLabel(home), [home]);
+  const label = useMemo(() => liftLabel(home, next), [home, next]);
   useEffect(() => () => label.dispose(), [label]);
   const ring = useMemo(makeHalo, []);
   const halo = useRef<T.Mesh>(null);
@@ -263,7 +263,7 @@ export function Lift({ home }: { home: boolean }) {
     halo.current.position.y = 0.62 + 0.28 * Math.sin(t * 3);
   });
   return (
-    <group name={home ? 'Lift naar de buurt' : 'Lift naar Wolkenhaven'}>
+    <group name={next ? 'Volgende level ' + next : home ? 'Lift naar de buurt' : 'Lift naar Wolkenhaven'}>
       <mesh geometry={art}>
         <meshLambertMaterial vertexColors />
       </mesh>
@@ -278,6 +278,59 @@ export function Lift({ home }: { home: boolean }) {
   );
 }
 
-export function ReturnPad() {
-  return <Lift home={false} />;
+export function FinishPads({ level }: { level: number }) {
+  if (level === 3) return <Lift home={false} />;
+  return (
+    <>
+      <group position={[-3, 0, 0]} scale={0.88}>
+        <Lift home={false} />
+      </group>
+      <group position={[3, 0, 0]} scale={0.88}>
+        <Lift home={false} next={level + 1} />
+      </group>
+    </>
+  );
+}
+
+// Keep the painted lane centres aligned with the swept portal hit test.
+export function LevelLanes({ count, scores }: { count: number; scores: string }) {
+  const map = useMemo(
+    () =>
+      paint(768, 320, (c) => {
+        const w = 768 / count;
+        for (let i = 0; i < count; i++) {
+          const x = (i + 0.5) * w;
+          c.fillStyle = navy;
+          c.strokeStyle = i === count - 1 ? aqua : gold;
+          c.lineWidth = 10;
+          c.beginPath();
+          c.roundRect(i * w + 8, 8, w - 16, 304, 55);
+          c.fill();
+          c.stroke();
+          c.fillStyle = cream;
+          c.font = '400 183px "Lilita One",sans-serif';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText(String(i + 1), x, 129);
+          for (let j = 0; j < 3; j++) {
+            c.fillStyle = j < Number(scores[i]) ? gold : '#6677a7';
+            c.beginPath();
+            for (let n = 0; n < 10; n++) {
+              const a = (n * Math.PI) / 5,
+                r = n % 2 ? 13 : 29;
+              c.lineTo(x + (j - 1) * 60 + r * Math.sin(a), 245 - r * Math.cos(a));
+            }
+            c.fill();
+          }
+        }
+      }),
+    [count, scores]
+  );
+  useEffect(() => () => map.dispose(), [map]);
+  return (
+    <mesh position={[0, 0.102, 1.53]} rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[4.12, 2.38]} />
+      <meshBasicMaterial transparent alphaTest={0.05} map={map} />
+    </mesh>
+  );
 }

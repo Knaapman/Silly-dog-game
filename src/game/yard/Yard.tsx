@@ -1,3 +1,4 @@
+import {recordPlay} from '../playStats';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef, useEffect } from 'react';
 import * as T from 'three';
@@ -13,7 +14,8 @@ import { useSeeThrough } from '../world/seeThrough';
 import { makeMat } from './mat';
 import * as toys from './toys';
 import { Truck } from './Truck';
-import { Workshop } from './WorkshopScene';
+import { makeCue, Workshop } from './WorkshopScene';
+import { assistance, practice } from '../assist';
 import { Works, type TruckState } from './Works';
 
 const top = new T.Vector3(-1, 0.245, -4);
@@ -24,8 +26,7 @@ const smooth = T.MathUtils.smoothstep;
 const level = 0.973;
 const active = (p: PlayerRuntime) => !p.bot && !p.asleep && !useGame.getState().players.find((info) => info.slot === p.slot)?.picking;
 const free = (p: PlayerRuntime) => active(p) && canBoard(p);
-const at = (p: PlayerRuntime, x: number, z: number, r: number) =>
-  p.position.y < 2.1 && Math.hypot(p.position.x - x, p.position.z - z) < r;
+const at = (p: PlayerRuntime, x: number, z: number, r: number) => p.position.y < 2.1 && Math.hypot(p.position.x - x, p.position.z - z) < r;
 
 function Site() {
   const mat = useMemo(makeMat, []);
@@ -108,7 +109,11 @@ function createGame() {
     angle: -toys.sweepAngle,
     cycle: -1,
     color: 0,
-    crew: [] as number[],
+    returning: -1,
+    lastAngle: 0,
+    missedUntil: 0,
+    aligned: false,
+    helper: null as PlayerRuntime | null,
     passenger: null as PlayerRuntime | null,
     add(color: number, slots: number[], from: T.Vector3, duration: number) {
       if (this.bricks.length >= 5 || this.lift >= 0) return false;
@@ -152,6 +157,7 @@ function Tower({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }
       for (const b of bricks) b.slots.length = 0;
       if (bricks.length === 5 && game.lift < 0) {
         game.lift = 0;
+        recordPlay('Kraan', 'goal');
         game.launches++;
         playSlideWhistle('up', top);
         burstConfetti([-1, 4.7, -4]);
@@ -162,7 +168,7 @@ function Tower({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }
       plan.visible = bricks[2]?.placed === true;
       for (let i = 0; i < 2; i++) {
         const ghost = plan.children[i] as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
-        ghost.visible = !bricks[i + 3];
+        ghost.visible = !bricks[i + 3] && !(game.cycle >= 0 && game.returning < 0 && bricks.length === i + 3);
         ghost.material.opacity = 0.29 + 0.13 * Math.cos(gameClock.time * 3.2 - i);
       }
       plan.children[2].position.y = 6.55 + 0.088 * Math.sin(gameClock.time * 4);
@@ -223,13 +229,19 @@ function Crane({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }
     block = useRef<T.Mesh>(null),
     button = useRef<T.Mesh>(null);
   const position = useMemo(() => new T.Vector3(), []);
+  const cues = useMemo(() => Array.from({ length: 4 }, makeCue), []);
+  const buttons = useRef<T.Group>(null);
+  const target = useRef<T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>>(null);
+  const guide = useRef<T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>>(null);
+  const shadow = useRef<T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>>(null);
   useSeeThrough(boom, -6, -4, 5.75, 0.215);
   useEffect(
     () => () => {
       game.passenger?.hold(null);
+      for (const cue of cues) cue.map.dispose();
       for (const g of Object.values(art)) g.dispose();
     },
-    [game, art]
+    [game, art, cues]
   );
 
   useGameFrame((_, dt) => {
@@ -240,55 +252,127 @@ function Crane({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }
     const s = game;
     if (s.cycle < 0 && s.lift < 0 && operators.length && s.bricks.length < 5) {
       s.cycle = 0;
-      s.crew = operators.map((p) => p.slot);
+      s.helper = null;
+      s.missedUntil = 0;
       playBell(switchCentre);
       ring(switchCentre, { radius: 2.6, color: toys.gold });
-      for (const p of operators) discover('crane', p.slot);
-      // A friend standing on the conveyor gets a ride along with the next brick.
+      // Keep the conveyor ride available while another child aims the crane.
       for (const p of players.values()) {
         if (!free(p) || !at(p, -11, -4, 1.48)) continue;
-        s.passenger = p;
-        s.crew.push(p.slot);
-        discover('crane', p.slot);
+        s.passenger = s.helper = p;
         break;
       }
     }
-    const previous = s.cycle;
     if (s.cycle >= 0) s.cycle += dt;
     const u = s.cycle;
-    const turn = smooth(u, 0.407, 1.61) - smooth(u, 1.95, 2.966);
-    s.angle = toys.sweepAngle * (turn * 2 - 1);
+    const idle = u < 0;
+    const carrying = !idle && s.returning < 0;
+    // The operator watches the magnet itself. Its first pass is slow, then
+    // each new block swings a little faster. No deadline or dropped progress.
+    const n = s.bricks.length;
+    const beat = 1.21 + 0.21 * n;
+    const sweep = toys.sweepAngle;
+    const delta = u - 1.73;
+    const overshoot = 0.51;
+    if (carrying) {
+      // Approach the stack at the same angular speed as the first crossing.
+      const k = Math.max(0, Math.min(1, (u - 0.32) / 1.41));
+      s.angle =
+        delta < 0
+          ? sweep * (smooth(k, 0, 1) * 2 - 1) + overshoot * beat * 1.41 * k * k * (k - 1)
+          : sweep + overshoot * Math.sin(delta * beat);
+    } else if (s.returning >= 0) {
+      s.returning += dt;
+      s.angle = T.MathUtils.lerp(s.lastAngle, -sweep, smooth(s.returning, 0, 0.86));
+    } else s.angle = -sweep;
     boom.current.rotation.y = s.angle;
     position.set(-6 + Math.sin(s.angle) * toys.reach, 0, -7 + Math.cos(s.angle) * toys.reach);
-    const idle = u < 0;
     const pickY = pedestal.y + 0.785;
     const peak = 5.857;
-    const drop = Math.min(5.423, 2.064 + level * s.bricks.length);
     position.y = idle
       ? pickY + 0.43 + 0.142 * Math.sin(2 * t)
-      : pickY +
-        (peak - pickY) * smooth(u, 0.046, 0.654) -
-        (peak - drop) * (smooth(u, 1.403, 1.785) - smooth(u, 1.785, 1.972)) -
-        (peak - pickY - 0.43) * smooth(u, 2.54, 3.111);
+      : pickY + (peak - pickY) * smooth(u, 0.046, 0.654) - (peak - pickY - 0.43) * smooth(s.returning, 0.53, 1);
     rope.current.position.copy(position);
     rope.current.position.y = (position.y + 6.46) * 0.5;
     rope.current.scale.y = 6.46 - position.y;
     magnet.current.position.copy(position);
     magnet.current.rotation.y = s.angle;
-    if (u < 1.785) {
-      block.current.visible = true;
-      block.current.geometry = blocks[s.color];
-      block.current.position.copy(pedestal);
-      if (!idle) {
-        block.current.position.copy(position);
-        block.current.position.y -= 0.785;
-        block.current.rotation.z = 0.038 * Math.sin(5 * u);
+    block.current.visible = idle || carrying;
+    block.current.geometry = blocks[s.color];
+    block.current.position.copy(idle ? pedestal : position);
+    if (!idle) block.current.position.y -= 0.785;
+    block.current.rotation.z = idle ? 0 : 0.038 * Math.sin(5 * u);
+
+    const waiting = carrying && !operators.length && u < 1.25;
+    const aiming = carrying && operators.length > 0 && n < 5 && s.lift < 0;
+    const offset = Math.hypot(position.x - top.x, position.z - top.z);
+    const help = operators.reduce((best, p) => Math.max(best, assistance(p.slot)), 0);
+    const aligned = aiming && offset <= 1.1 + 0.64 * help;
+    if (aligned && !s.aligned) playXylo(4 + n, top);
+    s.aligned = aligned;
+    const missed = t < s.missedUntil && !aligned;
+    const hue = aligned ? '#19ff8c' : missed ? '#ff7555' : '#ffd353';
+    const y = top.y + level * n;
+    // A landing silhouette shows where the brick belongs. Its moving shadow
+    // tracks the magnet, including when a tall stack hides the floor.
+    const rim = target.current,
+      next = guide.current,
+      dot = shadow.current;
+    rim.visible = next.visible = dot.visible = aiming;
+    if (aiming) {
+      rim.position.set(top.x, y + 0.07, top.z);
+      rim.material.color.set(hue);
+      rim.scale.setScalar(aligned ? 1.06 + 0.05 * Math.sin(t * 18) : 1);
+      next.position.set(top.x, y + 0.465, top.z);
+      next.material.color.set(aligned ? '#60ffc9' : '#fff8ce');
+      next.material.opacity = aligned ? 0.58 : 0.24 + 0.07 * Math.sin(t * 5);
+      dot.position.set(position.x, y + 0.11, position.z);
+      dot.material.color.set(hue);
+    }
+    for (const child of buttons.current.children) child.visible = false;
+    if (aiming) {
+      for (const [i, p] of operators.entries()) {
+        const cue = buttons.current.children[p.slot] as T.Sprite;
+        cues[p.slot].paint(p.source as SourceId, p.slot);
+        cue.visible = true;
+        cue.position.set(-6 + (i - (operators.length - 1) / 2) * 1.48, 2.52 + (aligned ? 0.08 * Math.sin(16 * t) : 0), -1.6);
+        cue.scale.setScalar(aligned ? 1.46 : 1.02);
+        cue.material.opacity = aligned ? 1 : 0.68;
+        cue.material.color.set(aligned ? '#82ffba' : '#ffffff');
       }
-    } else if (previous < 1.785) {
+    }
+    const driver = aiming && operators.find((p) => getInput(p.source as SourceId).pressed.noise);
+    let release = !waiting && carrying && !aiming;
+    if (driver && (aligned || !missed)) recordPlay('Kraan','attempt');
+    if (driver && aligned) {
+      const crew = [driver];
+      if (s.helper && players.get(s.helper.slot) === s.helper && active(s.helper)) crew.push(s.helper);
+      if (
+        s.add(
+          s.color,
+          crew.map((p) => p.slot),
+          block.current.position,
+          0.44
+        )
+      ) {
+        for (const p of crew) discover('crane', p.slot);
+        recordPlay('Kraan','success');
+        practice(driver.slot, 'success');
+        ring([top.x, y + 0.2, top.z], { radius: 2.2, color: '#5bffab' });
+        s.color = (s.color + 1) % blocks.length;
+        release = true;
+      }
+    } else if (driver && !missed) {
+      playClack(position);
+      practice(driver.slot, 'retry');
+      emit('puff', block.current.position, { color: '#ffd690', count: 6, speed: 1.55, up: 0.8 });
+      s.missedUntil = t + 0.42;
+    }
+    if (release) {
+      s.returning = 0;
+      s.lastAngle = s.angle;
       block.current.visible = false;
-      if (!s.add(s.color, s.crew, block.current.position, 0.216))
-        emit('heart', block.current.position, { count: 12, color: toys.shades[s.color] });
-      s.color = (s.color + 1) % blocks.length;
+      s.aligned = false;
     }
     if (s.passenger) {
       const p = s.passenger;
@@ -306,13 +390,32 @@ function Crane({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }
         p.hold(position, false, 0.066);
       }
     }
-    if (u > 3.11) {
+    if (s.returning > 1) {
+      s.returning = -1;
       s.cycle = -1;
       playClack(pedestal);
     }
   });
   return (
     <>
+      <group ref={buttons}>
+        {cues.map((cue, i) => (
+          <sprite key={i} name={'Crane cue ' + i} visible={false} renderOrder={4}>
+            <spriteMaterial map={cue.map} depthTest={false} depthWrite={false} transparent />
+          </sprite>
+        ))}
+      </group>
+      <mesh ref={target} visible={false} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[1.16, 1.43, 36]} />
+        <meshBasicMaterial />
+      </mesh>
+      <mesh ref={guide} visible={false} geometry={blocks[0]}>
+        <meshBasicMaterial transparent depthWrite={false} />
+      </mesh>
+      <mesh ref={shadow} visible={false} rotation-x={-Math.PI / 2}>
+        <circleGeometry args={[0.53, 16]} />
+        <meshBasicMaterial transparent opacity={0.88} depthWrite={false} />
+      </mesh>
       <mesh ref={boom} geometry={art.arm} position={[-6, 6.244, -7]} castShadow>
         <meshLambertMaterial vertexColors />
       </mesh>

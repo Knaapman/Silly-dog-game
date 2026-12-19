@@ -195,3 +195,14 @@ e2e/                    Playwright browser tests in test mode
    it. If the graphics card drops out (a driver reset, waking from sleep) the picture comes back by itself, or the
    page reloads after 3 s (at most once every two minutes); stickers, stars and settings are saved. Each kind of fault
    is reported once, to the console and the play log.
+
+## Interpreting local play counts
+
+When asked to review actual play, read the aggregate `Silly-Park/speeloverzicht.json` on the connected game computer in `%LOCALAPPDATA%` (Windows) or `~/.local/share` (macOS and Linux). The file is produced by `npm run play` on localhost. A downloaded standalone game stores totals in the browser and offers a manual export. The technical Play log is separate. The game has no remote endpoint for reading counts.
+
+- Use the fixed activity list in `src/game/playStatsSchema.ts` to distinguish unseen content from played content. Omitted counts are zero. Unopened levels and unseen activities give no evidence about difficulty.
+- `visit` and `seconds` are per player. Two players together for one minute add 120 seconds. A visible, unpaused idle player can add time. `find` is an album discovery or a secret trigger, not time spent playing.
+- For levels, compare `finish` with `start`, `clean` (no retries) and `short` (under 15 seconds) with `finish`, and `finishSeconds / finish` for average game time including retries. Check stars and the three entries of `retries` and `checkpoints` in course order. A quick one-star run may skip the difficult side path.
+- `replay` is a start after a previously counted completion on this browser. Shared rides count once. `leave` includes interrupted activity, and closing a tab can leave a start without an outcome. No count establishes the identity or intention of a returning player.
+- On rides, `finish` means riding to the end. `goal` means all gates or bells, five ducks or a five-block launch. Compare `attempt` and `success` within each activity. A sled attempt is a bell opportunity on a steered descent, a crane attempt is a timed release, and a coaster attempt is a horn press.
+- Report actual counts and sample sizes. Look for repeated patterns before proposing changes. Replays, time and progress are clues to enjoyment. Ask players before concluding why they kept playing or stopped.

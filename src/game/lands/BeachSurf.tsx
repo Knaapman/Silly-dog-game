@@ -1,3 +1,4 @@
+import { recordPlay } from '../playStats';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { assistance, practice, simpleControls } from '../assist';
@@ -82,6 +83,7 @@ function SurfRider({ slot, color }: { slot: number; color: string }) {
     () => () => {
       s.model.dispose();
       s.map.dispose();
+      if (s.run) recordPlay('Surfen', 'leave');
       if (s.owner && vehicleOf.get(s.owner) === s) s.owner.hold(null);
     },
     [s]
@@ -110,6 +112,7 @@ function SurfRider({ slot, color }: { slot: number; color: string }) {
       !useGame.getState().players.some((child) => child.slot === slot && !child.picking) ||
       (s.owner && (s.owner !== p || vehicleOf.get(s.owner) !== s))
     ) {
+      if (s.run) recordPlay('Surfen', 'leave');
       if (s.owner && vehicleOf.get(s.owner) === s) s.owner.hold(null);
       s.owner = null;
       s.run = null;
@@ -125,13 +128,17 @@ function SurfRider({ slot, color }: { slot: number; color: string }) {
         show(source, false, x, y + 1.93, z, -1, true);
         return;
       }
+      recordPlay('Surfen', 'start');
       s.run = startSurf(side, x, simpleControls(slot) ? 1 : assistance(slot));
       s.owner = p;
       playBell(p.position);
     } else {
       const surf = s.run;
+      // Count a trick only when the board accepts the button press.
+      if (surf.timer <= 0 && (input.pressed.jump || input.pressed.noise)) recordPlay('Surfen', 'attempt');
       const hit = surfStep(surf, { x: input.x, z: input.z, jump: input.pressed.jump, dive: input.pressed.noise }, dt);
       if (hit) {
+        recordPlay('Surfen', 'success');
         playXylo(surf.tricks, p.position);
         ring([surf.x, 0.16, surf.z], { radius: 2.26, color: '#fff787' });
         emit('star', [surf.x, 1.08, surf.z], { color: ['#ffd735', '#fffad1'], count: 12, up: 3.71, size: 0.17 });
@@ -140,6 +147,7 @@ function SurfRider({ slot, color }: { slot: number; color: string }) {
         p.hold(null);
         s.owner = null;
         s.run = null;
+        recordPlay('Surfen', surf.finished ? 'finish' : 'leave');
         if (!surf.finished) return;
         practice(slot, surf.tricks >= 3 ? 'success' : 'retry');
         playTwinkle(p.position);
@@ -148,6 +156,7 @@ function SurfRider({ slot, color }: { slot: number; color: string }) {
           useGame.getState().addParty(PARTY_POINTS.bounce * surf.tricks);
         }
         if (surf.tricks === gates.length) {
+          recordPlay('Surfen', 'goal');
           playBell(p.position);
           useProgress.getState().addStar();
           emit('star', p.position, { color: ['#ffda27', '#ffec9d'], count: 15, size: 0.3, up: 5.7 });

@@ -1,3 +1,7 @@
+import { recordPlay } from './playStats';
+import { useJourney } from './islands/journey';
+import { useSky, runTitle } from './sky/state';
+import { location, zone } from './worldspace';
 import { onFault } from './faults';
 import { isSourceConnected, type SourceId } from './input';
 import { ZONES } from './layout';
@@ -7,7 +11,7 @@ import { players } from './runtime';
 import { effectiveQuality, useSettings } from './settings';
 import { loadJson, saveJson } from './storage';
 import { useStickers } from './stickers';
-import { useGame } from './store';
+import { useGame, isPaused } from './store';
 
 // The play log: a small record of each play session, kept on this device only, that a grown-up
 // can save from the menu and send along. It answers what tests in a browser can't: how smooth the
@@ -55,6 +59,8 @@ type Running = {
 };
 
 let running: Running | null = null;
+// Compare only occupied seats in memory. Persist summed player-seconds, never a path.
+const previousArea = new WeakMap<object, string>();
 const pendingErrors: string[] = [];
 
 /** The sessions, kept in memory too (storage can be missing, and test mode never uses it). */
@@ -172,8 +178,21 @@ export function tickPlayLog(now = performance.now()) {
 
   // stickers earned (which things got played with), and where in the park the animals are
   s.stickers = useStickers.getState().got.filter((id) => !r.stickersAtStart.has(id));
+  const anchor = useJourney.getState().island;
   for (const p of players.values()) {
     if (p.asleep || p.bot) continue;
+    if (anchor !== null && anchor < 0) {
+      if (!visible || isPaused(game) || game.players.some(k => k.slot === p.slot && k.picking)) continue;
+      const run = useSky.getState().slots[p.slot];
+      const name = run
+        ? (run.id === -1 ? 'Gebied · Wolkenhaven' : runTitle(run))
+        : 'Gebied · ' + zone(location(anchor, p.position).id!).name;
+      if (previousArea.get(p) !== name && (!run || run.id === -1)) recordPlay(name, 'visit');
+      previousArea.set(p, name);
+      recordPlay(name, 'seconds');
+      s.zones[name] = (s.zones[name] ?? 0) + 1;
+      continue;
+    }
     let best = '';
     let bd = Infinity;
     for (const [name, [x, z]] of Object.entries(ZONES)) {

@@ -1,3 +1,4 @@
+import { recordPlay } from '../playStats';
 import { useEffect, createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
 import { CylinderGeometry, Group, Vector3 } from 'three';
 import { gameClock, useGameFrame } from '../clock';
@@ -5,8 +6,8 @@ import { players, type PlayerRuntime } from '../runtime';
 import { playBell, playTwinkle } from '../audio';
 import { burstConfetti, emit } from '../fx';
 import { cuts } from '../lands/portal-views';
-import { setRun, useSky } from './state';
-import { ReturnPad } from './Station';
+import { setRun, useSky, runTitle } from './state';
+import { FinishPads } from './Station';
 
 export function moveTo(p: PlayerRuntime, x: number, z: number) {
   p.position.set(x, 1.1, z);
@@ -15,14 +16,19 @@ export function moveTo(p: PlayerRuntime, x: number, z: number) {
   body?.setLinvel({ x: 0, y: 0, z: 0 }, true);
   cuts.add(p.slot);
 }
-function api(id: number, x: number, z: number) {
+function api(id: number, x: number, z: number, level: number) {
   return {
     id,
+    level,
     players: () => Array.from(players.values()).filter((p) => !p.bot && !p.asleep && Math.abs(p.position.x - x) < 48),
     local: (p: PlayerRuntime) => new Vector3(p.position.x - x, p.position.y, p.position.z - z),
     reset: (p: PlayerRuntime) => {
       const run = useSky.getState().slots[p.slot];
-      if (run?.id !== id) return;
+      if (run?.id !== id || run.level !== level) return;
+      if (!run.finished) {
+        recordPlay(runTitle(run), 'retry', run.checkpoint + 1);
+        setRun(p.slot, { ...run, retries: run.retries + 1 });
+      }
       moveTo(p, x + (p.slot % 2 ? 1 : -1) * 0.92, z - 28 * run.checkpoint + Math.floor(p.slot / 2));
       emit('puff', p.position, { color: '#fff8dc', count: 10, speed: 2, up: 2 });
     }
@@ -30,13 +36,13 @@ function api(id: number, x: number, z: number) {
 }
 const Context = createContext<ReturnType<typeof api> | null>(null);
 export const useCourse = () => useContext(Context)!;
-export function Course({ id, x, z, children }: { id: number; x: number; z: number; children: ReactNode }) {
-  const c = useMemo(() => api(id, x, z), [id, x, z]);
+export function Course({ id, x, z, level, children }: { id: number; level: number; x: number; z: number; children: ReactNode }) {
+  const c = useMemo(() => api(id, x, z, level), [id, x, z, level]);
   useGameFrame((_, dt) => {
     if (!dt) return;
     for (const p of c.players()) {
       const run = useSky.getState().slots[p.slot];
-      if (run?.id !== id) continue;
+      if (run?.id !== id || run.level !== level) continue;
       const q = c.local(p);
       if (q.y < -3 || q.z > 5 || q.z < -90 || Math.abs(q.x) > 32) {
         c.reset(p);
@@ -73,7 +79,7 @@ export function Course({ id, x, z, children }: { id: number; x: number; z: numbe
         </group>
       ))}
       <group position={[0, 0, -86]}>
-        <ReturnPad />
+        <FinishPads level={level} />
       </group>
     </Context.Provider>
   );
@@ -102,7 +108,7 @@ export function Marker({ kind, index, x, y, z }: { kind: 'hard' | 'secret'; inde
       seen = false;
     for (const p of course.players()) {
       const s = useSky.getState().slots[p.slot];
-      if (s?.id !== course.id) continue;
+      if (s?.id !== course.id || s.level !== course.level) continue;
       seen = true;
       if (s.finished || (pink ? s.secret : s.mask & (1 << index))) continue;
       const q = course.local(p);

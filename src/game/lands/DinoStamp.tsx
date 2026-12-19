@@ -1,3 +1,4 @@
+import { recordPlay } from '../playStats';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { playBoing, playCheep, playCrack, playRoar, playTwinkle, playXylo } from '../audio';
@@ -31,11 +32,16 @@ export function DinoStamp() {
       trail: newStomp(),
       walkers: [] as Walker[],
       paint: new T.MeshLambertMaterial({ vertexColors: true, transparent: true }),
+      playing: false,
+      responded: false,
       stride: 0
     }),
     []
   );
-  useEffect(() => () => state.paint.dispose(), [state]);
+  useEffect(() => () => {
+    if (state.playing) recordPlay('Stampie', 'leave');
+    state.paint.dispose();
+  }, [state]);
   const guide = useRef<T.Group>(null),
     head = useRef<T.Mesh>(null),
     legs = useRef<T.Group>(null),
@@ -67,11 +73,19 @@ export function DinoStamp() {
       const { x, y, z } = p.position;
       if (p.bot || p.asleep || x > 4 || y > 5 || !canBoard(p) || !children.some((child) => child.slot === p.slot && !child.picking))
         continue;
+      // Stampie keeps stamping if a child stands still. A missed wave
+      // counts only if someone actually tried to dodge or jump.
+      if ((s.phase === 'warn' || s.phase === 'wave') && Math.hypot(x - s.x, z - s.z) < s.radius &&
+          (!p.grounded || Math.hypot(p.velocity.x, p.velocity.z) > 1)) state.responded = true;
       walkers.push({ slot: p.slot, x, z, jumping: !p.grounded && y > 0.92 });
     }
     const oldX = s.x,
       oldZ = s.z;
     const cue = stepStomp(s, dt, walkers);
+    if (s.phase === 'meet' && state.playing) {
+      recordPlay('Stampie', 'leave');
+      state.playing = false;
+    }
     const g = guide.current;
     g.position.set(s.x, 0, s.z);
     g.rotation.y = lerpAngle(g.rotation.y, s.heading, 1 - Math.exp(-9 * dt));
@@ -116,6 +130,11 @@ export function DinoStamp() {
         emit('heart', [s.x, 2.5, s.z], { count: 4 });
         break;
       case 'ready':
+        // Following Stampie to the first warning is the start, not
+        // passing close enough to trigger his greeting.
+        if (!state.playing) recordPlay('Stampie', 'start');
+        state.playing = true;
+        state.responded = false;
         playRoar(g.position);
         break;
       case 'stamp':
@@ -123,10 +142,13 @@ export function DinoStamp() {
         emit('puff', [s.x, 0.23, s.z], { count: 12, color: '#fff5da', up: 2.6, speed: 5 });
         break;
       case 'again':
+        if (state.responded) recordPlay('Stampie', 'attempt');
         playCheep(g.position);
         break;
       case 'star':
       case 'clear':
+        recordPlay('Stampie', 'attempt');
+        recordPlay('Stampie', 'success');
         playXylo(s.stop + 2, g.position);
         ring([s.x, 0.131, s.z], { color: '#70ffe3', radius: s.radius, duration: 0.64 });
         emit(cue === 'star' ? 'star' : 'heart', [s.x, 2.16, s.z], { count: 7, up: 3 });
@@ -140,6 +162,8 @@ export function DinoStamp() {
         emit('heart', nestPoint, { count: 3, up: 2 });
         break;
       case 'hatch':
+        recordPlay('Stampie', 'finish');
+        state.playing = false;
         playCheep(nestPoint);
         burstConfetti(nestPoint, 30);
         if (s.stars === 3) {

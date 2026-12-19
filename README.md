@@ -12,7 +12,7 @@ Kies je dier, stap samen in het reuzenrad of race van de sneeuwberg. Ontdek nege
 
 Het spel werkt offline. Je hebt geen account of extra software nodig.
 
-**Zin in een uitdaging?** Neem rechts van de markt de lift naar [Wolkenhaven](INSTALL.md#door-de-poorten). Vier avonturen, elk met drie sterren.
+**Zin in een uitdaging?** Neem rechts van de markt de lift naar [Wolkenhaven](INSTALL.md#door-de-poorten). Vier avonturen met elk drie levels. Per level kun je drie sterren verdienen.
 
 ## Samen spelen
 

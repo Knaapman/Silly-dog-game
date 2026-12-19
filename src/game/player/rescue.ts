@@ -1,6 +1,6 @@
 import { practice } from '../assist';
 import {onLand, zone} from '../worldspace';
-import { adventures, hubX, useSky } from '../sky/state';
+import { adventures, hubX, levelX, useSky } from '../sky/state';
 import { useJourney } from '../islands/journey';
 import { pickSpawn } from './physics';
 import type * as RAPIER from '@dimforge/rapier3d-compat';
@@ -108,10 +108,10 @@ function besideFriend(slot: number, from: THREE.Vector3, world: RAPIER.World, ra
     const target = useSky.getState().slots[p.slot];
     if (target && anchor && anchor < 0) {
       const own = useSky.getState().slots[slot];
-      const stage = own?.id === target.id ? own.checkpoint : 0;
+      const stage = own?.id === target.id && own.level===target.level ? own.checkpoint : 0;
       const a = zone(anchor);
       const course = adventures.find(d => d.id === target.id);
-      const x = (course?.x ?? hubX) - a.x;
+      const x = (course ? levelX(course.x,target.level) : hubX) - a.x;
       return new THREE.Vector3(x + (p.position.x > x ? -1.6 : 1.6), 1.2, (course ? -28 * stage : 4) - a.z);
     }
     const near = groundHeight(p.position.x, p.position.z);

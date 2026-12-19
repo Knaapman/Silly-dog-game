@@ -48,7 +48,7 @@ const spots: Partial<Record<Find, Vec2>> = {
   castle: [12, -4],
   crane: [-6, -2],
   truck: [5, 0],
-  tower: [-1, -4],
+  tower: [-6, -2],
   ice: [-5.5, 12],
   visitor: [7, 10.8],
   circus: [12, 1],

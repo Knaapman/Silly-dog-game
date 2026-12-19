@@ -1,3 +1,4 @@
+import {recordPlay} from '../playStats';
 import {clearSky} from '../sky/state';
 import { resetBeacon } from '../quests/BeaconProgress';
 import { resetChick } from '../quests/ChickProgress';
@@ -38,11 +39,11 @@ export const keepsakes = {
   farm: ['Kippenvel!', 'Breng de kuikens naar hun hok.'],
   forest: ['Bosbel!', 'Klim naar de bel in de boomhut.'],
   beach: ['Plons!', 'Zoek de grote waterglijbaan.'],
-  carnival: ['Raak!', 'Gooi een bal naar de eendjes.'],
+  carnival: ['Raak!', 'Loop opzij en gooi als de ring groen is.'],
   winter: ['Sneeuwpret!', 'Verzamel sneeuwballen of maak geluid bij de sneeuwpop.'],
-  crane: ['Aan de haak!', 'Stap op de gele knop bij de hijskraan.'],
+  crane: ['Aan de haak!', 'Roep op de gele knop als de ring groen is.'],
   truck: ['Kiepwagen!', 'Stap in de kiepwagen.'],
-  tower: ['Wolkenkrabber!', 'Bouw met de kraan of truck een toren van drie blokken.'],
+  tower: ['Wolkenkrabber!', 'Roep als de ring groen is. Stapel drie blokken.'],
   delivery: ['Picknick!', 'Gooi vanuit de kar appels in drie manden.'],
   cuddle: ['Knuffel van opa!', 'Roep naast opa voor een knuffel.'],
   ice: ['IJspret!', 'Haal een ijsje bij de ijscowagen.'],
@@ -53,7 +54,7 @@ export const keepsakes = {
   sled: ['Bellenrit!', 'Raak op de slee drie bellen. Stuur naar links en rechts.'],
   safari: ['Bloemensafari!', 'Pak op de dino drie grote bloemen.'],
   castle: ['Zandpaleis!', 'Breng een emmertje naar het zandkasteel.'],
-  prize: ['Hoofdprijs!', 'Raak alle vijf de eendjes.'],
+  prize: ['Hoofdprijs!', 'Mik op alle vijf eendjes. Roep één keer per worp.'],
   adopt: ['Nieuw maatje!', 'Roep bij de mand met het hartje.'],
   treehouse: ['Boomhut!', 'Roep drie keer bij de hamer in de tuin.'],
   egg: ['Een springei!', 'Roep op de trampoline voor de kip.'],
@@ -124,6 +125,7 @@ export function discover(id: Find, slot: number) {
     if (clear) useBook.setState({ target: null, owner: null });
     return false;
   }
+  recordPlay('Foto · '+keepsakes[id][0],'find');
   const found = shared ? [...b.found, id] : b.found;
   const personal = { ...b.personal, [slot]: [...album, id] };
   const at=gameNow();

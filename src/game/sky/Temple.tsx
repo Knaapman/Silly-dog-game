@@ -1,3 +1,4 @@
+import { TempleExtras } from './TempleExtras';
 import { useMemo, useRef } from 'react';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as T from 'three';
@@ -179,7 +180,7 @@ function Pool({ index }: { index: number }) {
   );
 }
 
-export function Temple() {
+function Tide() {
   const stone = useMemo(ruins, []);
   return (
     <>
@@ -200,4 +201,8 @@ export function Temple() {
       <Marker kind="secret" index={0} x={-11} y={1.65} z={-42} />
     </>
   );
+}
+
+export function Temple({ level = 1 }: { level?: number }) {
+  return level === 1 ? <Tide /> : <TempleExtras puzzle={level === 3} />;
 }

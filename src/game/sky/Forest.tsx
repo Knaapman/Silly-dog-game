@@ -6,6 +6,8 @@ import { owlet } from '../lands/wildwood-nest-art';
 import type { Surface } from '../runtime';
 import { Model } from '../village/market-models';
 import { useSurface } from '../world/surface';
+import { playXylo } from '../audio';
+import { emit } from '../fx';
 import { Marker, useCourse } from './course';
 
 const wood = '#884a3b',
@@ -48,13 +50,19 @@ function arrow(m: Model, x: number, z: number, angle: number, color: string, y =
   }
 }
 
-function forestModel() {
+function forestModel(level = 1) {
+  const night = level === 2;
   const m = new Model();
   for (const [i, z] of docks.entries()) {
     m.rod(wood, [0, -17, z], [0, -0.55, z], 2.65);
     m.box(wood, [0, -0.47, z], [12, 0.65, 8], 0.18);
     for (let j = 0; j < 12; j++) {
-      m.box([honey, '#ffaa54', '#f99954'][j % 3], [j - 5.5, -0.13, z], [0.986, 0.26, 8], 0.045);
+      m.box(
+        (night ? ['#a278dc', '#8d65bf', '#865abb'] : [honey, '#ffaa54', '#f99954'])[j % 3],
+        [j - 5.5, -0.13, z],
+        [0.986, 0.26, 8],
+        0.045
+      );
     }
     for (const s of [-1, 1]) {
       m.rod(wood, [s * 1.6, -5, z], [s * 5.4, -0.54, z], 0.56);
@@ -66,8 +74,9 @@ function forestModel() {
     }
     if (i < 3) {
       m.box(pine, [0, 0.012, z - 3.1], [2.5, 0.022, 1.6], 0.01);
-      arrow(m, 0, z - 3, 0, cream, 0.055);
-      const side = branches[i];
+      arrow(m, 0, z - 3, night ? trail[i][0] * 0.5 : 0, cream, 0.055);
+      if (level === 3) continue;
+      const side = night ? -branches[i] : branches[i];
       m.box('#df772e', [4.35 * side, 0.012, z - 3], [2.15, 0.022, 1.84], 0.01);
       arrow(m, 4.35 * side, z - 3, 0.9 * side, '#fff484', 0.055);
     }
@@ -82,9 +91,47 @@ function forestModel() {
       const x = j * 8 + 2 * Math.cos(t);
       const top = Math.abs(j) === 3 && (x > 0 || Math.abs(z + 42) > 13) ? 2 + Math.sin(t) * 5 : -11 + 1.6 * Math.cos(t);
       if (top > -7) m.rod(wood, [x, -22, z], [x, top, z], 1.28);
-      m.oval([pine, '#288479', '#278f78', '#42b48a'][(i + j + 3) % 4], [x, top, z], [5.7, 4.4, 5.6], undefined, 8);
-      m.oval([mint, '#81d05e', '#3cbb85'][(i + 3 + j) % 3], [x + 1, top + 2.35, z + 0.68], [3.85, 2.52, 3.54], undefined, 8);
+      m.oval(
+        (night ? ['#292765', '#544698', '#403187', '#483495'] : [pine, '#288479', '#278f78', '#42b48a'])[(i + j + 3) % 4],
+        [x, top, z],
+        [5.7, 4.4, 5.6],
+        undefined,
+        8
+      );
+      m.oval(
+        (night ? ['#7051b0', '#8871dd', '#665ac7'] : [mint, '#81d05e', '#3cbb85'])[(i + 3 + j) % 3],
+        [x + 1, top + 2.35, z + 0.68],
+        [3.85, 2.52, 3.54],
+        undefined,
+        8
+      );
     }
+  }
+  if (level > 1) {
+    const glow = night ? '#fff672' : '#f79542';
+    for (const side of [-1, 1])
+      for (let i = 0; i < 8; i++) {
+        const z = 4 - 12 * i;
+        m.rod(wood, [side * 26, -15, z], [side * 26, 6, z], 0.74);
+        m.rod(wood, [side * 26, 6, z], [side * 21, 6, z], 0.3);
+        m.rod(cream, [side * 21, 6, z], [side * 21, 4.7, z], 0.07);
+        m.oval(glow, [side * 21, 4, z], [0.76, 1, 0.76]);
+        m.oval(wood, [side * 21, 4.86, z], [0.74, 0.19, 0.74]);
+        m.oval(wood, [side * 21, 3.14, z], [0.5, 0.16, 0.5]);
+      }
+    if (!night) {
+      // A stream in the treetops. The foam marks the river's direction.
+      m.box('#4ccfdd', [0, -4.1, -42], [46, 0.3, 97]);
+      for (let j = 0; j < 240; j++)
+        m.oval(
+          j % 2 ? '#a1f2eb' : '#58ebff',
+          [20 * Math.cos(j * 11), -3.95, 6 - ((j * 31.7) % 96)],
+          [0.08, 0.04, 0.45 + (j % 3) * 0.45],
+          undefined,
+          6
+        );
+    }
+    return m.finish();
   }
   for (const p of steps)
     if (!p.amp) {
@@ -243,8 +290,13 @@ function Platform({ p }: { p: Step }) {
   );
 }
 
-export function Forest() {
-  const art = useMemo(forestModel, []);
+export function Forest({ level = 1 }: { level?: number } = {}) {
+  if (level === 1) return <Treetops />;
+  return <DeepWoods level={level} />;
+}
+
+function Treetops() {
+  const art = useMemo(() => forestModel(1), []);
   const course = useCourse();
   const host = useRef<T.Mesh>(null);
   useGameFrame(() => {
@@ -282,6 +334,242 @@ export function Forest() {
           <meshLambertMaterial vertexColors />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+// The light path is also legible without colour: sleepy mushrooms carry
+// crossed sticks, safe caps have a dancing firefly with a lit tail.
+const trail = [
+  [1, 1, -1],
+  [-1, 1, 1],
+  [1, -1, 1]
+];
+const caps = trail.flatMap((signs, i) =>
+  signs.flatMap((sign, j) =>
+    [-1, 1].map((side) => ({
+      x: side * 2.52,
+      y: [0.22, 0.72, 0.24][j],
+      z: -28 * i - 8 - j * 6,
+      r: 2.28 - i * 0.17,
+      lit: side === sign
+    }))
+  )
+);
+const high = branches.flatMap((side, i) =>
+  [0, 1, 2].map((j) => ({
+    x: -side * (j === 1 ? 12 : 8.2),
+    y: j === 1 ? 1.87 : 0.89,
+    z: -28 * i - 8 - j * 6,
+    r: 1.75 - i * 0.135,
+    high: true
+  }))
+);
+const hideaway = { x: 19, y: 1, z: -42, r: 1.66 };
+function firefly() {
+  const m = new Model();
+  m.oval('#322055', [0, 0, 0], [0.26, 0.24, 0.31]);
+  for (const s of [-1, 1]) {
+    m.oval('#bafafa', [s * 0.33, 0.17, -0.06], [0.32, 0.11, 0.21], [0, 0, s * 0.39]);
+    m.oval(cream, [s * 0.105, 0.05, 0.27], [0.065, 0.069, 0.055]);
+  }
+  m.oval('#fff65a', [0, -0.24, 0.14], [0.215, 0.21, 0.24]);
+  return m.finish();
+}
+function mushroomArt() {
+  const m = new Model();
+  for (const { x, y, z, lit, r } of caps) {
+    m.rod('#eeb8cb', [x, -10, z], [x, y - 0.5, z], 0.58);
+    m.rod(cream, [x, y - 0.8, z], [x, y - 0.38, z], r * 0.8);
+    m.rod(lit ? '#46c7c0' : '#b23969', [x, y - 0.48, z], [x, y - 0.04, z], r);
+    m.rod(lit ? '#c3fc77' : '#f4666d', [x, y - 0.06, z], [x, y, z], r * 0.96);
+    for (let j = 0; j < 9; j++) {
+      const a = (j * 2 * Math.PI) / 9;
+      m.oval(cream, [x + Math.sin(a) * r * 0.78, y + 0.008, z + Math.cos(a) * r * 0.78], [0.16, 0.045, 0.16]);
+    }
+    if (!lit) for (const side of [-1, 1]) m.rod('#7a2549', [x - 0.8, y + 0.04, z - 0.8 * side], [x + 0.8, y + 0.04, z + 0.8 * side], 0.16);
+  }
+  return m.finish();
+}
+function GlowTrail() {
+  const course = useCourse();
+  const art = useMemo(mushroomArt, []);
+  const bug = useMemo(firefly, []);
+  const lights = useRef<T.Group>(null);
+  useGameFrame((_, dt) => {
+    if (!dt || !lights.current) return;
+    lights.current.children.forEach((g, i) => {
+      const t = gameClock.time * 3 + i * 1.72;
+      g.rotation.y = Math.sin(t) * 0.5;
+      g.children[0].position.set(0.36 * Math.sin(t), 0.89 + 0.15 * Math.sin(t * 2), 0);
+    });
+    for (const p of course.players()) {
+      if (!p.grounded) continue;
+      const a = course.local(p);
+      if (caps.some((c) => !c.lit && Math.abs(a.y - c.y) < 1.4 && Math.hypot(a.x - c.x, a.z - c.z) <= c.r + 0.12)) {
+        emit('puff', p.position, { color: '#fb7586', count: 10, up: 2 });
+        course.reset(p);
+      }
+    }
+  });
+  return (
+    <>
+      <mesh geometry={art}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <RigidBody type="fixed" colliders={false}>
+        {caps.map(({ x, y, z, r }, i) => (
+          <CylinderCollider key={i} position={[x, y - 0.35, z]} args={[0.35, r]} />
+        ))}
+      </RigidBody>
+      <group ref={lights}>
+        {caps
+          .filter((c) => c.lit)
+          .map(({ x, y, z }, i) => (
+            <group key={i} position={[x, y, z]}>
+              <mesh geometry={bug} scale={1.35}>
+                <meshBasicMaterial vertexColors />
+              </mesh>
+              <mesh rotation-x={-Math.PI / 2} position-y={0.035}>
+                <ringGeometry args={[0.55, 0.76, 18]} />
+                <meshBasicMaterial color="#fffec5" />
+              </mesh>
+            </group>
+          ))}
+      </group>
+      {[...high, hideaway].map((p, i) => (
+        <Platform key={i} p={p} />
+      ))}
+      {branches.map((side, i) => (
+        <Marker key={i} kind="hard" index={i} x={-side * 12} y={2.87} z={-14 - i * 28} />
+      ))}
+    </>
+  );
+}
+
+// A ferry, a transfer between two passing rafts and a weaving current.
+// Constant local height keeps jumping off a raft as predictable as the docks.
+type Boat = { z: number; dx: number; dz: number; rate: number };
+const boats: Boat[] = [
+  { z: -14, dx: 0, dz: 5.3, rate: 1.04 },
+  { z: -37.2, dx: 4.7, dz: 0, rate: 0.86 },
+  { z: -46.8, dx: -4.7, dz: 0, rate: 0.86 },
+  { z: -70, dx: 3.85, dz: 5.3, rate: 1.13 }
+];
+function raftArt() {
+  const m = new Model();
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 0.66;
+    m.rod(i % 2 ? honey : '#e68644', [x, -0.36, 2.52], [x, -0.36, -2.52], 0.355);
+    for (const s of [-1, 1]) {
+      m.oval(cream, [x, -0.36, 2.52 * s], [0.25, 0.25, 0.04]);
+      m.oval(wood, [x, -0.36, 2.55 * s], [0.095, 0.095, 0.03]);
+    }
+  }
+  for (const s of [-1, 1]) {
+    m.rod('#a25635', [-2.44, -0.45, s * 1.72], [2.44, -0.45, s * 1.72], 0.19);
+    for (const k of [-1, 1]) m.rod(cream, [k * 1.25, 0, s * 1.72], [k * 2.35, 0, s * 1.72], 0.085);
+  }
+  m.add(pine, new T.CylinderGeometry(1.11, 1.11, 0.065, 22), [0, 0, 0], [0, 0, 0]);
+  arrow(m, 0, 0, 0, cream, 0.08);
+  return m.finish();
+}
+function Raft({ boat, art }: { boat: Boat; art: T.BufferGeometry }) {
+  const { z, dx, dz, rate } = boat;
+  const body = useRef<RapierRigidBody>(null);
+  const deck = useRef<RapierCollider>(null);
+  const origin = useRef<T.Group>(null);
+  const next = useMemo(() => new T.Vector3(), []);
+  const surface = useMemo<Surface>(
+    () => ({
+      velocityAt: (_, out) => {
+        const t = gameClock.time * rate;
+        return out.set(dx * rate * Math.cos(t), 0, -dz * rate * Math.sin(t));
+      }
+    }),
+    [dx, dz, rate]
+  );
+  useSurface(deck, surface);
+  useGameFrame(() => {
+    if (!origin.current || !body.current) return;
+    origin.current.getWorldPosition(next);
+    const t = gameClock.time * rate;
+    next.x += dx * Math.sin(t);
+    next.z += z + dz * Math.cos(t);
+    body.current.setNextKinematicTranslation(next);
+  });
+  return (
+    <group ref={origin}>
+      <RigidBody ref={body} type="kinematicPosition" colliders={false} position={[0, 0, z]}>
+        <CuboidCollider ref={deck} args={[2.31, 0.32, 2.52]} position={[0, -0.32, 0]} />
+        <mesh geometry={art} receiveShadow>
+          <meshLambertMaterial vertexColors />
+        </mesh>
+      </RigidBody>
+    </group>
+  );
+}
+const banks: Step[] = [
+  { x: 7.85, y: 0.45, z: -14, r: 1.93, high: true },
+  { x: -9.45, y: 0.6, z: -42, r: 1.84, high: true },
+  { x: 8.7, y: 0.8, z: -70, r: 1.74, high: true }
+];
+const burrow = { x: -15.7, y: 1.1, z: -42, r: 1.65 };
+function Ferry() {
+  const art = useMemo(raftArt, []);
+  return (
+    <>
+      {boats.map((boat) => (
+        <Raft key={boat.z} boat={boat} art={art} />
+      ))}
+      {[...banks, burrow].map((p, i) => (
+        <Platform key={i} p={p} />
+      ))}
+      {banks.map((b, i) => (
+        <Marker key={i} kind="hard" index={i} x={b.x} y={b.y + 1} z={b.z} />
+      ))}
+    </>
+  );
+}
+
+function DeepWoods({ level }: { level: number }) {
+  const art = useMemo(() => forestModel(level), [level]);
+  const owl = useMemo(() => owlet(level === 2 ? '#ff8eaf' : '#70cef1'), [level]);
+  const hiding = level === 2 ? hideaway : burrow;
+  const course = useCourse();
+  const friend = useRef<T.Mesh>(null);
+  const celebrating = useRef(false);
+  useGameFrame(() => {
+    const bird = friend.current;
+    if (!bird) return;
+    const visit = course.players().find((p) => {
+      const a = course.local(p);
+      return p.grounded && Math.hypot(a.x - hiding.x, a.z - hiding.z) < hiding.r;
+    });
+    if (visit && !celebrating.current) {
+      playXylo(6, visit.position);
+      emit('heart', visit.position, { count: 9, color: '#ff75b1', speed: 2.5, up: 3 });
+    }
+    celebrating.current = !!visit;
+    bird.rotation.z = 0.24 * Math.sin(gameClock.time * 3);
+    bird.position.y = hiding.y + 0.53 + (visit ? Math.abs(Math.sin(gameClock.time * 5)) * 1.6 : 0);
+    bird.rotation.y = (hiding.x > 0 ? -1 : 1) + (!visit ? 0 : gameClock.time * 4);
+  });
+  return (
+    <group name={level === 2 ? 'Vuurvliegjes' : 'Vlottenrace'}>
+      <mesh geometry={art} receiveShadow>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <RigidBody type="fixed" colliders={false}>
+        {docks.map((z) => (
+          <CuboidCollider key={z} args={[6, 0.34, 4]} position={[0, -0.34, z]} />
+        ))}
+      </RigidBody>
+      {level === 2 ? <GlowTrail /> : <Ferry />}
+      <mesh ref={friend} position={[hiding.x + Math.sign(hiding.x) * 1.16, hiding.y + 0.53, hiding.z]} geometry={owl}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <Marker kind="secret" index={0} x={hiding.x} y={hiding.y + 1} z={hiding.z} />
     </group>
   );
 }

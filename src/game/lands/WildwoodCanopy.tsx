@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react';
+import { recordPlay } from '../playStats';
+import { useEffect, useMemo, useRef } from 'react';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import * as T from 'three';
 import { gameClock, useGameFrame } from '../clock';
@@ -29,6 +30,9 @@ import { useForestSight } from './forest-sight';
 
 export function WildwoodCanopy() {
   const family = useMemo(makeFamily, []);
+  useEffect(() => () => {
+    if (!family.returned && family.wake.some((time) => time >= 0)) recordPlay('Uilenfamilie', 'leave');
+  }, [family]);
   const art = useMemo(
     () => ({
       bridge: walkway(),
@@ -73,8 +77,16 @@ export function WildwoodCanopy() {
       }
       if (!p.grounded) continue;
       const place = footing(x, y - p.size * 0.5, z);
+      // The family returns once together. A perfect circuit can award
+      // the crown then or later, without completing the family twice.
+      const returned = family.returned;
+      const previous = family.streaks.get(p.slot)?.count;
       const event = visit(family, p.slot, place, t);
+      if (!returned && family.returned) recordPlay('Uilenfamilie', 'finish');
+      if (!family.crowned && previous === 0 && family.streaks.get(p.slot)?.count === 1) recordPlay('Uilenfamilie', 'attempt');
+      if (event === 'crown') recordPlay('Uilenfamilie', 'success');
       if (event === 'wake' && typeof place === 'number') {
+        if (family.wake.filter((time) => time >= 0).length === 1) recordPlay('Uilenfamilie', 'start');
         playBirdNote(place + 1, p.position);
         ring(p.position, { color: '#fff29d', radius: 2.4 });
         emit('star', p.position, { color: ['#ffffff', perches[place].color], count: 13, up: 3 });

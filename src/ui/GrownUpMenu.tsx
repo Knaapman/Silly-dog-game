@@ -1,3 +1,4 @@
+import { PlayStats, STATS_ACTIONS } from './PlayStats';
 import { rebuildGraphics } from '../game/graphicsRecovery';
 import {actionLabels,layout} from './padLabels';
 import {getConnectedPads} from '../game/input';
@@ -357,7 +358,8 @@ export function GrownUpMenu() {
   const ZOOM_ROW = 2;
   const FIRST_SETTING = 3;
   const SIMPLE_ROW=FIRST_SETTING+rows.length;
-  const ROWS = SIMPLE_ROW+1;
+  const STATS_ROW = SIMPLE_ROW+1;
+  const ROWS = STATS_ROW+1;
   const [,refresh]=useState(0);
   const toggleSimple=(slot:number)=>{setSimpleControls(slot,!simpleControls(slot));refresh(n=>n+1);};
   const [focus, setFocus] = useState({ row: 0, col: BUTTONS - 1 });
@@ -375,10 +377,14 @@ export function GrownUpMenu() {
         const { row, col } = focusRef.current;
         const setting = rowsRef.current[row - FIRST_SETTING];
         if (nav === 'back') setMenuOpen(false);
-        else if (nav === 'up' || nav === 'down') setFocus({ row: Math.max(0, Math.min(ROWS - 1, row + (nav === 'down' ? 1 : -1))), col });
+        else if (nav === 'up' || nav === 'down') {
+          const next = Math.max(0, Math.min(ROWS - 1, row + (nav === 'down' ? 1 : -1)));
+          setFocus({row:next,col:next===STATS_ROW && row!==next?0:col});
+        }
         else if (nav === 'confirm') {
           if (row === 0) buttons.current[col]?.click();
           else if(row===SIMPLE_ROW) toggleSimple(col%4);
+          else if(row===STATS_ROW) panel.current?.querySelector<HTMLButtonElement>(`[data-stat-action="${col}"]`)?.click();
           else if (setting) stepSetting(setting, 1);
         } else {
           const dir = nav === 'right' ? 1 : -1;
@@ -386,6 +392,7 @@ export function GrownUpMenu() {
           else if (row === SLIDER_ROW) setVolume(volumeRef.current + dir * 0.1);
           else if (row === ZOOM_ROW) useSettings.getState().set({ zoom: useSettings.getState().zoom + dir * 0.1 });
           else if(row===SIMPLE_ROW) setFocus({row,col:(col+4+dir)%4});
+          else if(row===STATS_ROW) setFocus({row,col:(col+STATS_ACTIONS+dir)%STATS_ACTIONS});
           else if (setting) stepSetting(setting, dir);
         }
       }),
@@ -504,6 +511,7 @@ export function GrownUpMenu() {
             <PlayerShapeIcon shape={PLAYER_SHAPES[i]} color={color} size={22}/> {i+1} · {simpleControls(i)?'Aan':'Uit'}
           </button>)}</div>
         </div>
+        <PlayStats row={STATS_ROW} focus={focus.row===STATS_ROW?focus.col:-1}/>
         {gpu && (
           <p className="mt-1 text-center text-xs text-white/50" title={gpu}>
             Graphics: {quality}

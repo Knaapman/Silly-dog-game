@@ -287,7 +287,7 @@ export function WishGate() {
 // who is busy, on a ride, or following a chosen photo.
 const ideas:Record<number,Find[]>={
   [VILLAGE]:['cart','bounce','wake','ducks','mud','ice','button','cat','adopt','treehouse','firetruck','disco','portrait','egg','bear','water'],
-  [YARD]:['truck','crane','tower'],[DREAM]:['whale','dream','float'],
+  [-9]:['forest'],[YARD]:['truck','crane','tower'],[DREAM]:['whale','dream','float'],
   [lands.farm.id]:['farm','harvest'],[lands.dino.id]:['dino','safari'],
   [lands.beach.id]:['beach','castle'],[lands.carnival.id]:['carnival','prize'],[lands.winter.id]:['winter','sled']
 };
@@ -322,7 +322,7 @@ function Trail({ slot }: { slot: number }) {
     if (
       !target || (book.target&&owner!==null&&owner!==slot)||
       !dest ||
-      (place&&place in lands?region!==lands[place as Land].id:place==='yard'?region!==YARD:place === 'home' ? region !== VILLAGE : place === 'moon' ? region !== DREAM : region !== null)
+      (place&&place in lands?region!==lands[place as Land].id:place==='forest'?region!==-9 && region!==null:place==='yard'?region!==YARD:place === 'home' ? region !== VILLAGE : place === 'moon' ? region !== DREAM : region !== null)
     )
       return;
     const dx = dest[0] - p.position.x,

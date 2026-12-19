@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react';
+import { recordPlay } from '../playStats';
+import { useEffect, useMemo, useRef } from 'react';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as T from 'three';
 import { playBell, playXylo } from '../audio';
@@ -29,10 +30,14 @@ export function FarmPasture({ animal, kids }: { animal: T.BufferGeometry; kids: 
       dogs: [] as Shepherd[],
       rest: 0,
       home: 0,
+      guided: new Set<number>(),
       seats: Array.from({ length: 4 }, () => ({ x: 0, z: 0, call: false, help: 0 }))
     }),
     []
   );
+  useEffect(() => () => {
+    if (state.guided.size && state.home < state.flock.length) recordPlay('Schapen drijven', 'leave');
+  }, [state]);
   useGameFrame((_, dt) => {
     if (!dt || !group.current) return;
     const t = gameClock.time,
@@ -51,12 +56,20 @@ export function FarmPasture({ animal, kids }: { animal: T.BufferGeometry; kids: 
     if (s.rest && t >= s.rest) {
       s.rest = 0;
       s.home = 0;
+      s.guided.clear();
       s.flock = newFlock();
       for (const [x, z] of lambs) emit('puff', [x, 0.65, z], { count: 5, color: '#fff3da' });
     }
     herd(s.flock, s.dogs, dt);
     for (const [i, l] of s.flock.entries()) {
       const [lamb, guide, star] = group.current.children[i].children;
+      // Merely approaching a lamb can nudge it. Count one attempt per
+      // lamb after a call or real progress towards the gate, never per frame.
+      if (!s.guided.has(i) && (l.called || l.z > lambs[i][1] + 3)) {
+        if (!s.guided.size) recordPlay('Schapen drijven', 'start');
+        s.guided.add(i);
+        recordPlay('Schapen drijven', 'attempt');
+      }
       const moving = l.speed > 0.15;
       const target = moving ? l.yaw : 0.68 * Math.sin(t * 0.68 + i);
       const turn = target - lamb.rotation.y;
@@ -73,11 +86,13 @@ export function FarmPasture({ animal, kids }: { animal: T.BufferGeometry; kids: 
       }
       if (!star.visible && l.home) {
         s.home++;
+        recordPlay('Schapen drijven', 'success');
         playXylo(1 + s.home * 2, lamb.position);
         ring([bedX(i), 0.42, pen.bed], { color: ribbons[i], radius: 1.75 });
         emit('heart', [l.x, 2, l.z], { count: 6, color: ribbons[i], up: 3 });
         (star as T.Mesh).geometry = l.called ? art.silver : art.gold;
         if (s.home === s.flock.length) {
+          recordPlay('Schapen drijven', 'finish');
           s.rest = t + 18;
           playBell([pen.x, 3, pen.gate]);
           burstConfetti([pen.x, 4, pen.gate], 44, 6);

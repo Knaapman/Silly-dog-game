@@ -1,3 +1,4 @@
+import { recordPlay } from '../playStats';
 import { useMemo, useRef, useEffect } from 'react';
 import { RigidBody, CylinderCollider, CuboidCollider, TrimeshCollider, type RapierCollider } from '@react-three/rapier';
 import * as T from 'three';
@@ -30,11 +31,14 @@ function Toboggan({ lift = false, run = easy, totals }: { lift?: boolean; run?: 
     pointer = useRef<T.Mesh>(null);
   const model = useMemo(() => (lift ? art.chair() : sled(run.colour)), [lift, run]);
   const chime = useMemo(() => (lift ? undefined : bell()), [lift]);
+  const activity = run.id === 'green' ? 'Slee groen' : run.id === 'blue' ? 'Slee blauw' : 'Slee zwart';
   const z0 = lift ? -10 : run.startZ,
     x0 = lift ? 26 : run.centre(z0);
   const ride = useRef({
     riders: new Map<PlayerRuntime, number>(),
     start: -1,
+    racing: false,
+    controlled: false,
     reset: 0,
     steer: 0,
     jumpAt: -10,
@@ -50,10 +54,11 @@ function Toboggan({ lift = false, run = easy, totals }: { lift?: boolean; run?: 
   useEffect(() => {
     const s = ride.current;
     return () => {
+      if (s.racing) recordPlay(activity, 'leave');
       for (const p of s.riders.keys()) p.hold(null);
       s.riders.clear();
     };
-  }, []);
+  }, [activity]);
   useGameFrame((_, dt) => {
     if (!dt || !vehicle.current) return;
     const g = vehicle.current,
@@ -90,11 +95,19 @@ function Toboggan({ lift = false, run = easy, totals }: { lift?: boolean; run?: 
     const z = lift ? z0 - 32 * T.MathUtils.smoothstep(progress, 0, 1) : sledZ(run, age - 1.6);
     const pilot = s.riders.keys().next().value as PlayerRuntime | undefined;
     if (!lift && pilot && progress > 0) {
+      // Count shared downhill runs, not seats, the chairlift or
+      // children who jump off before the sled leaves.
+      if (!s.racing) {
+        recordPlay(activity, 'start');
+        s.racing = true;
+      }
       const axis = controls(pilot).x;
+      if (Math.abs(axis) > 0.1) s.controlled = true;
       s.steer = T.MathUtils.clamp(s.steer + axis * dt * 7.7, -2.02, 2.02);
       // The driver steers. Anyone aboard can time the jump for the team.
       for (const p of s.riders.keys()) {
         if (controls(p).pressed.jump && t - s.jumpAt >= hopTime) {
+          s.controlled = true;
           s.jumpAt = t;
           playCheep(g.position);
           break;
@@ -189,6 +202,18 @@ function Toboggan({ lift = false, run = easy, totals }: { lift?: boolean; run?: 
       }
     }
     if (!s.riders.size && s.start >= 0) {
+      if (s.racing) {
+        recordPlay(activity, progress >= 1 ? 'finish' : 'leave');
+        if (progress >= 1 && s.controlled) {
+          // Only count bell opportunities on a completed run where
+          // somebody actually steered or jumped.
+          if (s.hit.size === run.bells.length) recordPlay(activity, 'goal');
+          for (const _ of run.bells) recordPlay(activity, 'attempt');
+          for (const _ of s.hit) recordPlay(activity, 'success');
+        }
+        s.racing = false;
+        s.controlled = false;
+      }
       if (progress >= 1) playTwinkle(g.position);
       s.start = -1;
       s.reset = t + (lift ? 4 : 1.4);

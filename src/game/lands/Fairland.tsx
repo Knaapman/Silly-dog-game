@@ -1,11 +1,12 @@
+import {recordPlay} from '../playStats';
 import { FairArcade } from './FairArcade';
 import { FairRides } from './FairRides';
 import { FairWalk } from './FairWalk';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef } from 'react';
 import * as T from 'three';
-import { assistance } from '../assist';
-import { playBoing, playCheer, playChomp, playPop, playSpin, playSplash, playWhoosh, playXylo } from '../audio';
+import { assistance, simpleControls } from '../assist';
+import { playSquawk, playBoing, playCheer, playChomp, playPop, playSpin, playSplash, playWhoosh, playXylo } from '../audio';
 import { gameNow, useGameFrame } from '../clock';
 import { burstConfetti, emit, ring } from '../fx';
 import { getInput, rumble, type SourceId } from '../input';
@@ -22,12 +23,17 @@ const tau = Math.PI * 2;
 const active = (p: PlayerRuntime) => !p.bot && !p.asleep && !useGame.getState().players.find((q) => q.slot === p.slot)?.picking;
 const input = (p: PlayerRuntime) => getInput(p.source as SourceId);
 
-type Toss = { by: PlayerRuntime; start: number; from: T.Vector3; landing: T.Vector3; target: number; bonus: boolean };
+type Toss = { by: PlayerRuntime; start: number; from: T.Vector3; landing: T.Vector3; target: number; bonus: boolean; trick: boolean };
+const dots = [0.2, 0.4, 0.6, 0.8];
+function trajectory(out: T.Vector3, from: T.Vector3, to: T.Vector3, t: number) {
+  out.copy(from).lerp(to, t);
+  out.y += t * (1 - t) * 6.12;
+}
 const lanes = [0, 1, 2, 3, 4];
 const seats = [0, 1, 2, 3];
 
-// Five ducks take a dive. Each one patiently waits for the others to be
-// found. Keep the yellow button down and walk sideways to bowl along the row.
+// Line up with a duck and tap while it's above water. The dotted path
+// and the ball use the same trajectory, locked in on the throwing frame.
 function DuckPond() {
   const game = useMemo(
     () => ({
@@ -36,6 +42,9 @@ function DuckPond() {
       next: new WeakMap<PlayerRuntime, number>(),
       flights: new Map<number, Toss>(),
       tries: new WeakMap<PlayerRuntime, number>(),
+      flip: 0,
+      from: new T.Vector3(),
+      landing: new T.Vector3(),
       cheer: 0
     }),
     []
@@ -55,6 +64,7 @@ function DuckPond() {
   const buttons = useRef<T.Group>(null);
   const balls = useRef<T.Group>(null);
   const crown = useRef<T.Mesh>(null);
+  const acrobat = useRef<T.Mesh>(null);
   useSeeThrough(pond, 0, -10.39, 5.5, 0.18);
   useGameFrame((_, dt) => {
     if (!dt || !row.current || !balls.current || !buttons.current || !crown.current) return;
@@ -73,9 +83,15 @@ function DuckPond() {
       crown.current.rotation.y = 0.56 * Math.sin(t * 4);
     }
     row.current.children.forEach((obj, i) => {
-      obj.position.set((i - 2) * 1.8 + 0.41 * Math.sin(now * 0.00196 + i), 1.53 + 0.081 * Math.cos(now * 0.004 + i), -9.88);
-      obj.rotation.y = 0.234 * Math.sin(now * 0.0035 + i);
       obj.visible = !s.hit.has(i);
+      if (!obj.visible) return;
+      // Pause a reserved duck where the player saw it instead of letting
+      // the ball appear to hit a different duck half a second later.
+      for (const f of s.flights.values()) if (f.target === i) return;
+      const wave = now * 0.00232 + i * 0.72;
+      const dip = T.MathUtils.smoothstep(Math.sin(now * 0.00196 + i * 2.35), 0.22, 0.84);
+      obj.position.set((i - 2) * 1.8 + 0.71 * Math.sin(wave), 1.53 + 0.07 * Math.cos(2 * wave) - 1.62 * dip, -9.88);
+      obj.rotation.set(0.34 * dip, 0.29 * Math.cos(wave), 0.08 * Math.sin(2 * wave));
     });
     const linedUp = [...players.values()].filter(
       (p) => active(p) && canBoard(p) && Math.abs(p.position.x) < 5.9 && p.position.z >= -9 && p.position.z <= -2.27 && p.position.y < 3
@@ -112,33 +128,56 @@ function DuckPond() {
         m.rotation.y = -0.88 * Math.sin(a);
       });
     }
-    // Each ball reserves its own duck mid-flight. Players helping one another
-    // have wider aim, even if they don't push their buttons at the same time.
+    if (acrobat.current && s.flip) {
+      const t = Math.min(1, (now - s.flip) / 970);
+      acrobat.current.visible = t < 1;
+      acrobat.current.position.y = 1.6 + 4 * t * (1 - t) * 3.95;
+      acrobat.current.rotation.x = -tau * t;
+      if (t === 1) s.flip = 0;
+    }
     buttons.current.children.forEach((item) => (item.visible = false));
     for (const p of linedUp) {
       if (s.cheer || s.flights.has(p.slot) || now < (s.next.get(p) ?? 0)) continue;
       const tries = s.tries.get(p) ?? 0;
+      const cooperative = linedUp.length >= 2;
+      const help = simpleControls(p.slot) ? 1 : assistance(p.slot);
+      // Help with the last few centimetres only. Even with two players
+      // and unlimited retries the next lane stays out of reach from centre.
+      const aim = Math.min(0.95, 0.48 + 0.24 * help + 0.09 * tries + (cooperative ? 0.06 : 0));
       let nearest = -1,
         distance = Infinity;
       for (const i of lanes) {
         if (s.hit.has(i) || [...s.flights.values()].some((t) => t.target === i)) continue;
-        const d = Math.abs(row.current.children[i].position.x - p.position.x);
+        const duck = row.current.children[i].position;
+        if (duck.y < 1.23 - 0.23 * help - 0.045 * tries) continue;
+        const d = Math.abs(duck.x - p.position.x);
         if (d < distance) {
           nearest = i;
           distance = d;
         }
       }
-      if (nearest < 0) continue;
-      const cooperative = linedUp.length >= 2;
-      const aim = 1.12 + assistance(p.slot) * 2.18 + tries * 1.6 + (cooperative ? 2.45 : 0);
       const target = distance <= aim ? nearest : -1;
-      const candidate = row.current.children[nearest].position;
-      const marker = buttons.current.children[nearest];
-      marker.visible = true;
-      marker.position.set(candidate.x, 2.3 + 0.08 * Math.sin(now * 0.006), candidate.z + 2.048);
-      marker.rotation.x = -0.58;
-      const { pressed, held } = input(p);
-      if (!(pressed.noise || pressed.lick || pressed.bonk || held.noise)) continue;
+      const ready = target >= 0;
+      const { from, landing } = s;
+      from.copy(p.position);
+      from.y += 0.89;
+      if (ready) {
+        landing.copy(row.current.children[target].position);
+        landing.y += 0.78;
+        landing.z += 0.52;
+      } else landing.set(p.position.x, 1.58, -9.45);
+      const guide = buttons.current.children[p.slot];
+      guide.visible = true;
+      const [reticle, horn, line] = guide.children;
+      reticle.position.set(landing.x, ready ? landing.y : 2.23, -8.92);
+      reticle.children[0].visible = !ready;
+      reticle.children[1].visible = ready;
+      horn.visible = ready;
+      horn.position.set(landing.x, 3.77 + 0.1 * Math.sin(now * 0.009), -8.16);
+      line.children.forEach((dot, i) => trajectory(dot.position, from, landing, dots[i]));
+      const { pressed } = input(p);
+      if (!(pressed.noise || pressed.lick || pressed.bonk)) continue;
+      guide.visible = false;
       if (onStage && onStar(track, p.position.x, p.position.z)) {
         const who = useGame.getState().players.find((k) => k.slot === p.slot);
         if (who && chime(track, shownNote, who.species)) {
@@ -147,14 +186,15 @@ function DuckPond() {
           if (track.note === melody.length) burstConfetti([0, 5, -8.6], 54, 5);
         }
       }
-      const landing = target >= 0 ? candidate.clone().add(new T.Vector3(0, 0.61, 0.12)) : new T.Vector3(p.position.x, 1.56, -9.45);
+      recordPlay('Eendjes','attempt');
       s.flights.set(p.slot, {
         by: p,
         start: now,
-        from: p.position.clone().add(new T.Vector3(0, 0.89, 0)),
-        landing,
+        from: from.clone(),
+        landing: landing.clone(),
         target,
-        bonus: cooperative
+        bonus: cooperative,
+        trick: !p.grounded && p.position.y > 1.3
       });
       playWhoosh(p.position);
       s.next.set(p, now + 730);
@@ -164,8 +204,7 @@ function DuckPond() {
       obj.visible = !!f;
       if (!f) return;
       const t = Math.min(1, (now - f.start) / 515);
-      obj.position.copy(f.from).lerp(f.landing, t);
-      obj.position.y += t * (1 - t) * 6.12;
+      trajectory(obj.position, f.from, f.landing, t);
       obj.rotation.z = t * tau;
       if (t < 1) return;
       s.flights.delete(slot);
@@ -173,11 +212,17 @@ function DuckPond() {
       emit('drop', f.landing, { count: 15, up: 5, speed: 3.64, color: ['#65eaff', '#f0ffff', '#23add3'] });
       if (f.target < 0) {
         playSplash(f.landing, false);
-        s.tries.set(f.by, Math.min(7, (s.tries.get(f.by) ?? 0) + 1));
+        s.tries.set(f.by, Math.min(4, (s.tries.get(f.by) ?? 0) + 1));
         return;
       }
       s.tries.set(f.by, 0);
+      recordPlay('Eendjes','success');
       s.hit.add(f.target);
+      if (f.trick && acrobat.current) {
+        s.flip = now;
+        acrobat.current.position.set(f.landing.x, 1.6, -7.72);
+        playSquawk(f.landing);
+      }
       playXylo(s.hit.size + 1, f.landing);
       if (players.get(slot) === f.by) {
         s.helped.add(f.by);
@@ -185,7 +230,8 @@ function DuckPond() {
         rumble(f.by.source as SourceId, 0.35, 0.42, 110);
       }
       emit(f.bonus ? 'heart' : 'star', f.landing, { count: 12, color: f.bonus ? '#ff3d61' : '#ffce17', speed: 2.9, up: 5 });
-      if (s.hit.size === 5) {
+      if (s.hit.size === 5 && !s.cheer) {
+        recordPlay('Eendjes', 'goal');
         s.cheer = now;
         playCheer();
         burstConfetti(f.landing);
@@ -229,27 +275,50 @@ function DuckPond() {
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider position={[0, 1.24, -10.34]} args={[5.34, 1.24, 1.56]} />
       </RigidBody>
-      <group ref={row}>
+      <group name="Vijvereendjes" ref={row}>
         {lanes.map((i) => (
           <mesh key={i} geometry={duck} scale={1.13} castShadow>
             <meshLambertMaterial vertexColors />
           </mesh>
         ))}
       </group>
-      <group ref={balls}>
+      <group name="Gooiballen" ref={balls}>
         {seats.map((i) => (
           <mesh key={i} geometry={toys[i]} visible={false} castShadow>
             <meshLambertMaterial vertexColors />
           </mesh>
         ))}
       </group>
-      <group ref={buttons}>
-        {lanes.map((i) => (
-          <mesh key={i} geometry={key} scale={0.85} visible={false}>
-            <meshBasicMaterial vertexColors />
-          </mesh>
+      <group ref={buttons} name="Mikpunten">
+        {seats.map((i) => (
+          <group key={i} visible={false}>
+            <group rotation-x={-0.45}>
+              <mesh>
+                <torusGeometry args={[0.53, 0.042, 6, 24, Math.PI * 1.6]} />
+                <meshBasicMaterial color="#ffffff" />
+              </mesh>
+              <mesh>
+                <torusGeometry args={[0.76, 0.079, 6, 32]} />
+                <meshBasicMaterial color="#36ff8e" />
+              </mesh>
+            </group>
+            <mesh geometry={key} scale={0.65} rotation-x={-0.43}>
+              <meshBasicMaterial vertexColors />
+            </mesh>
+            <group>
+              {dots.map((f) => (
+                <mesh key={f}>
+                  <sphereGeometry args={[0.082, 7, 5]} />
+                  <meshBasicMaterial color={colours[i]} />
+                </mesh>
+              ))}
+            </group>
+          </group>
         ))}
       </group>
+      <mesh ref={acrobat} name="Salto-eend" geometry={duck} scale={1.13} visible={false}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
       <mesh ref={crown} geometry={king} visible={false} castShadow>
         <meshLambertMaterial vertexColors />
       </mesh>

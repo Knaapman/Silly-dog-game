@@ -121,8 +121,11 @@ test('three gold diamonds, a secret, personal checkpoints and a saved finish', a
   await land(14, 3.55, -70);
   await land(0, 1, -83);
   await expect(page.getByTestId('sky-run-0').getByLabel('3 van 3 sterren')).toBeVisible();
+  await g.hold('KeyA', 0.34);
   await g.hold('KeyW', 0.35);
-  expect((await g.player()).x).toBeCloseTo(hubX, 0);
+  // The other player is parked at the landing spot. Arrive beside them.
+  expect((await g.player()).x).toBeCloseTo(hubX - 1.65, 1);
+  expect((await g.player(1)).x).toBeCloseTo(hubX, 0);
   await g.seconds(0.5, true);
   await expect(page.getByTestId('sky-best').first().getByLabel('Boomtoppen').getByLabel('3 van 3 sterren')).toBeAttached();
   g.expectNoErrors();

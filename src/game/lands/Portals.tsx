@@ -1,6 +1,21 @@
 import { DistrictModels } from '../DistrictModels';
-import { adventures, fresh, hubX, lift, setRun, skyAt, titleFor, useSky } from '../sky/state';
-import { Station, Lift } from '../sky/Station';
+import {
+  adventures,
+  fresh,
+  hubX,
+  lift,
+  setRun,
+  skyAt,
+  titleFor,
+  useSky,
+  levels,
+  levelAt,
+  levelX,
+  scoreKey,
+  unlocked,
+  laneFor
+} from '../sky/state';
+import { Station, Lift, LevelLanes } from '../sky/Station';
 import { Course, moveTo } from '../sky/course';
 import { Forest } from '../sky/Forest';
 import { Fair } from '../sky/Fair';
@@ -29,7 +44,7 @@ function Exit({ x, z }: { x: number; z: number }) {
   useEffect(() => () => sign.dispose(), [sign]);
   return (
     <group position={[x, 0.04, z]}>
-      <mesh position={[0,0,-0.87]} rotation-x={-Math.PI / 2}>
+      <mesh position={[0, 0, -0.87]} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[3.98, 1.35]} />
         <meshBasicMaterial map={sign} transparent alphaTest={0.05} />
       </mesh>
@@ -47,6 +62,8 @@ function Arch({ door: g, anchor, locked }: { door: Doorway; anchor: number; lock
   const group = useRef<T.Group>(null),
     sign = useRef<T.MeshBasicMaterial>(null),
     bow = useRef<T.MeshLambertMaterial>(null);
+  const best = useSky((s) => s.best);
+  const count = unlocked(best, g.to);
   const art = useMemo(() => makeFrame(g.to), [g]);
   const signMap = useMemo(() => cartouche(g.to, locked), [g, locked]);
   const glass = useMemo(() => makeGlass(g.to), [g]);
@@ -118,6 +135,7 @@ function Arch({ door: g, anchor, locked }: { door: Doorway; anchor: number; lock
   });
   return (
     <group name={'Portal ' + titleFor(g.to)} ref={group} position={[x, 0, z]}>
+      <LevelLanes count={count} scores={levels.map((n) => best[scoreKey(g.to, n)] ?? 0).join('')} />
       <mesh geometry={art}>
         <meshLambertMaterial ref={bow} vertexColors transparent />
       </mesh>
@@ -146,10 +164,11 @@ export function Portals({ anchor }: { anchor: number }) {
   const open = useBook((s) => s.found.length >= DREAM_COST),
     a = zone(anchor);
   const [active, show] = useState(false);
+  const [extra, setExtra] = useState(0);
   const history = useMemo(() => new WeakMap<PlayerRuntime, { x: number; z: number }>(), []);
   useLayoutEffect(
     () => () => {
-      useSky.setState({ slots: {} });
+      for (const slot of Object.keys(useSky.getState().slots)) setRun(+slot);
       cuts.clear();
       approach.clear();
     },
@@ -163,10 +182,21 @@ export function Portals({ anchor }: { anchor: number }) {
     if (!dt || game.phase !== 'play') return;
     approach.clear();
     let needed = false;
+    let mask = 0;
+    const scores = useSky.getState().best;
+    // The first four courses supply the live windows. Stream the others on
+    // approach, and keep each child's separate checkpoint world alive.
+    const retain = (id: number, level: number) => {
+      if (level > 1) mask |= 1 << (-id + (level - 2) * 10);
+    };
     for (const slot of Object.keys(useSky.getState().slots)) if (!players.has(+slot)) setRun(+slot);
     for (const p of players.values()) {
       const body = p.getBody();
-      if (!p.bot && skyAt(p.position.x + a.x)) needed = true;
+      const current = skyAt(p.position.x + a.x);
+      if (!p.bot && current) {
+        needed = true;
+        retain(current, levelAt(p.position.x + a.x));
+      }
       if (!body || p.bot || p.asleep || game.players.find((k) => k.slot === p.slot)?.picking) {
         history.delete(p);
         continue;
@@ -183,7 +213,17 @@ export function Portals({ anchor }: { anchor: number }) {
         continue;
       }
       const run = useSky.getState().slots[p.slot];
-      if (run?.id !== area) setRun(p.slot, area ? fresh(area) : undefined);
+      const level = levelAt(x);
+      if (run?.id !== area || (area && run?.level !== level)) setRun(p.slot, area ? fresh(area, level) : undefined);
+      if (area === -1) {
+        for (const g of gates)
+          if (g.to !== -1 && Math.hypot(x - g.x, z - g.z) < 7) {
+            for (let n = 2; n <= unlocked(scores, g.to); n++) retain(g.to, n);
+          }
+      } else if (area) {
+        retain(area, level);
+        if (z < -68 && level < 3) retain(area, level + 1);
+      }
       if (area === -1 && z > 7) approach.add(-1);
       const destination = personal.get(p);
       if (destination) {
@@ -199,7 +239,9 @@ export function Portals({ anchor }: { anchor: number }) {
           continue;
         }
       }
-      const gate = prev && crossing(prev.x, prev.z, x, z, pos.y);
+      const shift = levelX(0, level);
+      const gate = prev && crossing(prev.x - shift, prev.z, x - shift, z, pos.y);
+      const hitX = gate && prev ? prev.x + ((x - prev.x) * (gate.z - prev.z)) / (z - prev.z) : x;
       if (prev) {
         prev.x = x;
         prev.z = z;
@@ -207,7 +249,9 @@ export function Portals({ anchor }: { anchor: number }) {
       const near = (cx: number, cz: number) => pos.y < 2 && pos.y > 0 && Math.hypot(x - cx, z - cz) < 1.7;
       const enter = near(lift.x, lift.z);
       const leave = near(hubX, 10);
-      const finish = run?.finished && adventures.some((d) => d.id === area && near(d.x, -86));
+      const home = run?.finished && adventures.find((d) => d.id === area);
+      const next = home && level < 3 && near(home.x + shift + 3, -86);
+      const finish = next || (home && near(home.x + shift - (level < 3 ? 3 : 0), -86));
       if (!gate && !enter && !leave && !finish) continue;
       const group = useSettings.getState().split ? [p] : [...players.values()].filter((q) => !q.bot && !q.asleep);
       if (
@@ -220,15 +264,20 @@ export function Portals({ anchor }: { anchor: number }) {
       )
         continue;
       if (finish && group.some((q) => !useSky.getState().slots[q.slot]?.finished)) continue;
-      const target = leave ? undefined : (gate?.to ?? -1);
-      const tx = leave ? lift.x : (gate?.exitX ?? hubX);
+      const target = leave ? undefined : next ? area : (gate?.to ?? -1);
+      const targetLevel = next ? level + 1 : gate && gate.to !== -1 ? laneFor(hitX - gate.x, unlocked(scores, gate.to)) : 1;
+      if (target) retain(target, targetLevel);
+      const tx = leave ? lift.x : levelX(next ? home.x : (gate?.exitX ?? hubX), targetLevel);
       const tz = leave ? lift.z + 3.5 : gate ? (gate.to === -1 ? -2.8 : 0.35) : enter ? 6 : 1;
       needed = true;
       if (leave) approach.add(-1);
       for (const [i, q] of group.entries()) {
-        const off = group.length === 1 ? 0 : (i % 2 ? 1 : -1) * 0.92;
+        const taken =
+          group.length === 1 &&
+          [...players.values()].some((other) => other !== q && Math.hypot(other.position.x + a.x - tx, other.position.z + a.z - tz) < 1.25);
+        const off = group.length === 1 ? (taken ? (q.slot % 2 ? 1.65 : -1.65) : 0) : (i % 2 ? 1 : -1) * 0.92;
         moveTo(q, tx - a.x + off, tz - a.z + Math.floor(i / 2) * 1.5);
-        setRun(q.slot, target ? fresh(target) : undefined);
+        setRun(q.slot, target ? fresh(target, targetLevel) : undefined);
         history.delete(q);
         playTwinkle(q.position);
         emit('star', q.position, {
@@ -242,6 +291,7 @@ export function Portals({ anchor }: { anchor: number }) {
       }
     }
     if (needed !== active) show(needed);
+    if (mask !== extra) setExtra(mask);
   }, -2);
   return (
     <>
@@ -258,21 +308,24 @@ export function Portals({ anchor }: { anchor: number }) {
           </group>
           {adventures.map(({ id, name, x }, i) => {
             const Challenge = [Forest, Temple, Mine, Fair][i];
-            return (
-              <group key={id} position={[x - a.x, 0, -a.z]} name={'Sky ' + name}>
-                <Course id={id} x={x - a.x} z={-a.z}>
-                  <Challenge />
-                </Course>
-              </group>
-            );
+            return levels.map((level) => {
+              if (level !== 1 && !(extra & (1 << (-id + (level - 2) * 10)))) return null;
+              const cx = levelX(x, level) - a.x;
+              return (
+                <DistrictModels key={scoreKey(id, level)} name={'Sky ' + name + (level === 1 ? '' : ' ' + level)} x={cx} z={-a.z}>
+                  <Course id={id} x={cx} z={-a.z} level={level}>
+                    <Challenge level={level} />
+                  </Course>
+                  <Exit x={0} z={3} />
+                </DistrictModels>
+              );
+            });
           })}
-          {gates.map((gate, i) =>
-            gate.to === -1 ? (
-              <Exit key={i} x={gate.x - a.x} z={gate.z - a.z} />
-            ) : (
-              <Arch key={i} door={gate} anchor={anchor} locked={false} />
-            )
-          )}
+          {gates
+            .filter((g) => g.to !== -1)
+            .map((g) => (
+              <Arch key={g.to} door={g} anchor={anchor} locked={false} />
+            ))}
         </DistrictModels>
       )}
     </>
