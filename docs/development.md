@@ -196,9 +196,11 @@ e2e/                    Playwright browser tests in test mode
    page reloads after 3 s (at most once every two minutes); stickers, stars and settings are saved. Each kind of fault
    is reported once, to the console and the play log.
 
-## Interpreting local play counts
+## Interpreting play counts
 
-When asked to review actual play, read the aggregate `Silly-Park/speeloverzicht.json` on the connected game computer in `%LOCALAPPDATA%` (Windows) or `~/.local/share` (macOS and Linux). The file is produced by `npm run play` on localhost. A downloaded standalone game stores totals in the browser and offers a manual export. The technical Play log is separate. The game has no remote endpoint for reading counts.
+When asked to review actual play, use the connected GitHub account to read `speeloverzicht.json` on `main` in the user's private `Silly-Park-Playstats` repository if [sync is enabled](../INSTALL.md#het-speeloverzicht-op-github-bewaren-optioneel). Check the file's last commit and report how current the data is. Each snapshot replaces the previous totals. Never sum snapshots. A commit time shows when GitHub received the file and cannot establish when someone played.
+
+By default, counts stay local. On the connected game computer, `npm run play` on localhost writes `Silly-Park/speeloverzicht.json` under `%LOCALAPPDATA%` (Windows) or `~/.local/share` (macOS and Linux). Without a running local server, use the browser's manual export. The technical Play log is separate. A missing or stale snapshot may reflect offline play, paused counting or a pending sync.
 
 - Use the fixed activity list in `src/game/playStatsSchema.ts` to distinguish unseen content from played content. Omitted counts are zero. Unopened levels and unseen activities give no evidence about difficulty.
 - `visit` and `seconds` are per player. Two players together for one minute add 120 seconds. A visible, unpaused idle player can add time. `find` is an album discovery or a secret trigger, not time spent playing.

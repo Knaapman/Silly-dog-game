@@ -1,6 +1,7 @@
 import type { Plugin } from 'vite';
 import { mkdirSync, renameSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { statsFolder } from './scripts/play-stats-github.mjs';
+import { playStatsSync } from './play-stats-sync';
 import { resolve, relative, isAbsolute, sep } from 'node:path';
 import { BUILD, STATS_PATH, labels, events } from './src/game/playStatsSchema';
 
@@ -51,7 +52,9 @@ export function playStatsPlugin(): Plugin {
   return {
     name: 'silly-park-local-totals',
     configurePreviewServer(server) {
-      const folder = resolve(process.env.LOCALAPPDATA || resolve(homedir(), '.local', 'share'), 'Silly-Park');
+      const folder = statsFolder();
+      const sync = playStatsSync(folder, server.config.root);
+      server.httpServer?.once('close', sync.stop);
       const output = resolve(server.config.root, server.config.build.outDir);
       const file = resolve(folder, 'speeloverzicht.json');
       let last: string | undefined;
@@ -59,6 +62,7 @@ export function playStatsPlugin(): Plugin {
         if (req.url !== STATS_PATH) return next();
         const end = (code: number) => {
           res.statusCode = code;
+          if (code === 204) res.setHeader('X-Play-Sync', sync.state());
           res.setHeader('Cache-Control', 'no-store');
           res.end();
         };
@@ -85,7 +89,18 @@ export function playStatsPlugin(): Plugin {
           if (size > maxBody) return;
           let body;
           try {
-            body = snapshot(Buffer.concat(chunks).toString('utf8'));
+            const raw = Buffer.concat(chunks).toString('utf8');
+            const control = JSON.parse(raw);
+            if (keys(control, ['status']) && control.status === true) return end(204);
+            if (keys(control, ['flush']) && control.flush === true) {
+              sync.flush();
+              return end(204);
+            }
+            if (keys(control, ['paused']) && typeof control.paused === 'boolean') {
+              sync.pause(control.paused);
+              return end(204);
+            }
+            body = snapshot(raw);
           } catch {
             return end(400);
           }
@@ -106,6 +121,7 @@ export function playStatsPlugin(): Plugin {
               }
               last = body;
             }
+            sync.update(body);
             end(204);
           } catch {
             end(500);

@@ -105,3 +105,6 @@ export const labels = new Set([
     'Een baby!'
   ].map((n) => 'Foto · ' + n)
 ]);
+
+export const syncStates = ['local', 'linked', 'pending', 'synced', 'paused', 'clearing', 'cleared', 'blocked', 'unknown'] as const;
+export type SyncState = (typeof syncStates)[number];

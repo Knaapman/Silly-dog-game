@@ -18,6 +18,9 @@ test('parents can view and export aggregate activity, opt out and clear separate
   });
   await page.keyboard.press('Escape');
   const panel = page.getByTestId('playstats');
+  await expect(panel).toContainText('De tellingen blijven op dit apparaat.');
+  await expect(panel).not.toContainText('GitHub');
+  await expect(panel.getByRole('button')).toHaveCount(5);
   await expect(panel).toContainText('deel 2 (2×)');
   await expect(panel).toContainText('1× gehaald');
   const download = page.waitForEvent('download');
@@ -30,6 +33,7 @@ test('parents can view and export aggregate activity, opt out and clear separate
   const clear = page.getByTestId('playstats-clear');
   await clear.click();
   await expect(clear).toHaveText('Echt wissen?');
+  await expect(panel).not.toContainText('GitHub');
   await clear.click();
   await expect(panel).toContainText('Nog geen activiteiten geteld');
   await expect(page.getByTestId('playlog-save')).toBeAttached();

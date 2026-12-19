@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   localPlayFile,
   useLocalStatsError,
+  usePlayStatsSync,
+  watchPlayStats,
   activityRows,
   clearPlayStats,
   flushPlayStats,
@@ -13,6 +15,18 @@ import {
 
 export const STATS_ACTIONS = 5;
 const size = 4;
+const syncText = {
+  local: '',
+  linked: 'GitHub is gekoppeld. Nieuwe tellingen worden automatisch privé bewaard.',
+  pending: 'De nieuwste tellingen wachten op synchronisatie met GitHub.',
+  synced: 'De tellingen zijn ook privé bewaard op GitHub.',
+  paused: 'Synchronisatie met GitHub is gepauzeerd.',
+  clearing: 'Het spel wacht tot het de kopie op GitHub kan wissen.',
+  cleared: 'De huidige kopie op GitHub is gewist. Eerdere versies blijven in de geschiedenis staan.',
+  blocked: 'GitHub is niet bijgewerkt. Controleer je verbinding, je aanmelding en of de opslag nog privé is.',
+  unknown: 'De status van de GitHub-koppeling is onbekend.'
+};
+
 function save() {
   const url = URL.createObjectURL(new Blob([playStatsFile()], { type: 'application/json' }));
   const link = document.createElement('a');
@@ -50,11 +64,14 @@ function summary({ key, counts: c, retries }: Activity) {
 export function PlayStats({ row, focus }: { row: number; focus: number }) {
   // The park is paused while this menu is open.
   const localError = useLocalStatsError();
+  const sync = usePlayStatsSync();
+  const showSync = localPlayFile && sync !== 'local';
   const [page, setPage] = useState(0);
   const [confirm, ask] = useState(false);
   const [on, setOn] = useState(playStatsEnabled);
   const [rows, setRows] = useState(activityRows);
   useEffect(flushPlayStats, []);
+  useEffect(watchPlayStats, []);
   useEffect(() => {
     ask(false);
   }, [focus]);
@@ -88,9 +105,15 @@ export function PlayStats({ row, focus }: { row: number; focus: number }) {
         </span>
       </div>
       <p className="mt-1 text-slate-200">
-        De speeltijd van alle spelers wordt opgeteld. De tellingen blijven op dit apparaat en bevatten geen namen of opnames.
-        {localPlayFile && ' Ook lokaal bewaard in Silly-Park/speeloverzicht.json. Wissen verwijdert ook dit bestand.'}
+        De speeltijd van alle spelers wordt opgeteld, zonder namen of opnames.
+        {!showSync && ' De tellingen blijven op dit apparaat.'}
+        {localPlayFile && ' Het lokale bestand heet Silly-Park/speeloverzicht.json.'}
       </p>
+      {showSync && (
+        <p role="status" className={sync === 'blocked' || sync === 'unknown' ? 'mt-1 text-amber-200' : 'mt-1 text-sky-100'}>
+          {syncText[sync]}
+        </p>
+      )}
       {localError && (
         <p role="alert" className="mt-2 text-amber-200">
           {localError}
@@ -117,6 +140,12 @@ export function PlayStats({ row, focus }: { row: number; focus: number }) {
         </ul>
       ) : (
         <p className="py-3 text-sky-100">Nog geen activiteiten geteld.</p>
+      )}
+      {confirm && localPlayFile && (
+        <p role="alert" className="mb-2 text-amber-200">
+          Je wist ook het lokale bestand.
+          {showSync && ' Bij een koppeling wordt de huidige kopie op GitHub ook gewist. Eerdere versies blijven in de geschiedenis staan.'}
+        </p>
       )}
       <div className="flex flex-wrap gap-2">
         {[on ? 'Tellen aan' : 'Tellen uit', '‹ Vorige', 'Volgende ›', 'Bewaar JSON', confirm ? 'Echt wissen?' : 'Wis overzicht'].map(

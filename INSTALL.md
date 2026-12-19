@@ -216,7 +216,7 @@ stil zolang het menu open is. Een deel van dit menu is in het Engels.
 - **Speeloverzicht** telt de activiteiten van alle spelers samen. Je kunt het tellen uitzetten en het overzicht apart wissen. Je sterren, ontdekkingen en foto's blijven dan bewaard. [Hoe de tellingen werken](#speeloverzicht).
 - **Play log**: een kort verslag van de laatste tien speelsessies op deze pc: hoe soepel het spel liep, of er dieren
   vast kwamen te zitten, of een controller wegviel, en eventuele fouten. Met **Save** sla je het op als bestand, om
-  mee te sturen als er iets niet goed gaat; **Clear** maakt het leeg. Er wordt nooit vanzelf iets verstuurd.
+  mee te sturen als er iets niet goed gaat; **Clear** maakt het leeg. Het technische speellog wordt nooit vanzelf verstuurd.
 - Een plaatje met alle knoppen van controller en toetsenbord.
 
 ## Speeloverzicht
@@ -228,3 +228,17 @@ De gemiddelde finishtijd gaat alleen over gehaalde rondes. De klok staat stil in
 De tellingen staan in deze browser, zonder namen, spelerprofielen, opnames of een lijst met individuele acties. Bij gebruik van `play.bat`, `update.bat` of `npm run play` via localhost schrijft het spel de totalen ook naar een apart bestand op dezelfde computer. Op Windows staat het in `%LOCALAPPDATA%\Silly-Park\speeloverzicht.json`. Op Linux en macOS is dat `~/.local/share/Silly-Park/speeloverzicht.json`. Met de losse HTML-download of vanaf een ander apparaat via wifi blijven de tellingen in de browser.
 
 Via **Esc → Speeloverzicht** kun je het tellen stoppen. Eerdere tellingen blijven staan. **Wis overzicht** vraagt een tweede keer om bevestiging. Gebruik daarvoor dezelfde browser en startwijze zodat ook het lokale bestand wordt gewist. Het technische speellog staat hier los van.
+
+### Het speeloverzicht op GitHub bewaren (optioneel)
+
+Standaard blijven de tellingen op de computer. Wil je het overzicht ook kunnen bekijken als de spelcomputer uitstaat? Koppel dan één installatie aan je eigen privéopslag op GitHub.
+
+1. Zorg dat je op je eigen GitHub-account een privérepository hebt met de naam `Silly-Park-Playstats` en de tak `main`. Houd deze repository privé.
+2. Sluit het spel. Dubbelklik in de bijgewerkte spelmap eenmalig op **koppel-speeloverzicht.bat** en volg de aanwijzingen. Hiervoor heb je [GitHub CLI](https://cli.github.com/) nodig, aangemeld met datzelfde account. Via de terminal kan het ook met `node scripts/link-play-stats.mjs`.
+3. Start het spel met **play.bat** of `npm run play` en open localhost in je gebruikelijke browser. Kijk bij **Esc → Speeloverzicht** of het bijwerken is gelukt.
+
+Bij wijzigingen werkt het spel `speeloverzicht.json` op GitHub ongeveer elke vijf minuten bij. Het bestand bevat alleen de gezamenlijke totalen. Zonder verbinding probeert het spel het later opnieuw, ook bij de volgende start. De losse HTML-download, een ander apparaat via wifi en de geïnstalleerde app zonder draaiende lokale server synchroniseren niet.
+
+Zet je het tellen uit, dan pauzeren ook de uploads. **Wis overzicht** verwijdert bij een gekoppeld spel ook het huidige bestand op GitHub, zelfs als het tellen uitstaat. Was je offline? Start het spel weer met internet en controleer de status voordat je ontkoppelt. Eerdere versies en de tijdstippen van de updates blijven in de Git-geschiedenis staan.
+
+Wil je alleen de koppeling stoppen? Sluit het spel en voer in de spelmap `node scripts/link-play-stats.mjs --off` uit. Het bestand op GitHub blijft dan staan.

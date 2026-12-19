@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { loadJson, saveJson, removeKey } from './storage';
-import { BUILD, events, labels, STATS_PATH, type Event, type Activity } from './playStatsSchema';
+import { BUILD, events, labels, STATS_PATH, syncStates, type SyncState, type Event, type Activity } from './playStatsSchema';
 import { TEST_MODE } from './testMode';
 export type { Activity } from './playStatsSchema';
 declare const __LOCAL_PLAY__: boolean;
@@ -41,13 +41,17 @@ let dirty = false;
 // A complete snapshot replaces the file, so retries or closing twice never add counts.
 // Browsers can keep this small request alive even when the game tab closes.
 export const useLocalStatsError = create<string>(() => '');
+export const usePlayStatsSync = create<SyncState>(() => localPlayFile ? 'unknown' : 'local');
+const CLEAR_PENDING = 'activity-counts:clear-pending';
+let clearing = localPlayFile && loadJson(CLEAR_PENDING) === true;
 let sent = '';
-let pending = '';
-const clearBody = '{"clear":true}';
-function sendLocal(body: string) {
-  if (!localPlayFile || sent === body || pending === body) return;
-  pending = body;
-  void fetch(STATS_PATH, {
+let paused: boolean | undefined;
+let busy = false;
+let queued = false;
+let leaving = false;
+
+async function post(body: string) {
+  const response = await fetch(STATS_PATH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body,
@@ -56,35 +60,80 @@ function sendLocal(body: string) {
     redirect: 'error',
     keepalive: true,
     cache: 'no-store'
-  })
-    .then((response) => {
-      if (!response.ok) throw Error();
-      if (pending === body) {
-        sent = body;
-        useLocalStatsError.setState('');
-      }
-    })
-    .catch(() => {
-      if (pending === body)
-        useLocalStatsError.setState(
-          body === clearBody
-            ? 'Het lokale bestand kon niet worden gewist. Open het spel via play.bat en kies opnieuw Wis overzicht.'
-            : 'Het lokale bestand kon niet worden bijgewerkt. Bewaar zo nodig zelf de JSON.'
-        );
-    })
-    .finally(() => {
-      if (pending === body) pending = '';
-    });
+  });
+  if (!response.ok) throw Error();
+  const status = response.headers.get('X-Play-Sync') as SyncState;
+  usePlayStatsSync.setState(syncStates.includes(status) ? status : 'unknown');
 }
+
+// Serialize writes so a slow request can't restore an old snapshot after a clear.
+// Only remember the clear until the local server has taken responsibility for it.
+async function sendLocal(check = false) {
+  if (!localPlayFile) return;
+  queued = true;
+  if (busy) return;
+  busy = true;
+  try {
+    while (queued) {
+      queued = false;
+      if (paused !== !enabled) {
+        const requested = !enabled;
+        await post(JSON.stringify({ paused: requested }));
+        paused = requested;
+        sent = '';
+        if (paused !== !enabled) continue;
+      }
+      if (clearing) {
+        await post('{"clear":true}');
+        clearing = false;
+        sent = '';
+        removeKey(CLEAR_PENDING);
+      }
+      const body = enabled && totals.size ? playStatsFile() : '';
+      if (body && sent !== body) {
+        await post(body);
+        sent = body;
+      } else if (check) await post('{"status":true}');
+      if (leaving) {
+        leaving = false;
+        if (enabled && usePlayStatsSync.getState() === 'pending') await post('{"flush":true}');
+      }
+      useLocalStatsError.setState('');
+    }
+  } catch {
+    paused = undefined;
+    sent = '';
+    usePlayStatsSync.setState('unknown');
+    useLocalStatsError.setState(clearing
+      ? 'Wissen wacht op de lokale server. Start het spel opnieuw via play.bat.'
+      : 'De lokale server is niet bereikbaar. Start het spel via play.bat om het overzicht bij te werken.');
+  } finally {
+    busy = false;
+    if (queued) void sendLocal();
+  }
+}
+
+export function watchPlayStats() {
+  if (!localPlayFile) return;
+  void sendLocal(true);
+  const poll = setInterval(() => { if (!document.hidden) void sendLocal(true); }, 5000);
+  return () => clearInterval(poll);
+}
+
 let timer: ReturnType<typeof setTimeout> | undefined;
 export function flushPlayStats() {
   clearTimeout(timer);
   timer = undefined;
   if (dirty) dirty = !saveJson(STORE, [...totals.values()]);
-  if (localPlayFile && enabled && totals.size) sendLocal(playStatsFile());
+  void sendLocal();
 }
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  window.addEventListener('pagehide', flushPlayStats);
+  void sendLocal();
+  window.addEventListener('online', flushPlayStats);
+  window.addEventListener('pagehide', () => {
+    leaving = true;
+    flushPlayStats();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) flushPlayStats();
   });
@@ -133,7 +182,11 @@ export function clearPlayStats() {
   totals.clear();
   removeKey(STORE);
   sent = '';
-  sendLocal(clearBody);
+  if (localPlayFile) {
+    clearing = true;
+    saveJson(CLEAR_PENDING, true);
+    void sendLocal();
+  }
 }
 export function playStatsFile() {
   return JSON.stringify({ version: 1, build: BUILD, activities: activityRows() }, null, 2);
