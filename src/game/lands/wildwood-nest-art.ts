@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { Model } from '../village/market-models';
-import { bridgeWidth, bridgeZ, spans, nestHeight, nestX, nestZ, perches, netHeight, trunks, perchRadius } from './wildwood-canopy';
+import { landingRails, bridgeWidth, bridgeZ, spans, nestHeight, nestX, nestZ, perches, netHeight, trunks, perchRadius } from './wildwood-canopy';
 
 const bark = '#8d4a2d',
   amber = '#e1833e',
@@ -16,6 +16,12 @@ const bark = '#8d4a2d',
 
 export function walkway() {
   const m = new Model();
+  for (const { x, z, depth } of landingRails) {
+    for (const h of [6.46, 7.1]) m.rod(rope, [x, h, z - depth / 2], [x, h, z + depth / 2], 0.065);
+    const end = z + Math.sign(z - bridgeZ) * depth / 2;
+    m.rod(bark, [x, 5.8, end], [x, 7.24, end], 0.09);
+    m.oval(butter, [x, 7.25, end], [0.16, 0.16, 0.16]);
+  }
   spans.forEach(({ x, lo, hi, tilt, length }, i) => {
     for (let j = 0; j < 3; j++) {
       const u = (j + 0.5) / 3,

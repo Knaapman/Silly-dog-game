@@ -1,3 +1,4 @@
+import { useForestSight } from './forest-sight';
 import { WildwoodCanopy } from './WildwoodCanopy';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef } from 'react';
@@ -24,26 +25,19 @@ export function Wildwood() {
     lights = useRef<T.Group>(null),
     camp = useRef<T.Group>(null),
     prize = useRef<T.Group>(null);
-  const deck = useRef<T.Mesh>(null),
-    roof = useRef<T.Mesh>(null);
+  const sight = useForestSight();
   const state = useMemo(() => ({ lit: new Set<number>(), won: false, dance: 0, bell: false }), []);
   useGameFrame((_, dt) => {
-    if (!dt || !forest.current || !lights.current || !prize.current || !camp.current || !deck.current || !roof.current) return;
+    if (!dt || !forest.current || !lights.current || !prize.current || !camp.current) return;
     const t = gameClock.time;
     forest.current.children.forEach((mesh, i) => {
       const [x, z] = trees[i];
       fade(mesh, inFrontOfAnimal(x, z + 3.5, 5), dt);
     });
-    let under = false,
-      nearBell = false;
+    let nearBell = false;
     for (const p of players.values()) {
       if (p.asleep) continue;
       const { x, y, z } = p.position;
-      if (
-        y < 5.85 &&
-        ((Math.abs(x + 11) < 6 && z >= -29 && z < -13) || (Math.abs(x + 11) < 3 && z >= -14 && z < 6 && y < (6 - z) * 0.3))
-      )
-        under = true;
       if (p.bot || !canBoard(p) || useGame.getState().players.some((child) => child.slot === p.slot && child.picking)) continue;
       if (Math.hypot(x - 28, z - 24) < 9 && getInput(p.source as SourceId).pressed.noise) {
         state.dance = t + 3;
@@ -73,8 +67,6 @@ export function Wildwood() {
       }
     }
     state.bell = nearBell;
-    fade(deck.current, under, dt);
-    fade(roof.current, under || inFrontOfAnimal(-11, -15, 6), dt);
     prize.current.rotation.y = t;
     prize.current.position.y = 12.8 + Math.sin(3 * t) * 0.3;
     camp.current.children.forEach((mesh, i) => {
@@ -101,11 +93,11 @@ export function Wildwood() {
           </mesh>
         ))}
       </group>
-      <mesh ref={deck} geometry={art.deck} receiveShadow>
-        <meshLambertMaterial transparent vertexColors />
+      <mesh name="wildwood-ramp" geometry={art.deck} receiveShadow>
+        <meshLambertMaterial vertexColors onBeforeCompile={sight} />
       </mesh>
-      <mesh ref={roof} geometry={art.hut}>
-        <meshLambertMaterial transparent vertexColors />
+      <mesh geometry={art.hut}>
+        <meshLambertMaterial vertexColors onBeforeCompile={sight} />
       </mesh>
       <group ref={lights}>
         {caps.map(([x, z], i) => (
@@ -153,10 +145,14 @@ export function Wildwood() {
         ))}
         <CuboidCollider args={[5, 0.23, 4]} position={[-11, 5.77, -18]} />
         <CuboidCollider
-          args={[2.5, 0.17, length / 2]}
+          args={[2.5, 0.17, length / 2 + 0.035]}
           rotation={[pitch, 0, 0]}
           position={[-11, 3 - 0.17 * Math.cos(pitch), -4 - 0.17 * Math.sin(pitch)]}
         />
+        {[-1, 1].map(s => (
+          <CuboidCollider key={'ramp' + s} rotation={[pitch, 0, 0]}
+            position={[-11 + s * 2.42, 3.4, -4]} args={[0.08, 0.43, length / 2]} />
+        ))}
         {[-1, 1].map((s) => (
           <CuboidCollider key={s} args={[0.5, 0.46, 3]} position={[28 + 5 * s, 0.46, 24]} />
         ))}

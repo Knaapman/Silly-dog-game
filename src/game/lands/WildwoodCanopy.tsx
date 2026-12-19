@@ -9,6 +9,7 @@ import { getInput, type SourceId } from '../input';
 import { useGame } from '../store';
 import {
   bridgeWidth,
+  landingRails,
   bridgeZ,
   footing,
   makeFamily,
@@ -24,10 +25,7 @@ import {
 } from './wildwood-canopy';
 import { nest, shelter, owlet, tiara, walkway } from './wildwood-nest-art';
 
-function fade(mat: T.MeshLambertMaterial, hidden: boolean, dt: number) {
-  mat.opacity = T.MathUtils.damp(mat.opacity, hidden ? 0.14 : 1, 12, dt);
-  mat.depthWrite = mat.opacity > 0.98;
-}
+import { useForestSight } from './forest-sight';
 
 export function WildwoodCanopy() {
   const family = useMemo(makeFamily, []);
@@ -42,9 +40,7 @@ export function WildwoodCanopy() {
     }),
     []
   );
-  const bridge = useRef<T.MeshLambertMaterial>(null!);
-  const roof = useRef<T.MeshLambertMaterial>(null!);
-  const loft = useRef<T.MeshLambertMaterial>(null!);
+  const sight = useForestSight();
   const chicks = useRef<T.Group>(null!);
   const crown = useRef<T.Mesh>(null!);
   const hints = useRef<T.Group>(null!);
@@ -57,20 +53,14 @@ export function WildwoodCanopy() {
     let running = false,
       waiting = false,
       home = false;
+    let near = false;
     const signs = hints.current.children;
     for (const sign of signs) sign.visible = false;
-    let underBridge = false,
-      underLoft = false,
-      behindNest = false,
-      near = false;
     for (const p of players.values()) {
       if (p.asleep) continue;
       const { x, y, z } = p.position;
-      if (x < -12 || x > 55 || z < -50 || z > 1) continue;
-      if (y < 4.64 && x > -10 && x < 29 && z > -33 && z < -14.5) underBridge = true;
-      if (y < 4.9 && x > 22 && z > -46 && z < -12) underLoft = true;
-      if (x > 24 && x < 36 && z < -20 && z > -35) behindNest = true;
       if (x > 15) near = true;
+      if (x < -12 || x > 55 || z < -50 || z > 1) continue;
       if (p.bot || !canBoard(p) || useGame.getState().players.some((child) => child.slot === p.slot && child.picking)) continue;
       if (family.returned && !family.crowned && t - family.flight > 4.8 && y > 5 && x >= 25) {
         const next = nextStep(family, p.slot);
@@ -102,11 +92,7 @@ export function WildwoodCanopy() {
     if (waiting && !running) signs[0].visible = signs[perches.length - 1].visible = true;
     signs[perches.length].visible = home;
     for (const sign of signs) if (sign.visible) sign.rotation.y = t * 1.9;
-    fade(bridge.current, underBridge, dt);
-    fade(loft.current, underLoft, dt);
-    fade(roof.current, underLoft || behindNest, dt);
-    parent.current.visible = !behindNest && !underLoft;
-    crown.current.visible = family.crowned && parent.current.visible;
+    crown.current.visible = family.crowned;
     if (!near) return;
     parent.current.rotation.y = 0.31 * Math.sin(t * 1.35);
     crown.current.position.y = 11.79 + 0.078 * Math.sin(t * 4);
@@ -137,16 +123,16 @@ export function WildwoodCanopy() {
   return (
     <>
       <mesh geometry={art.bridge} name="wildwood-rope-bridge" receiveShadow>
-        <meshLambertMaterial ref={bridge} vertexColors transparent />
+        <meshLambertMaterial vertexColors onBeforeCompile={sight} />
       </mesh>
       <mesh geometry={art.loft} name="wildwood-nest" receiveShadow>
-        <meshLambertMaterial ref={loft} vertexColors transparent />
+        <meshLambertMaterial vertexColors onBeforeCompile={sight} />
       </mesh>
       <mesh geometry={art.roof}>
-        <meshLambertMaterial ref={roof} vertexColors transparent />
+        <meshLambertMaterial vertexColors onBeforeCompile={sight} />
       </mesh>
       <mesh ref={parent} position={[30, 8.52, -21.22]} scale={1.34} geometry={art.parent}>
-        <meshLambertMaterial vertexColors />
+        <meshLambertMaterial onBeforeCompile={sight} vertexColors />
       </mesh>
       <mesh name="wildwood-crown" ref={crown} visible={false} position={[30, 11.79, -21.22]} geometry={art.crown}>
         <meshLambertMaterial vertexColors />
@@ -182,11 +168,14 @@ export function WildwoodCanopy() {
       <RigidBody type="fixed" colliders={false}>
         {spans.map(({ x, lo, hi, tilt, length }, i) => (
           <group key={i} position={[x + 1, (lo + hi) / 2, bridgeZ]} rotation-z={tilt}>
-            <CuboidCollider position={[0, -0.12, 0]} args={[length / 2, 0.12, bridgeWidth / 2]} />
+            <CuboidCollider position={[0, -0.12, 0]} args={[length / 2 + 0.035, 0.12, bridgeWidth / 2]} />
             {[-1, 1].map((s) => (
-              <CuboidCollider key={s} position={[0, 0.53, s * (bridgeWidth / 2 - 0.14)]} args={[length / 2, 0.53, 0.065]} />
+              <CuboidCollider key={s} position={[0, 0.53, s * (bridgeWidth / 2 - 0.14)]} args={[length / 2 + 0.035, 0.53, 0.065]} />
             ))}
           </group>
+        ))}
+        {landingRails.map(({ x, z, width, depth }, i) => (
+          <CuboidCollider key={'rail' + i} position={[x, 6.53, z]} args={[width / 2, 0.53, depth / 2]} />
         ))}
         <CuboidCollider position={[nestX, 5.83, nestZ]} args={[4, 0.17, 4]} />
         <CuboidCollider position={[36.5, netHeight - 0.09, -23.5]} args={[10.5, 0.09, 9.5]} />

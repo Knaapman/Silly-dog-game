@@ -91,3 +91,11 @@ export function nextStep(f: Family, slot: number) {
   if (!run || run.count === perches.length) return 'home';
   return run.count ? run.last + run.step : 'either';
 }
+
+// Close the shoulders of both wider landings without blocking either approach.
+export const landingRails = [spanStart, spanEnd].flatMap(x =>
+  [-1, 1].map(side => {
+    const inner = bridgeWidth / 2 - 0.14;
+    return { x, z: bridgeZ + side * (4 + inner) / 2, width: 0.16, depth: 4 - inner };
+  })
+);
