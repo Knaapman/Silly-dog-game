@@ -5,7 +5,7 @@ import { playBoing, playBell, playPop, playTwinkle, playWhoosh, playXylo } from 
 import { gameNow, useGameFrame } from '../clock';
 import { burstConfetti, emit, ring } from '../fx';
 import { getInput, rumble, type SourceId } from '../input';
-import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { picnicCue } from '../village/market-models';
 import { useSeeThrough } from '../world/seeThrough';
@@ -41,7 +41,7 @@ function Bumpers() {
       const p = car.driver;
       if (!p) continue;
       const valid = rider(p.slot) === p && live(p) && Math.hypot(p.position.x - x - car.x, p.position.z - z - car.z) < 5;
-      if (!valid || input(p).pressed.jump) {
+      if (!valid || (readyToHopOff(p) && input(p).pressed.jump)) {
         car.driver = null;
         p.hold(null);
         cool.set(p, now + 1900);
@@ -61,6 +61,7 @@ function Bumpers() {
       const car = cars.find((c) => !c.driver && Math.hypot(p.position.x - x - c.x, p.position.z - z - c.z) < 1.65);
       if (!car) continue;
       car.driver = p;
+      boarded(p);
       playBell(p.position);
     }
     const driving = cars.some((c) => c.driver);
@@ -116,7 +117,7 @@ function Bumpers() {
       body.rotation.y = car.yaw;
       const p = car.driver;
       if (!p) continue;
-      p.hold(seat.set(x + car.x, 0.78 + 0.5 * p.size, z + car.z), false, car.yaw, state);
+      p.hold(seat.set(x + car.x, 0.78 + 0.5 * p.size, z + car.z), false, car.yaw, car);
       if (before !== state.count || Math.hypot(car.x - tx, car.z - tz) > 1.65) continue;
       state.count++;
       playXylo(n + 4, p.position);

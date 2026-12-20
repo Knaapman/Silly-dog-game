@@ -6,7 +6,7 @@ import { playClack, playBoing, playSlideWhistle, playBell, playXylo } from '../a
 import { useGameFrame, gameClock } from '../clock';
 import { emit, burstConfetti, ring } from '../fx';
 import { getInput, type SourceId } from '../input';
-import { canBoard, debugInfo, players, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, debugInfo, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { discover } from '../village/book';
 import { Prop } from '../world/Prop';
@@ -260,6 +260,7 @@ function Crane({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }
       for (const p of players.values()) {
         if (!free(p) || !at(p, -11, -4, 1.48)) continue;
         s.passenger = s.helper = p;
+        boarded(p);
         break;
       }
     }
@@ -377,7 +378,7 @@ function Crane({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }
     if (s.passenger) {
       const p = s.passenger;
       const aboard = rider(p.slot) === p && active(p);
-      if (!aboard || getInput(p.source as SourceId).pressed.jump || u > 1.18) {
+      if (!aboard || (readyToHopOff(p) && getInput(p.source as SourceId).pressed.jump) || u > 1.18) {
         p.hold(null);
         if (aboard) {
           p.launchTo(launch, Math.max(7, p.position.y + 2.32));

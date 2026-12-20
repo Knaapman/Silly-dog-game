@@ -10,7 +10,7 @@ import { playSquawk, playBoing, playCheer, playChomp, playPop, playSpin, playSpl
 import { gameNow, useGameFrame } from '../clock';
 import { burstConfetti, emit, ring } from '../fx';
 import { getInput, rumble, type SourceId } from '../input';
-import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { discover, useBook } from '../village/book';
 import { picnicCue } from '../village/market-models';
@@ -351,7 +351,7 @@ function TeaCups() {
       now = gameNow();
     for (const [p] of s.aboard) {
       const valid = rider(p.slot) === p && active(p) && Math.hypot(p.position.x - 12, p.position.z) < 6;
-      if (!valid || input(p).pressed.jump) {
+      if (!valid || (readyToHopOff(p) && input(p).pressed.jump)) {
         p.hold(null);
         s.aboard.delete(p);
         if (valid) p.launchTo(new T.Vector3(7, 0, 2.52), 3.7);
@@ -377,6 +377,7 @@ function TeaCups() {
       }
       if (free < 0) continue;
       s.aboard.set(p, free);
+      boarded(p);
       playPop(p.position);
       emit('heart', p.position, { count: 6, color: '#ff5e81', speed: 1, up: 3 });
     }

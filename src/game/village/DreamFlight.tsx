@@ -99,6 +99,7 @@ function flightCue() {
     c.fillStyle = '#fffbec';
     c.font = 'bold 40px sans-serif';
     c.fillText(message, 252, 58, 197);
+    map.needsUpdate = true;
   }
   return { map, show };
 }

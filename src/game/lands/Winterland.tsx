@@ -5,7 +5,7 @@ import { playBell, playBoing, playCheep, playGiggle, playPoof, playSlideWhistle,
 import { gameClock, gameNow, useGameFrame } from '../clock';
 import { burstConfetti, emit, ring } from '../fx';
 import { getInput, type SourceId } from '../input';
-import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { discover } from '../village/book';
 import * as art from './winter-art';
@@ -240,6 +240,7 @@ function Sleigh() {
         const i = seats.findIndex((_, j) => ![...s.riders.values()].includes(j));
         if (i < 0) break;
         s.riders.set(p, i);
+        boarded(p);
         if (s.start < 0) {
           s.start = t;
           s.hit.fill(false);
@@ -254,7 +255,7 @@ function Sleigh() {
     const z = -1 - 12 * tow + 26 * (u * 0.69 + u * u * 0.31);
     for (const [p, i] of s.riders) {
       const valid = playing(p) && rider(p.slot) === p;
-      if (!valid || u >= 1 || input(p).jump) {
+      if (!valid || u >= 1 || (readyToHopOff(p) && input(p).jump)) {
         p.hold(null);
         s.riders.delete(p);
         if (valid) {

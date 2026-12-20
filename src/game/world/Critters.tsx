@@ -10,6 +10,7 @@ import { useGame } from '../store';
 import { gameClock, gameNow, useGameFrame } from '../clock';
 import { groundHeight } from '../terrain';
 import { randomStream } from '../rng';
+import { worldPoint } from '../worldspace';
 import { liftIfUnder } from './ground';
 
 const random = randomStream('critters');
@@ -260,6 +261,7 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
   const s = useRef({ facing: 0, walk: 0, lastJump: 0, lastNoise: 0, hopAt: 0, cheepAt: 0, lostFor: 0, orphanFor: 0, tumble: 0, gone: false });
   const entryRef = useRef<PropEntry | null>(null);
   const target = useMemo(() => new THREE.Vector3(), []);
+  const newborn = useRef(true);
 
   useEffect(() => {
     const entry: PropEntry = {
@@ -294,6 +296,11 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
     const t = rb.translation();
     const v = rb.linvel();
     const owner = players.get(info.owner);
+    if (newborn.current) {
+      newborn.current = false;
+      rb.setLinvel({ x: 0, y: 6, z: 0 }, true);
+      return;
+    }
 
     if (c.tumble > 0) {
       c.tumble -= dt;
@@ -376,7 +383,7 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
   return (
     <RigidBody ref={body} position={info.start} colliders={false} enabledRotations={[false, false, false]} linearDamping={0.2} angularDamping={0.6}>
       <BallCollider args={[DINO_RADIUS]} density={0.6} friction={0.4} restitution={0.2} />
-      <group ref={yaw} position={[0, -DINO_RADIUS, 0]}>
+      <group ref={yaw} name="Babydino" position={[0, -DINO_RADIUS, 0]}>
         <mesh castShadow position={[0, 0.38, 0]} scale={[0.9, 0.85, 1.1]} material={lambert(col)}>
           <sphereGeometry args={[0.3, 12, 10]} />
         </mesh>
@@ -419,8 +426,7 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
   );
 }
 
-const MAX_PER_OWNER = 3;
-const MAX_DINOS = 9;
+const MAX_PER_OWNER = 4; // One complete nest per child.
 
 export function BabyDinos() {
   const [dinos, setDinos] = useState<DinoInfo[]>([]);
@@ -428,14 +434,18 @@ export function BabyDinos() {
 
   useEffect(() => {
     spawners.babyDino = (owner, pos) => {
+      // Birthplaces can be a reused local player vector. Snapshot world coordinates
+      // now, before the district callback exits and React runs the state updater.
+      const { x, y, z } = worldPoint(pos);
+      const start: Vec3 = [x, y + 0.6, z];
       const id = nextId.current++;
       setDinos((list) => {
         let next = list;
         const mine = next.filter((d) => d.owner === owner);
         if (mine.length >= MAX_PER_OWNER) next = next.filter((d) => d.id !== mine[0].id);
-        if (next.length >= MAX_DINOS) next = next.slice(1);
-        const order = next.filter((d) => d.owner === owner).length;
-        return [...next, { id, owner, color: DINO_COLORS[id % DINO_COLORS.length], start: [pos.x, pos.y + 0.6, pos.z] as Vec3, order }];
+        let order = 0;
+        while (next.some((d) => d.owner === owner && d.order === order)) order++;
+        return [...next, { id, owner, color: DINO_COLORS[id % DINO_COLORS.length], start, order }];
       });
     };
     return () => {

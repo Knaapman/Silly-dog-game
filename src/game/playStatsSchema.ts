@@ -46,9 +46,13 @@ export const labels = new Set([
     'Wolkenzigzag',
     'Blokkensprint',
     'Vulkaansprong',
+    'Vulkaansprong · Tweeling',
     'Hooibaalsprint',
+    'Hooibaalsprint · Kuikens',
     'Sneeuwtopsprint',
+    'Sneeuwtopsprint · Sneeuwbal',
     'Vuurtorensprint',
+    'Vuurtorensprint · Golf',
     'Spokensprint'
   ].map((name) => 'Sprint · ' + name),
   ...['Boomtoppen', 'Getijdentempel', 'Appelspoor', 'Draaimolen'].flatMap((n) => [1, 2, 3].map((i) => n + ' ' + i)),

@@ -5,7 +5,6 @@ import { gameNow, useGameFrame } from '../clock';
 import { emit } from '../fx';
 import { players, spawners } from '../runtime';
 import { useGame } from '../store';
-import { BabyDinos } from '../world/Critters';
 import { Sculpt } from '../player/sculpt';
 import { useBook } from './book';
 
@@ -65,10 +64,5 @@ function Egg() {
 
 export function Souvenir() {
   const egg = useBook((s) => s.found.includes('dino'));
-  return egg ? (
-    <>
-      <BabyDinos />
-      <Egg />
-    </>
-  ) : null;
+  return egg ? <Egg /> : null;
 }

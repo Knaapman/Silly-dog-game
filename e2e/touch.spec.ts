@@ -55,3 +55,39 @@ test('tablet: touch to play, drag to move, tap the big buttons (even while movin
   expect(await game.state<string>('(g) => g.players[0].hat')).toBe('party');
   game.expectNoErrors();
 });
+
+test('simple controls: boarding adds an exit button just for the flight', async ({ page }) => {
+  const g = new Game(page);
+  await g.open();
+  await page.evaluate(() => {
+    const api = (window as any).__silly;
+    api.useBook.setState({ found: ['wake', 'wash', 'roof', 'mud', 'ducks', 'splash'] });
+    api.useSettings.getState().set({ quality: 'low', buddy: false });
+  });
+  await g.state("g=>g.start('touch',false,-2)");
+  await g.seconds(1);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('simple-0').tap();
+  await page.keyboard.press('Escape');
+  await g.seconds(0.35);
+  await expect(page.getByLabel('Headbutt')).toHaveCount(0);
+  const exit = page.getByLabel('Afstappen', { exact: true });
+  await expect(exit).toHaveCount(0);
+  await page.mouse.move(200, 380);
+  await page.mouse.down();
+  await page.mouse.move(200, 310, { steps: 4 });
+  await g.seconds(0.5);
+  const jump = page.getByLabel('Jump', { exact: true });
+  await jump.dispatchEvent('pointerdown', { pointerId: 7 });
+  await g.seconds(0.77);
+  await page.mouse.up();
+  await g.seconds(1.05);
+  expect((await g.player()).y).toBeGreaterThan(7);
+  await jump.dispatchEvent('pointerup', { pointerId: 7 });
+  await exit.tap();
+  await g.seconds(1.5);
+  expect((await g.player()).launched).toBe(false);
+  await expect(exit).toHaveCount(0);
+  await expect(page.getByLabel('Headbutt')).toHaveCount(0);
+  g.expectNoErrors();
+});

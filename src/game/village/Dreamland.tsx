@@ -1,14 +1,15 @@
+import { DreamMount } from './DreamMount';
 import { LandFrame } from '../lands/LandFrame';
 import { DreamFlight } from './DreamFlight';
 import { DreamSkies } from './DreamSkies';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
-import { playBoing, playWhaleSong, playWhoosh, playXylo } from '../audio';
+import { playBoing, playWhoosh, playXylo } from '../audio';
 import { gameClock, gameNow, useGameFrame } from '../clock';
 import { emit, ring } from '../fx';
 import { getInput, type SourceId } from '../input';
 
-import { canBoard, players, rider, vehicleOf, type PlayerRuntime } from '../runtime';
+import { canBoard, players, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { getStarGeometry, getStarMaterial } from '../world/Stars';
 import { useSeeThrough } from '../world/seeThrough';
@@ -140,101 +141,20 @@ function MoonGravity() {
   );
 }
 
-const seats = [
-  [-0.6, 0.54, 1.98],
-  [0.6, 0.54, 1.98],
-  [-1.87, -0.31, 1.52],
-  [1.87, -0.31, 1.52]
-];
-const boarding = 2.2,
-  lap = 13;
-
-// All four can ride. Approach from any direction to hop on, then jump to
-// float off at any time. A rider is identified by its runtime, not by player
-// number alone — if a controller leaves, its replacement doesn't inherit a seat.
 function Whale() {
   const body = useMemo(art.whaleBody, []);
   const flukes = useMemo(art.flukes, []);
   const flipper = useMemo(art.flipper, []);
-  const whale = useRef<T.Group>(null);
+
   const tail = useRef<T.Mesh>(null);
   const fins = useRef<T.Group>(null);
-  const state = useRef({
-    riders: new Map<PlayerRuntime, number>(),
-    flight: -1,
-    rest: 0,
-    trail: 0,
-    seat: new T.Vector3(),
-    out: new T.Vector3()
-  });
-  useGameFrame((_, dt) => {
-    if (!dt || !whale.current) return;
-    const g = whale.current;
-    const st = state.current;
-    const t = gameClock.time;
-    const open = st.flight < boarding && st.rest <= t;
-    if (open) {
-      for (const p of players.values()) {
-        if (!playing(p) || !canBoard(p) || st.riders.has(p)) continue;
-        if (Math.hypot(p.position.x, p.position.z + 6) > 2.7 || p.position.y > 4.5) continue;
-        const seat = seats.findIndex((_, i) => ![...st.riders.values()].includes(i));
-        if (seat === -1) break;
-        st.riders.set(p, seat);
-        if (st.flight < 0) {
-          st.flight = 0;
-          playWhaleSong(p.position);
-        }
-        emit('puff', p.position, { color: '#fffaff', count: 10, up: 3 });
-        discover('whale', p.slot);
-      }
-    }
-    if (st.flight >= 0) st.flight += dt;
-    const u = T.MathUtils.clamp((st.flight - boarding) / lap, 0, 1);
-    const a = tau * u,
-      h = Math.sin(Math.PI * u);
-    g.position.set(Math.sin(a) * 11, 1.71 + Math.sin(t * 2) * 0.13 + 7 * h, 2 - 8 * Math.cos(a));
-    g.rotation.y = -0.12 + 0.23 * Math.sin(t * 0.72) - 0.32 * Math.cos(a) * h;
+  useGameFrame(() => {
+    const t=gameClock.time;
     if (tail.current) tail.current.rotation.z = Math.sin(t * 2.4) * 0.24;
     fins.current?.children.forEach((fin, k) => (fin.rotation.z = (k ? 1 : -1) * Math.sin(t * 3) * 0.22));
-    st.trail -= dt;
-    if (st.trail <= 0) {
-      st.trail = u > 0 ? 0.08 : 0.34;
-      const { x, y, z } = g.position;
-      emit('star', [x + 3.46, y + 1, z - 0.44], {
-        count: u > 0 ? 4 : 1,
-        speed: 1,
-        up: 0.9,
-        gravity: 0.2,
-        color: glitter,
-        life: 1.55,
-        size: 0.15
-      });
-    }
-    if (st.flight < 0) return;
-    for (const [p, index] of st.riders) {
-      if (rider(p.slot) !== p || !playing(p)) {
-        if (vehicleOf.get(p) === st) p.hold(null);
-        st.riders.delete(p);
-        continue;
-      }
-      const [x, z, y] = seats[index];
-      if ((st.flight > 0.12 && input(p).jump) || u >= 1) {
-        p.hold(null);
-        st.riders.delete(p);
-        st.out.set(g.position.x + x * 3, 0, g.position.z + 3.5 + z * 2).clampLength(0, 15);
-        p.launchTo(st.out, g.position.y + 3.6);
-        continue;
-      }
-      st.seat.set(x, y, z).applyQuaternion(g.quaternion).add(g.position);
-      p.hold(st.seat, false, g.rotation.y, st);
-    }
-    if (u >= 1 || (st.riders.size === 0 && st.flight < boarding)) {
-      st.flight = -1;
-      st.rest = t + 1.6;
-    }
   });
   return (
-    <group ref={whale} position={[0, 1.71, -6]}>
+    <DreamMount kind="whale">
       <mesh geometry={body} castShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
@@ -248,7 +168,7 @@ function Whale() {
           </mesh>
         ))}
       </group>
-    </group>
+    </DreamMount>
   );
 }
 

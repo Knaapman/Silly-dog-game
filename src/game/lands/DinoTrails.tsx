@@ -5,7 +5,7 @@ import { playCheep, playCrack, playRoar, playSplash, playTwinkle, playWhoosh, pl
 import { gameClock, useGameFrame } from '../clock';
 import { burstConfetti, emit, ring } from '../fx';
 import { getInput, type SourceId } from '../input';
-import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { useSeeThrough } from '../world/seeThrough';
 import { cliffs } from './dino-art';
@@ -261,7 +261,7 @@ function LeafSlide() {
     g.visible = t >= st.backAt;
     if (!g.visible) return;
     for (const p of st.seats.keys()) {
-      if (rider(p.slot) === p && active(p) && !controls(p).jump) continue;
+      if (rider(p.slot) === p && active(p) && !(readyToHopOff(p) && controls(p).jump)) continue;
       st.seats.delete(p);
       st.off.set(p, t + 2);
       p.hold(null);
@@ -283,6 +283,7 @@ function LeafSlide() {
         const i = [0, 1, 2, 3].find((k) => ![...st.seats.values()].includes(k));
         if (i === undefined) continue;
         st.seats.set(p, i);
+        boarded(p);
         if (!st.start) st.start = t + 0.78;
         playCheep(p.position);
       }

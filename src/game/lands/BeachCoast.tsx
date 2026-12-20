@@ -5,7 +5,7 @@ import { playBell, playSquawk, playSplash, playTwinkle, playXylo } from '../audi
 import { gameClock, useGameFrame } from '../clock';
 import { burstConfetti, emit, ring } from '../fx';
 import { getInput, type SourceId } from '../input';
-import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { useSeeThrough } from '../world/seeThrough';
 import * as coast from './beach-coast';
@@ -44,6 +44,7 @@ function Ferry({ route }: { route: (typeof coast.docks)[number] }) {
       far: false,
       start: Infinity,
       available: 0,
+      off: new WeakMap<PlayerRuntime, number>(),
       spray: 0,
       returnAt: Infinity,
       boost: 0,
@@ -67,12 +68,12 @@ function Ferry({ route }: { route: (typeof coast.docks)[number] }) {
       [x1, z1] = s.far ? route.start : route.end;
     for (const [p] of s.crew) {
       const valid = playing(p) && rider(p.slot) === p;
-      if (!valid || getInput(p.source as SourceId).pressed.jump) {
+      if (!valid || (readyToHopOff(p) && getInput(p.source as SourceId).pressed.jump)) {
         p.hold(null);
         s.crew.delete(p);
         if (valid) {
           p.hop(8);
-          s.available = t + 0.95;
+          s.off.set(p, t + 0.95);
         }
       }
     }
@@ -84,11 +85,12 @@ function Ferry({ route }: { route: (typeof coast.docks)[number] }) {
           s.arrived.delete(p);
           continue;
         }
-        if (s.arrived.has(p) || t < s.available) continue;
+        if (s.arrived.has(p) || t < (s.off.get(p) ?? 0) || t < s.available) continue;
         const seat = seats.findIndex((_, i) => ![...s.crew.values()].includes(i));
         if (seat < 0) break;
         if (!s.crew.size) s.start = t + 1.55;
         s.crew.set(p, seat);
+        boarded(p);
         playBell(p.position);
       }
       if (!s.crew.size) s.start = Infinity;

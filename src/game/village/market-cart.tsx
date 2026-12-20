@@ -7,7 +7,7 @@ import { gameClock, gameNow, useGameFrame } from '../clock';
 import { HAMSTER_GROUPS } from '../collision';
 import { emit, poof } from '../fx';
 import { getInput, rumble, type SourceId } from '../input';
-import { canBoard, debugInfo, players, pushNoise, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, debugInfo, players, pushNoise, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { discover } from './book';
 import { assistance } from '../assist';
@@ -87,7 +87,7 @@ export function ShoppingCart() {
     for (let i = s.riders.length - 1; i >= 0; i--) {
       const p = s.riders[i];
       const aboard = rider(p.slot) === p && active(p) && Math.hypot(p.position.x - s.x, p.position.z - s.z) < 3;
-      if (aboard && !inputOf(p).pressed.jump) continue;
+      if (aboard && !(readyToHopOff(p) && inputOf(p).pressed.jump)) continue;
       p.hold(null);
       if (aboard) {
         // Try either side first. A straight hop is always safe because animals don't hit the trolley.
@@ -111,6 +111,7 @@ export function ShoppingCart() {
       if (s.riders.length === 2 || !active(p) || !canBoard(p) || (s.cooling.get(p.slot) ?? 0) > now) continue;
       if (Math.hypot(p.position.x - s.x, p.position.z - s.z) > 1.65 || p.position.y > 2.65) continue;
       s.riders.push(p);
+      boarded(p);
       if (s.riders.length === 2) s.bunnyAt = 0;
       discover('cart', p.slot);
       if (s.riders.length === 2) for (const child of s.riders) discover('taxi', child.slot);

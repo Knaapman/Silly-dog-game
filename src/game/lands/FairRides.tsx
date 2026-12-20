@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { gameNow, useGameFrame } from '../clock';
 import { getInput, type SourceId } from '../input';
-import { players, rider, canBoard, type PlayerRuntime } from '../runtime';
+import { players, rider, boarded, readyToHopOff, canBoard, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { burstConfetti, emit } from '../fx';
 import { playBell, playWhoosh, playXylo } from '../audio';
@@ -81,7 +81,7 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
     const deck = cars.current.children;
     for (const [p, index] of s.seats) {
       const valid = rider(p.slot) === p && live(p) && Math.abs(p.position.x - x) < 23 && Math.abs(p.position.z - z) < 29;
-      if (!valid || at(p).jump) {
+      if (!valid || (readyToHopOff(p) && at(p).jump)) {
         s.seats.delete(p);
         if (!s.seats.size && s.run > 0) recordPlay(activity, 'leave');
         p.hold(null);
@@ -124,6 +124,7 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
         while ([...s.seats.values()].includes(i)) i++;
         if (i > 3) continue;
         s.seats.set(p, i);
+        boarded(p);
         if (!s.departure) {
           s.departure = now + 2400;
           s.lit.clear();

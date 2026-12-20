@@ -62,7 +62,7 @@ import { albumPressed, albumSource, getInput, inputTime, isSourceConnected, padI
 import { PHOTO_SIZE, usePhotos } from './photo';
 import { startMusic } from './music';
 import { Player } from './player/Player';
-import { camera as camState, keepAwake, physics, players, vehicleOf, props as runtimeProps, type PlayerRuntime } from './runtime';
+import { camera as camState, keepAwake, physics, players, vehicleOf, vehicleMotion, props as runtimeProps, type PlayerRuntime } from './runtime';
 import { cameraGroups, hintLayer, cameraFoci, JOIN_AFTER, JOIN_AT, layoutRects, lightRig, renderViews, seeAllHelp, seeOwnHelp, SPLIT_AT, useViews, views, type View } from './views';
 import { zipline } from './world/Zipline';
 import { effectiveQuality, QUALITY, useSettings } from './settings';
@@ -74,6 +74,7 @@ import { Finale } from './world/Finale';
 import { Carnival } from './world/Carnival';
 import { SkyCourse } from './world/SkyCourse';
 import { BumperCars } from './world/BumperCars';
+import { BabyDinos } from './world/Critters';
 import { DinoPark } from './world/DinoPark';
 import { Farm } from './world/Farm';
 import { Forest } from './world/Forest';
@@ -236,8 +237,10 @@ function setFieldOfView(camera: THREE.Camera, fov: number, walking: boolean) {
 function leadWalkers(target: THREE.Vector3, group: PlayerRuntime[]) {
   let x = 0, z = 0;
   for (const p of group) {
-    x += p.velocity.x;
-    z += p.velocity.z;
+    const vehicle = vehicleOf.get(p);
+    const v = (vehicle && vehicleMotion.get(vehicle)) || p.velocity;
+    x += v.x;
+    z += v.z;
   }
   const scale = Math.min(1 / group.length, 10 / Math.max(1, Math.hypot(x, z)));
   // Extend the view on long, fast runs. The speed-dependent extra
@@ -693,7 +696,8 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
   </WorldContext.Provider>
 }
 function WorldPark({anchor}:{anchor:number}){
- return <><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
+ // Keep a single family across streamed districts, including when siblings play far apart.
+ return <><BabyDinos/><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
 }
 
 export function Scene() {

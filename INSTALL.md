@@ -88,19 +88,21 @@ Bij een HORI met Switch-indeling spring je met **A rechts** en roep je met **X b
 - **Sneeuwberg**. Neem de lift en kies boven een slee. Groen is breed, blauw slingert en zwart heeft bewegende en hoge bellen. Ook een passagier kan springen.
 - **Spetterbaai**. Aan de oostkant ligt een surfplank klaar. Spring naar de ringen en duik met de roepknop naar de schelpen.
 - **Kermis**. Loop bij de eendjes naar links of rechts. Roep één keer per worp als de ring groen is. Probeer ook de grijper of een botsauto. Toeter in de lichtbogen van de achtbaan. Bij de pijl kun je in het reuzenrad stappen.
-- **Dinovallei**. Volg Stampie naar de grot. Ren weg van de golven of spring eroverheen. Help elkaar bij het ei.
+- **Dinovallei**. Loop dwars door het nest en kijk wie je achterna springt. Volg Stampie naar de grot. Ren weg van de golven of spring eroverheen. Help elkaar bij het ei.
 - **Boerderij**. Loop achter de lammetjes en stuur ze het hek door. Blaffen helpt. Zonder blaf verdien je goud.
 - **Springbos**. Volg vanaf de bel de hangbrug. Help de uiltjes terug naar hun nest. Vanuit het vangnet kun je weer omhoog springen.
 - **Bouwplaats**. Ga bij de kraan op de gele knop staan. Roep als de ring groen is en probeer vijf blokken te stapelen. Bij het bouwspel kies je materiaal door over een voorbeeld te lopen. Roep op een pijl om te stapelen. Met de hamer haal je een blok weg.
-- **Dromenland**. Houd op de vliegroute de springknop vast om te stijgen. Laat los om op de wolkennesten te landen. Neem de kuikens mee naar het kasteel.
+- **Dromenland**. Spring op de walvis of het grote vliegende konijn. Wie de kroon draagt, stuurt. Iedereen kan roepen voor de fontein of een sprintje. Met de kopstootknop stap je af. Op een tablet tik je op de pijl omlaag. Houd op beide dieren en op de vliegroute de springknop vast om te stijgen. Laat los om op de wolkennesten te landen. Neem de kuikens mee naar het kasteel.
 
 Luister onderweg naar de Sneeuwberg eens achter de waterval. Doe om de beurt het konijn na. Kijk ook goed wat de badeend in de vijver voordoet en dans eens mee met de vosjes bij het kampvuur.
 
 ## Een sprint proberen
 
-Zoek in elk van de zeven gebieden de zwart-wit geblokte vlag. Spring op de startcirkel. Volg je eigen gekleurde pijl en ga op volgorde door de ringen. De lichte ring laat alvast zien waar je daarna heen gaat. Sta je onder een ring, spring er dan doorheen. Met een tweede druk in de lucht maak je een dubbele sprong.
+Zoek de geblokte vlag. Het lichtje doet het eerste stukje voor. Loop over de cirkel of land erop. Volg de kleur van je eigen pijl. Iedereen kan op zijn eigen moment starten, omkeren of opnieuw over de cirkel lopen.
 
-Elke kleur houdt per parcours een eigen snelste tijd bij. De ster toont de tijd voor goud. Je kunt ook daarna nog finishen. Loop terug en spring opnieuw vanaf de start om te herkansen. Als je ver wegloopt, verdwijnt de poging. Je record blijft staan.
+Probeer bij de vulkaan de gouden eitjes of maak op de kermis een liedje met de gekleurde spoken. Op de Sneeuwberg kun je de sneeuwbal wegschieten door te springen. [Bekijk de zeven routes en de speelproef](docs/speelproef.md).
+
+De tijd komt pas bij de finish in beeld. Een ster betekent goud. Je kunt altijd op je eigen tempo finishen. Als je ver wegloopt, krijg je eerst een paar tellen om terug te keren. Elke kleur houdt per parcours een eigen snelste tijd bij.
 
 ## Stadia instellen
 
@@ -152,7 +154,7 @@ Probeer in de buurt eens het volgende.
 
 Tik op het boek of druk op **B** voor het gezamenlijke fotoboek. Kies een plaatje voor een hint.
 Als er een Nederlandse stem op het apparaat staat, kan het spel de hint voorlezen. Er zijn 48 dingen
-te ontdekken. Na zes verschillende vondsten gaat **Dromenland** open. Je kunt daar samen op een walvis vliegen.
+te ontdekken. Na zes verschillende vondsten gaat **Dromenland** open. Je kunt daar samen op de walvis en het vliegende konijn vliegen.
 De browser bewaart je vondsten en foto’s. Gebruik de volgende keer dezelfde browser en hetzelfde adres.
 
 Open de kaart met **V** of druk de rechter stick in. Je kunt ook bij de bus gaan staan en geluid maken.

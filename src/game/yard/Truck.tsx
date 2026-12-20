@@ -7,7 +7,7 @@ import { useGameFrame, gameClock } from '../clock';
 import { HAMSTER_GROUPS } from '../collision';
 import { emit, burstConfetti, ring, poof } from '../fx';
 import { getInput, rumble, type SourceId } from '../input';
-import { canBoard, debugInfo, players, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, debugInfo, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { discover } from '../village/book';
 import type { BuildGame } from './Yard';
@@ -107,7 +107,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
     for (let i = s.riders.length - 1; i >= 0; i--) {
       const p = s.riders[i],
         aboard = rider(p.slot) === p && active(p) && Math.hypot(p.position.x - s.x, p.position.z - s.z) < 3.05;
-      if (aboard && !input(p).pressed.jump) continue;
+      if (aboard && !(readyToHopOff(p) && input(p).pressed.jump)) continue;
       p.hold(null);
       if (aboard) {
         const d = i === 0 ? -3 : 3;
@@ -130,6 +130,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
         continue;
       if (Math.hypot(p.position.x - s.x, p.position.z - s.z) > 1.864 + assistance(p.slot) * 0.574) continue;
       s.riders.push(p);
+      boarded(p);
       discover('truck', p.slot);
       playBell(p.position);
       rumble(p.source as SourceId, 0.36, 0.48, 123);

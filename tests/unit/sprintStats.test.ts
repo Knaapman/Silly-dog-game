@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import { snapshot } from '../../play-stats-plugin';
-import { courses, sprintStats } from '../../src/game/lands/courses';
+import { courses, sprintLabel, sprintStats } from '../../src/game/lands/courses';
 import { activityRows, clearPlayStats, playStatsFile, setPlayStatsEnabled } from '../../src/game/playStats';
 
 afterEach(() => {
@@ -22,7 +22,7 @@ it('exports gold and late finishes on each named sprint without runner or record
   expect(rows).toHaveLength(7);
   for (const course of Object.values(courses)) {
     expect(rows).toContainEqual({
-      key: 'Sprint · ' + course.name,
+      key: sprintLabel(course),
       counts: { start: 2, finish: 2, goal: 1, finishSeconds: 2 * course.seconds + 2 },
       retries: [0, 0, 0],
       checkpoints: [0, 0, 0]
@@ -61,4 +61,15 @@ it('ignores a finish that crosses a clear or a change to the counting preference
   race.start();
   race.end(score);
   expect(activityRows()[0].counts).toEqual({ start: 2, finish: 1, finishSeconds: 10, goal: 1 });
+});
+
+it('retains the earlier course totals under their original names', () => {
+  const race = courses[-4];
+  for (const c of [race, { ...race, revision: undefined }]) {
+    const run = sprintStats(c);
+    run.start();
+    run.end({ time: 12, gold: true });
+  }
+  const rows = JSON.parse(snapshot(playStatsFile())!).activities;
+  expect(rows.map((r: { key: string }) => r.key).sort()).toEqual(['Sprint · Vulkaansprong', 'Sprint · Vulkaansprong · Tweeling']);
 });

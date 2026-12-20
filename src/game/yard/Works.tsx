@@ -6,7 +6,7 @@ import * as T from 'three';
 import { playBell, playClack, playHonk, playWhoosh, playXylo } from '../audio';
 import { gameClock, useGameFrame } from '../clock';
 import { getInput, type SourceId } from '../input';
-import { canBoard, debugInfo, players, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, debugInfo, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { burstConfetti, emit, ring } from '../fx';
 import { useSeeThrough } from '../world/seeThrough';
@@ -202,7 +202,7 @@ function Excavator({
     if (s.slot) {
       const p = s.slot;
       const aboard = rider(p.slot) === p && playing(p) && distance(p, X, z) < 3;
-      if (!aboard || input(p).pressed.jump) {
+      if (!aboard || (readyToHopOff(p) && input(p).pressed.jump)) {
         p.hold(null);
         if (aboard) p.launchTo(s.seat.set(X + 3.45, 0, z + 1.4), 4.3);
         s.slot = null;
@@ -213,6 +213,7 @@ function Excavator({
       for (const p of players.values()) {
         if (!playing(p) || !canBoard(p) || p.position.y > 2.65 || distance(p, X, z) > 2.36) continue;
         s.slot = p;
+        boarded(p);
         playHonk(p.position);
         if (t - s.last > 3.32) s.last = t;
         break;

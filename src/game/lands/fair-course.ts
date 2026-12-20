@@ -1,6 +1,7 @@
 // Sweep south, turn back up the three candy steps, jump across the
 // singing ghosts' stage and race down the striped ramp on the other side.
 export const fairCourse = {
+  game: 'choir',
   name: 'Spokensprint',
   seconds: 12,
   points: [

@@ -4,15 +4,14 @@ import * as T from 'three';
 import { playWhoosh, playXylo } from '../audio';
 import { gameClock, useGameFrame } from '../clock';
 import { emit, ring } from '../fx';
-import { getInput, type SourceId } from '../input';
-import { canBoard, players, rider, type PlayerRuntime, vehicleOf } from '../runtime';
+import { DreamMount, fountain } from './DreamMount';
+import { canBoard, players, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { useSeeThrough } from '../world/seeThrough';
 import { getStarGeometry } from '../world/Stars';
 import { rainbow } from './dream-sculpt';
 import * as art from './dream-gardens';
 
-const tau = 2 * Math.PI;
 function awake(p: PlayerRuntime) {
   return !p.bot && !p.asleep && useGame.getState().players.some((child) => child.slot === p.slot && !child.picking);
 }
@@ -102,7 +101,9 @@ function Constellation() {
       const [x, z] = art.plough[i];
       if (!lit.current.has(i))
         for (const p of players.values()) {
-          if (!awake(p) || p.isLaunched() || p.position.y > 1.8 || Math.hypot(p.position.x - x, p.position.z - z) > 2.52) continue;
+          const shower = t < fountain.until && Math.hypot(fountain.x - x, fountain.z - z) < 4;
+          if (!shower && (!awake(p) || p.isLaunched() || p.position.y > 1.8 || Math.hypot(p.position.x - x, p.position.z - z) > 2.52))
+            continue;
           lit.current.add(i);
           playXylo(lit.current.size, p.position);
           emit('star', [x, 0.5, z], { color: rainbow, count: 14, up: 5, speed: 2.5 });
@@ -154,80 +155,64 @@ function FlyingHares() {
   const body = useMemo(art.bunny, []);
   const wing = useMemo(art.wing, []);
   const group = useRef<T.Group>(null);
-  const ride = useRef({ onboard: new Map<PlayerRuntime, number>(), flight: -1, rest: 0, seat: new T.Vector3(), trail: 0 });
+  const leader = useRef<T.Group>(null);
+  const following = useRef(new Set<number>());
   useGameFrame((_, dt) => {
-    if (!dt || !group.current) return;
+    if (!dt || !group.current || !leader.current) return;
     const t = gameClock.time,
-      st = ride.current;
-    if (st.flight < 1.6 && t >= st.rest) {
-      for (const p of players.values()) {
-        if (
-          !awake(p) ||
-          !canBoard(p) ||
-          st.onboard.has(p) ||
-          p.position.y > 2.65 ||
-          Math.hypot(p.position.x + 30, p.position.z - 20) > 2.65
-        )
-          continue;
-        const seat = [0, 1, 2, 3].find((i) => ![...st.onboard.values()].includes(i));
-        if (seat === undefined) break;
-        st.onboard.set(p, seat);
-        if (st.flight < 0) {
-          st.flight = 0;
-          playWhoosh(p.position);
-        }
-      }
-    }
-    if (st.flight >= 0) st.flight += dt;
-    const u = T.MathUtils.clamp((st.flight - 1.6) / 13, 0, 1);
-    const g = group.current.children[0];
+      g = leader.current.parent!;
+    const friends = following.current;
+    if (!g.userData.riders) friends.clear();
     group.current.children.forEach((hare, i) => {
-      const a = i ? t * 0.55 + i * 0.55 : tau * u;
-      const h = i ? 8.7 + Math.sin(a * 2) : 1.55 + Math.sin(u * Math.PI) * 9;
-      hare.position.set(-30 - 12 * Math.sin(a), h + 0.14 * Math.cos(t * 3 + i), 34 - 14 * Math.cos(a));
-      hare.rotation.y = a - Math.PI / 2;
-      for (let j = 1; j <= 2; j++) hare.children[j].rotation.z = (j === 1 ? -1 : 1) * (0.33 + 0.44 * Math.sin(t * 6 + i));
-    });
-    if (st.flight < 0) return;
-    st.trail -= dt;
-    if (st.trail <= 0) {
-      st.trail = 0.11;
-      emit('star', g.position, { count: 3, color: rainbow, speed: 1, up: 0.3, life: 1.8, gravity: 1 });
-    }
-    for (const [p, index] of st.onboard) {
-      const valid = rider(p.slot) === p && awake(p);
-      if (!valid || u >= 1 || (st.flight > 0.15 && getInput(p.source as SourceId).pressed.jump)) {
-        if (vehicleOf.get(p) === st) p.hold(null);
-        st.onboard.delete(p);
-        if (valid && u >= 1) p.launchTo(st.seat.set(-32 + (index % 2) * 4, 0, 15 - Math.floor(index / 2) * 2), 4);
-        continue;
+      const a = t * 0.55 + i * 0.55;
+      if (g.userData.riders && !friends.has(i) && hare.position.distanceTo(g.position) < 5) {
+        friends.add(i);
+        emit('heart', hare.position, { count: 16, up: 4, color: rainbow });
+        playXylo(4 + i * 2, hare.position);
       }
-      st.seat
-        .set(index % 2 ? 0.62 : -0.62, 1.54, index < 2 ? 0.36 : -0.88)
-        .applyQuaternion(g.quaternion)
-        .add(g.position);
-      p.hold(st.seat, false, g.rotation.y, st);
-    }
-    if (u >= 1 || (!st.onboard.size && st.flight < 1.6)) {
-      st.flight = -1;
-      st.rest = t + 2;
-    }
+      if (friends.has(i)) {
+        const side = i ? 3 : -3;
+        const x = g.position.x + side * Math.cos(g.rotation.y) - 3 * Math.sin(g.rotation.y);
+        const z = g.position.z - side * Math.sin(g.rotation.y) - 3 * Math.cos(g.rotation.y);
+        const f = 1 - Math.exp(-dt * 5);
+        hare.position.x += (x - hare.position.x) * f;
+        hare.position.z += (z - hare.position.z) * f;
+        hare.position.y += (g.position.y + Math.sin(4 * t + i) - hare.position.y) * f;
+        hare.rotation.y = g.rotation.y;
+      } else {
+        hare.position.set(-30 - 12 * Math.sin(a), 8.7 + Math.sin(a * 2), 34 - 14 * Math.cos(a));
+        hare.rotation.y = a - Math.PI / 2;
+      }
+    });
+    g.userData.friends = friends.size;
+    for (const hare of [leader.current, ...group.current.children])
+      for (let j = 1; j <= 2; j++) hare.children[j].rotation.z = (j === 1 ? -1 : 1) * (0.33 + 0.44 * Math.sin(t * 6));
   });
-  return (
-    <group ref={group}>
-      {[1, 0.45, 0.32].map((scale) => (
-        <group key={scale} scale={scale} position={[-30, 1.55, 20]}>
-          <mesh geometry={body}>
-            <meshLambertMaterial vertexColors />
-          </mesh>
-          {[-1, 1].map((s) => (
-            <mesh key={s} geometry={wing} position={[s * 1.27, 0.1, -0.38]} scale={[s, 1, 1]}>
-              <meshLambertMaterial vertexColors />
-            </mesh>
-          ))}
-        </group>
+  const bunny = (
+    <>
+      <mesh geometry={body}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={s} geometry={wing} position={[s * 1.27, 0.1, -0.38]} scale={[s, 1, 1]}>
+          <meshLambertMaterial vertexColors />
+        </mesh>
       ))}
-    </group>
+    </>
+  );
+  return (
+    <>
+      <DreamMount kind="hare">
+        <group ref={leader}>{bunny}</group>
+      </DreamMount>
+      <group ref={group}>
+        {[0.45, 0.32].map((scale) => (
+          <group key={scale} scale={scale}>
+            {bunny}
+          </group>
+        ))}
+      </group>
+    </>
   );
 }
 

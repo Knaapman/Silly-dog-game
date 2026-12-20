@@ -8,7 +8,7 @@ import { gameClock, useGameFrame } from '../clock';
 import { HAMSTER_GROUPS } from '../collision';
 import { burstConfetti, emit, ring, poof } from '../fx';
 import { getInput, rumble, type SourceId } from '../input';
-import { canBoard, debugInfo, players, props, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, debugInfo, players, props, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { assistance } from '../assist';
 import { discover } from './book';
@@ -107,7 +107,7 @@ export function FireTruck() {
     for (let i = s.riders.length - 1; i >= 0; i--) {
       const p = s.riders[i];
       const aboard = rider(p.slot) === p && active(p) && close(p) < 3.2;
-      if (aboard && !input(p).pressed.jump) continue;
+      if (aboard && !(readyToHopOff(p) && input(p).pressed.jump)) continue;
       p.hold(null);
       if (aboard) {
         s.seat.set(s.x, 0, s.z);
@@ -128,6 +128,7 @@ export function FireTruck() {
       if (s.riders.length === 2 || !active(p) || !canBoard(p) || p.position.y > 2.65 || close(p) > 1.8 || (s.cool.get(p.slot) ?? 0) > t)
         continue;
       s.riders.push(p);
+      boarded(p);
       playBell(p.position);
       rumble(p.source as SourceId, 0.2, 0.3, 110);
       discover('firetruck', p.slot);

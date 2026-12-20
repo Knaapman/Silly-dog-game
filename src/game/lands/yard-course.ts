@@ -1,6 +1,7 @@
 // Through the eastern arch, then up the staggered blocks on the north viaduct.
 // The deck gate is high enough that running underneath cannot count.
 export const yardCourse = {
+  game: 'robot',
   name: 'Blokkensprint',
   seconds: 9,
   points: [

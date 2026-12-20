@@ -6,7 +6,7 @@ import { useSurface } from '../world/surface';
 import { useGameFrame, gameClock } from '../clock';
 import { playXylo, playBell, playCheep, playSlideWhistle, playTwinkle } from '../audio';
 import { burstConfetti, emit, ring } from '../fx';
-import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, players, rider, type PlayerRuntime } from '../runtime';
 import { getInput, type SourceId } from '../input';
 import { useGame } from '../store';
 import { discover } from '../village/book';
@@ -87,6 +87,7 @@ function Toboggan({ lift = false, run = easy, totals }: { lift?: boolean; run?: 
           s.jumpAt = -10;
         }
         s.riders.set(p, index);
+        boarded(p);
         playBell(p.position);
       }
     }
@@ -181,7 +182,7 @@ function Toboggan({ lift = false, run = easy, totals }: { lift?: boolean; run?: 
     }
     for (const [p, i] of s.riders) {
       const valid = active(p) && rider(p.slot) === p;
-      if (!valid || progress >= 1 || (lift ? controls(p).pressed.jump : controls(p).pressed.bonk)) {
+      if (!valid || progress >= 1 || (lift ? readyToHopOff(p) && controls(p).pressed.jump : controls(p).pressed.bonk)) {
         p.hold(null);
         s.riders.delete(p);
         s.until.set(p, t + 2);

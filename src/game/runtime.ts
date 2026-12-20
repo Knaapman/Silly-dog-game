@@ -162,6 +162,19 @@ registerRoster((roster) => {
 // Mark seats of the same ride with a shared identity. A launch, cannon, tree or
 // zipline also pins a child in place but should never group unrelated players.
 export const vehicleOf = new WeakMap<PlayerRuntime, object>();
+// Held seats have zero body velocity. Vehicles may provide their own motion
+// for the look-ahead shared by the main and split cameras.
+export const vehicleMotion = new WeakMap<object, THREE.Vector3>();
+
+// A jump just as a proximity seat catches the player is still an attempt
+// to get on. The grace period belongs to that passenger alone.
+const boardedAt = new WeakMap<PlayerRuntime, number>();
+export function boarded(p: PlayerRuntime) {
+  boardedAt.set(p, gameNow());
+}
+export function readyToHopOff(p: PlayerRuntime) {
+  return gameNow() - (boardedAt.get(p) ?? -Infinity) >= 240;
+}
 
 /** Rides let go of a rider who was rescued this recently. */
 const RESCUE_LET_GO_MS = 250;

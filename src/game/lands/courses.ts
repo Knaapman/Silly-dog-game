@@ -9,7 +9,15 @@ import { loadJson, saveJson, removeKey } from '../storage';
 import { playStatsEnabled, playStatsGeneration, recordPlay } from '../playStats';
 
 export type Gate = readonly [number, number, number, number];
-export type Course = { name: string; seconds: number; points: readonly Gate[] };
+export type GameKind = 'hatch' | 'robot' | 'choir' | 'comets' | 'bowling' | 'flock' | 'tide';
+export type Course = {
+  game: GameKind;
+  name: string;
+  revision?: string;
+  forks?: Readonly<Record<number, Gate>>;
+  seconds: number;
+  points: readonly Gate[];
+};
 export const courses: Record<number, Course> = {
   '-2': dreamCourse,
   '-3': yardCourse,
@@ -26,22 +34,30 @@ export function clearSprints() {
   records = {};
   removeKey(key);
 }
+function recordKey(id: number, slot: number) {
+  const revision = courses[id]?.revision;
+  return id + '/' + slot + (revision ? '/' + revision : '');
+}
 export function bestTime(id: number, slot: number) {
-  const value = records[id + '/' + slot];
+  const value = records[recordKey(id, slot)];
   return Number.isFinite(value) && value > 0 ? value : Infinity;
 }
 export function finish(id: number, slot: number, seconds: number) {
   const time = Math.max(1, Math.round(seconds * 10)) / 10,
     best = time < bestTime(id, slot);
   if (best) {
-    records[id + '/' + slot] = time;
+    records[recordKey(id, slot)] = time;
     saveJson(key, records);
   }
   return { time, best, gold: time <= courses[id].seconds };
 }
+// The archive can contain both editions. Never average their finish times together.
+export function sprintLabel(course: Course) {
+  return 'Sprint · ' + course.name + (course.revision ? ' · ' + course.revision : '');
+}
 // Runner-local bookkeeping only. Share the course totals, never the slot or personal best.
 export function sprintStats(course: Course) {
-  const key = 'Sprint · ' + course.name;
+  const key = sprintLabel(course);
   let active: number | undefined;
   function end(score?: Pick<ReturnType<typeof finish>, 'time' | 'gold'>) {
     const counted = active === playStatsGeneration();
@@ -53,7 +69,7 @@ export function sprintStats(course: Course) {
     if (score.gold) recordPlay(key, 'goal');
   }
   function start() {
-    end(); // Jumping on the start again ends the previous attempt.
+    end(); // Crossing the start again ends the previous attempt.
     if (!playStatsEnabled()) return;
     active = playStatsGeneration();
     recordPlay(key, 'start');

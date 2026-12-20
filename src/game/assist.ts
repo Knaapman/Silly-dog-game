@@ -1,3 +1,4 @@
+import { create } from 'zustand';
 import { loadJson, removeKey, saveJson } from './storage';
 
 // Local to a seat. No account, scores, or comparison between children. A good
@@ -19,6 +20,9 @@ export function resetAssistance(slot?: number) {
   if (slot === undefined) support.fill(initial);
   else if (Number.isInteger(slot) && slot >= 0 && slot < support.length) support[slot] = initial;
 }
+
+// One touch player. Only the occupied mount can hide the temporary exit button.
+export const useTouchFlight = create<'whale' | 'hare' | null>(() => null);
 
 // These are grown-up preferences, unlike adaptive help. Keep them between visits.
 const key = 'simple-controls:v1';

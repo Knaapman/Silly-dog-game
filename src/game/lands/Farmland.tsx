@@ -9,7 +9,7 @@ import { assistance } from '../assist';
 import { gameClock, gameNow, useGameFrame } from '../clock';
 import { burstConfetti, emit, ring } from '../fx';
 import { getInput, type SourceId } from '../input';
-import { canBoard, players, rider, type PlayerRuntime } from '../runtime';
+import { boarded, readyToHopOff, canBoard, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { discover } from '../village/book';
 import * as art from './farm-art';
@@ -174,7 +174,7 @@ function Tractor({ machine: s }: { machine: Machine }) {
     const driver = s.driver;
     if (driver) {
       const riding = rider(driver.slot) === driver && playing(driver) && close(driver, s.x, s.z) < 3.6;
-      if (!riding || input(driver).pressed.jump) {
+      if (!riding || (readyToHopOff(driver) && input(driver).pressed.jump)) {
         driver.hold(null);
         if (riding) {
           // A jump should actually free the child from the tractor, even
@@ -198,6 +198,7 @@ function Tractor({ machine: s }: { machine: Machine }) {
       for (const p of players.values()) {
         if (!playing(p) || !canBoard(p) || p.position.y > 2.65 || close(p, s.x, s.z) > 1.77 || (s.cool.get(p) ?? 0) > now) continue;
         s.driver = p;
+        boarded(p);
         playBell(p.position);
         break;
       }

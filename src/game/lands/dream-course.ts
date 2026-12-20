@@ -1,6 +1,7 @@
 // Take the southeast string of islands. A moon jump to the next cloud
 // takes about 1.65 s. Ease off in midair to land before changing direction.
 export const dreamCourse = {
+  game: 'comets',
   name: 'Wolkenzigzag',
   seconds: 15,
   points: [

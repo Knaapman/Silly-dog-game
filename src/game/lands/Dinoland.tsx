@@ -11,7 +11,6 @@ import { lerpAngle } from '../player/physics';
 import { canBoard, players, rider, spawners, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { discover } from '../village/book';
-import { BabyDinos } from '../world/Critters';
 import * as art from './dino-art';
 import { safari } from './dino-goal';
 
@@ -25,8 +24,7 @@ function Nursery() {
   const shells = useRef<T.Group>(null);
   const state = useRef({
     hatch: art.eggs.map(() => 0),
-    point: new T.Vector3(),
-    cooldown: new WeakMap<PlayerRuntime, number>()
+    point: new T.Vector3()
   });
   useGameFrame((_, dt) => {
     if (!dt || !shells.current) return;
@@ -40,13 +38,13 @@ function Nursery() {
       egg.rotation.z = 0.074 * Math.sin(now * 3 + i * 8);
       if (remaining > 0) return;
       for (const p of players.values()) {
-        if (!playing(p) || !canBoard(p) || p.position.y > 2.65 || (st.cooldown.get(p) ?? 0) > now) continue;
+        if (!playing(p) || !canBoard(p) || p.position.y > 2.65) continue;
         const d = Math.hypot(p.position.x - egg.position.x, p.position.z - egg.position.z);
         if (d > 1.46 + assistance(p.slot) * 0.55) {
           if (d < 3.6) egg.rotation.z = 0.17 * Math.sin(now * 14);
           continue;
         }
-        st.cooldown.set(p, now + 2.6);
+        // Each shell has its own cooldown. A run through the nest can hatch several.
         st.hatch[i] = now + 13;
         egg.visible = false;
         st.point.copy(egg.position);
@@ -66,14 +64,13 @@ function Nursery() {
       <mesh geometry={nest} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
-      <group ref={shells}>
+      <group ref={shells} name="Dino-eieren">
         {art.eggs.map(([x, z], i) => (
           <mesh key={i} position={[art.nestX + x, 0.3, art.nestZ + z]} geometry={eggs[i]} castShadow>
             <meshLambertMaterial vertexColors />
           </mesh>
         ))}
       </group>
-      <BabyDinos />
     </>
   );
 }
