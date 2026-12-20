@@ -120,12 +120,7 @@ function Bridge({ z }: { z: number }) {
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider position={[14, 2.62, z]} args={[3, 0.18, 2.65]} />
         {[-1, 1].map((d) => (
-          <CuboidCollider
-            key={d}
-            position={[14 + d * 6.5, 1.27, z]}
-            rotation={[0, 0, -d * art.slope]}
-            args={[art.span / 2, 0.16, 2.65]}
-          />
+          <CuboidCollider key={d} position={[14 + d * 6.5, 1.27, z]} rotation={[0, 0, -d * art.slope]} args={[art.span / 2, 0.16, 2.65]} />
         ))}
         {[0, 1, 2].map((i) => (
           <CuboidCollider
@@ -151,7 +146,7 @@ function models() {
   };
 }
 
-export type TruckState = { x: number; z: number; cargo: number; tip: number; riders: PlayerRuntime[] };
+export type TruckState = { yaw: number; x: number; z: number; cargo: number; tip: number; riders: PlayerRuntime[] };
 
 const dig = (n: number) => ({
   slot: null as PlayerRuntime | null,

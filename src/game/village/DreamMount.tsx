@@ -66,7 +66,7 @@ function cue() {
           : src === 'touch'
             ? ['↑', '', '', '♫']
             : actionLabels(padIdOf(src));
-    const action = kind === 'whale' ? 'Fontein' : 'Zoef';
+    const action = kind === 'whale' ? (role === 'passenger' ? '↔ Spuit' : 'Fontein') : 'Zoef';
     const text =
       role === 'board'
         ? jump + '  ↑  Opstappen'
@@ -103,6 +103,7 @@ export function DreamMount({ kind, children }: { kind: Kind; children: ReactNode
   const home = useMemo(() => (whale ? new T.Vector3(0, 1.71, -6) : new T.Vector3(-30, 1.55, 20)), [whale]);
   const animal = useRef<T.Group>(null),
     pilot = useRef<T.Mesh>(null),
+    spray = useRef<T.Group>(null),
     signs = useRef<T.Group>(null),
     shadow = useRef<T.Mesh>(null);
   const cues = useMemo(() => PLAYER_COLORS.map(cue), []);
@@ -113,6 +114,8 @@ export function DreamMount({ kind, children }: { kind: Kind; children: ReactNode
       off: new WeakMap<PlayerRuntime, number>(),
       point: new T.Vector3(),
       velocity: new T.Vector3(),
+      jet: new T.Vector3(),
+      color: 0,
       trail: 0,
       trick: 0,
       boarding: 0,
@@ -204,6 +207,14 @@ export function DreamMount({ kind, children }: { kind: Kind; children: ReactNode
       const stick = input(driver);
       for (const p of crew.keys())
         if (input(p).pressed.noise && t >= s.trick) {
+          // A passenger can point the shower independently of the helm.
+          // Latch the shot so a tap works even when the stick springs back.
+          const aim = input(p);
+          s.jet
+            .set(aim.x, 0, aim.z)
+            .clampLength(0, 1)
+            .multiplyScalar(driver === p ? 0 : 8);
+          s.color = p.slot;
           s.trick = t + (whale ? 1.15 : 0.55);
           (whale ? playWhaleSong : playWhoosh)(pos);
           ring(pos, { color: PLAYER_COLORS[p.slot], radius: 4 });
@@ -234,8 +245,8 @@ export function DreamMount({ kind, children }: { kind: Kind; children: ReactNode
       if (stick.held.jump && t >= s.boarding) s.height = Math.min(17, s.height + dt * (whale ? 6 : 8));
       else s.height -= dt * (whale ? 3.6 : 4.7);
       if (t < s.trick && whale) {
-        fountain.x = pos.x;
-        fountain.z = pos.z;
+        fountain.x = pos.x + s.jet.x;
+        fountain.z = pos.z + s.jet.z;
         fountain.until = t + 0.1;
       }
     } else {
@@ -253,6 +264,17 @@ export function DreamMount({ kind, children }: { kind: Kind; children: ReactNode
     pos.y = s.height + 0.09 * Math.sin(t * 3);
     shadow.current.position.set(pos.x, floor + 0.07, pos.z);
     g.userData.landed = s.height <= floor + home.y + 0.01;
+    if (spray.current) {
+      spray.current.visible = !!driver && t < s.trick;
+      if (spray.current.visible) {
+        const y = dreamFloor(fountain.x, fountain.z, t) + 0.18;
+        spray.current.children.forEach((obj, i) => {
+          const u = (i / 14 + t * 1.7) % 1;
+          obj.position.set(pos.x + s.jet.x * u, T.MathUtils.lerp(pos.y + 1.4, y, u) + Math.sin(Math.PI * u) * 4, pos.z + s.jet.z * u);
+          obj.scale.setScalar(0.18 + u * 0.16);
+        });
+      }
+    }
     if (driver && t > s.trail) {
       s.trail = t + 0.09;
       const jet = whale && t < s.trick;
@@ -264,7 +286,7 @@ export function DreamMount({ kind, children }: { kind: Kind; children: ReactNode
         gravity: jet ? 14 : 1,
         life: 1.55
       });
-      if (jet) ring([pos.x, floor + 0.1, pos.z], { radius: 4, color: '#88ffff' });
+      if (jet) ring([fountain.x, dreamFloor(fountain.x, fountain.z, t) + 0.1, fountain.z], { radius: 4, color: PLAYER_COLORS[s.color] });
     }
     let row = 0;
     for (const [p, index] of crew) {
@@ -288,6 +310,16 @@ export function DreamMount({ kind, children }: { kind: Kind; children: ReactNode
       <group name={whale ? 'Droomwalvis' : 'Droomhaas'} position={home} ref={animal}>
         {children}
       </group>
+      {whale && (
+        <group name="Waterstraal" ref={spray} visible={false}>
+          {Array.from({ length: 14 }, (_, i) => (
+            <mesh key={i}>
+              <icosahedronGeometry args={[1, 1]} />
+              <meshBasicMaterial color={i % 3 ? '#49e9ff' : '#eaffff'} />
+            </mesh>
+          ))}
+        </group>
+      )}
       <mesh ref={pilot} geometry={hat} visible={false} renderOrder={12}>
         <meshBasicMaterial vertexColors depthTest={false} transparent />
       </mesh>

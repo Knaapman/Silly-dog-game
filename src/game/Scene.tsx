@@ -74,6 +74,7 @@ import { Finale } from './world/Finale';
 import { Carnival } from './world/Carnival';
 import { SkyCourse } from './world/SkyCourse';
 import { BumperCars } from './world/BumperCars';
+import type { Family } from './world/dino-care';
 import { BabyDinos } from './world/Critters';
 import { DinoPark } from './world/DinoPark';
 import { Farm } from './world/Farm';
@@ -232,13 +233,21 @@ function setFieldOfView(camera: THREE.Camera, fov: number, walking: boolean) {
   }
 }
 
+function motion(p: PlayerRuntime) {
+  const vehicle = vehicleOf.get(p);
+  return (vehicle && vehicleMotion.get(vehicle)) || p.velocity;
+}
+function travelSpeed(p: PlayerRuntime) {
+  const v = motion(p);
+  return Math.hypot(v.x, v.z);
+}
+
 // Counteract the lag from the two camera springs. Give the player space
 // in the direction of travel without swinging the camera on a quick turn.
 function leadWalkers(target: THREE.Vector3, group: PlayerRuntime[]) {
   let x = 0, z = 0;
   for (const p of group) {
-    const vehicle = vehicleOf.get(p);
-    const v = (vehicle && vehicleMotion.get(vehicle)) || p.velocity;
+    const v = motion(p);
     x += v.x;
     z += v.z;
   }
@@ -338,7 +347,7 @@ function CameraRig() {
       const snap = local && (group.some(k=>cuts.has(k.slot)) || v.focus.distanceToSquared(tmp.kid)>30*30);
       if(snap){ v.focus.copy(tmp.kid); v.look.copy(tmp.kid); }
       v.focus.lerp(tmp.kid, 1 - Math.exp(-(5 + lead) * dt));
-      const dist = (((local ? 11 + 1.65*THREE.MathUtils.smoothstep(Math.hypot(p.velocity.x,p.velocity.z),4,11) : 13) + lead * 0.7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
+      const dist = (((local ? 11 + 1.65*THREE.MathUtils.smoothstep(travelSpeed(p),4,11) : 13) + lead * 0.7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
       tmp.pos.set(v.focus.x, v.focus.y + dist * (local ? 0.70 : 0.8), v.focus.z + dist * (local ? 0.93 : 0.78));
       if(snap) v.cam.position.copy(tmp.pos);
       v.cam.position.lerp(tmp.pos, 1 - Math.exp(-3.5 * dt));
@@ -409,7 +418,7 @@ function CameraRig() {
       const portraitBoost = aspect < 1.3 ? Math.min(1.7, 1.3 / aspect) : 1;
       // Keep apparent scale constant when crossing an invisible district boundary.
       const base = local ? 10.85 : inAdventure() ? 8.6 : 11.5;
-      const speed=subjects.reduce((v,p)=>Math.max(v,Math.hypot(p.velocity.x,p.velocity.z)),0);
+      const speed=subjects.reduce((v,p)=>Math.max(v,travelSpeed(p)),0);
       const near = base + (local&&!preview ? 1.6*THREE.MathUtils.smoothstep(speed,4,11) : 0) + (local ? Math.min(4, up * 0.33 + lead * 0.92) : 0);
       const normal = (THREE.MathUtils.clamp(near + spread * 1.6, near, 50) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * useSettings.getState().zoom;
       const dist = THREE.MathUtils.lerp(normal, 4.75 * portraitBoost * (kids[0]?.size ?? 1), choosing.current);
@@ -695,9 +704,9 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
     </DistrictModels>
   </WorldContext.Provider>
 }
-function WorldPark({anchor}:{anchor:number}){
+function WorldPark({anchor,family}:{anchor:number;family:Family}){
  // Keep a single family across streamed districts, including when siblings play far apart.
- return <><BabyDinos/><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
+ return <><BabyDinos family={family}/><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
 }
 
 export function Scene() {
@@ -706,6 +715,8 @@ export function Scene() {
 
   const view = parkView[useSettings(effectiveQuality)];
   const reset = useGame(s => s.resetToken);
+  const title = useGame(s => s.phase === 'title');
+  const family = useMemo<Family>(() => new Map(), [reset, title]);
   const gl = useThree(s => s.gl);
   useEffect(() => {
     gl.toneMapping = island === null ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
@@ -730,7 +741,7 @@ export function Scene() {
       <Physics gravity={[0, GRAVITY, 0]} paused={paused}>
         <PhysicsHook />
         <RestingStatics />
-        {island!==null&&island<0 ? <WorldPark key={'map'+Math.max(1,visitId)+'-'+island+'-'+reset} anchor={island}/> : island !== null ? (
+        {island!==null&&island<0 ? <WorldPark family={family} key={'map'+Math.max(1,visitId)+'-'+island+'-'+reset} anchor={island}/> : island !== null ? (
           <Island key={island + '-' + reset} index={island} />
         ) : <Contained>
           <Terrain />

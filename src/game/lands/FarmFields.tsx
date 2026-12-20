@@ -44,7 +44,7 @@ export function FarmFields({ machine }: { machine: Tractor }) {
       children: [] as PlayerRuntime[],
       bags: new Set<PlayerRuntime>(),
       picked: trees.map(() => 0),
-      friends: animals.map(() => ({ fed: 0, met: 0 })),
+      friends: animals.map(() => ({ fed: 0, met: 0, child: null as PlayerRuntime | null })),
       ding: -10,
       onLoft: false,
       blossoms: flowerRows.map(() => false),
@@ -110,8 +110,15 @@ export function FarmFields({ machine }: { machine: Tractor }) {
     for (const [i, a] of animals.entries()) {
       const friend = s.friends[i],
         mesh = creatures.current.children[i];
-      const x = a.x + Math.sin(0.72 * t + i) * 1.23,
-        z = a.z + Math.cos(0.53 * t + i) * 0.91;
+      // For a while after feeding, copy the child who brought the apple.
+      // Ease back into the meadow if they leave or drive away.
+      if (friend.child && (t >= friend.fed || !s.children.includes(friend.child) || gap(friend.child, a.x, a.z) > 13)) friend.child = null;
+      const buddy = friend.child;
+      const tx = buddy ? buddy.position.x - 2.2 * Math.sin(buddy.facing) : a.x + Math.sin(0.72 * t + i) * 1.23;
+      const tz = buddy ? buddy.position.z - 2.2 * Math.cos(buddy.facing) : a.z + Math.cos(0.53 * t + i) * 0.91;
+      const step = Math.min(1, (dt * 8) / Math.max(0.5, Math.hypot(tx - mesh.position.x, tz - mesh.position.z)));
+      const x = T.MathUtils.lerp(mesh.position.x, tx, step),
+        z = T.MathUtils.lerp(mesh.position.z, tz, step);
       let target: PlayerRuntime | null = null,
         nearest = 8;
       for (const p of s.children) {
@@ -123,6 +130,7 @@ export function FarmFields({ machine }: { machine: Tractor }) {
         }
         if (d < 2.96 && friend.fed <= t && s.bags.delete(p)) {
           friend.fed = t + 9;
+          friend.child = p;
           if (a.kind === 'calf') playMoo(mesh.position);
           else playSqueak(mesh.position);
           emit('heart', [x, 2.4, z], { color: '#ff385f', count: 9, up: 3 });
@@ -131,10 +139,12 @@ export function FarmFields({ machine }: { machine: Tractor }) {
       }
       const fed = friend.fed > t,
         hop = fed ? Math.max(0, 1 - (9 - friend.fed + t) * 0.46) : 0;
+      if (buddy) target = buddy;
       const yaw = target ? Math.atan2(target.position.x - x, target.position.z - z) : 0.56 * Math.cos(t * 0.43 + i);
       mesh.rotation.y += Math.atan2(Math.sin(yaw - mesh.rotation.y), Math.cos(yaw - mesh.rotation.y)) * (1 - Math.exp(-dt * 5));
       mesh.rotation.z = 0.065 * Math.sin(t * (fed ? 9 : 4) + i);
-      mesh.position.set(x, Math.abs(Math.sin(t * 5)) * (0.04 + hop * 0.84), z);
+      const bounce = buddy ? T.MathUtils.clamp(buddy.position.y - 0.54 * buddy.size, 0, 2.1) : 0;
+      mesh.position.set(x, Math.max(bounce, Math.abs(Math.sin(t * 5)) * (0.04 + hop * 0.84)), z);
       mesh.children[0].visible = !fed && !!target;
       mesh.children[0].position.y = 2.85 + 0.17 * Math.cos(t * 3);
       mesh.children[1].visible = fed;

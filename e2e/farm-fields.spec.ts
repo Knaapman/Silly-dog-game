@@ -23,6 +23,19 @@ test('farm loop: drive beyond the old fence, share the gates, pick fruit and fee
   expect(await showing('Farm apple 1')).toBe(false);
   expect(await showing('Fed animal 0')).toBe(true);
 
+  const calf = () =>
+    page.evaluate(() => {
+      const pos = (window as any).__silly.scene.getObjectByName('Fed animal 0').parent.position;
+      return { x: pos.x, y: pos.y };
+    });
+  const first = await calf();
+  await g.hold('ArrowLeft', 0.85);
+  await g.seconds(0.5);
+  expect((await calf()).x).toBeLessThan(first.x - 2.5);
+  await g.tap('Enter');
+  await g.seconds(0.21);
+  expect((await calf()).y).toBeGreaterThan(0.85);
+
   await g.tap('Space');
   await g.seconds(1.6);
   for (const [slot, x, z] of [

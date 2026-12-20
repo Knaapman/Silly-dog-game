@@ -1,3 +1,4 @@
+import { DreamBubbles } from './DreamBubbles';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -222,6 +223,7 @@ export function DreamSkies() {
       <CloudCastle />
       <Constellation />
       <FlyingHares />
+      <DreamBubbles />
     </>
   );
 }

@@ -1,10 +1,10 @@
+import { FreeBuild } from './FreeBuild';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef, useEffect } from 'react';
 import * as T from 'three';
 import { useGameFrame, gameClock } from '../clock';
 import { playXylo, playBell, playClack, playPop } from '../audio';
-import { getInput, padIdOf, type SourceId } from '../input';
-import { actionLabels } from '../padProfile';
+import { getInput, type SourceId } from '../input';
 import { canBoard, players } from '../runtime';
 import { PLAYER_COLORS } from '../config';
 import { useGame } from '../store';
@@ -13,39 +13,8 @@ import { bench, columnX, goals, height, hammer, station, sampleX, useTown, editT
 import type { TruckState } from './Works';
 import { colors, piece, star, plan, rainbow } from './workshop-art';
 
-export function makeCue() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const map = new T.CanvasTexture(c);
-  map.colorSpace = T.SRGBColorSpace;
-  let previous = '';
-  return {
-    map,
-    paint(source: SourceId, slot: number) {
-      const text = source === 'kb1' ? 'R' : source === 'kb2' ? '/' : source === 'touch' ? '📢' : actionLabels(padIdOf(source))[3];
-      if (previous === text + slot) return;
-      previous = text + slot;
-      const ctx = c.getContext('2d')!;
-      ctx.clearRect(0, 0, 128, 128);
-      ctx.beginPath();
-      ctx.arc(64, 64, 55, 0, Math.PI * 2);
-      ctx.fillStyle = '#fffbdf';
-      ctx.fill();
-      ctx.lineWidth = 12;
-      ctx.strokeStyle = '#253456';
-      ctx.stroke();
-      ctx.strokeStyle = PLAYER_COLORS[slot];
-      ctx.lineWidth = 7;
-      ctx.stroke();
-      ctx.fillStyle = '#253456';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '900 72px system-ui';
-      ctx.fillText(text, 64, 65);
-      map.needsUpdate = true;
-    }
-  };
-}
+import { makeCue } from '../noiseCue';
+export { makeCue };
 
 function Builder({ slot, models, fleet }: { slot: number; models: T.BufferGeometry[]; fleet: TruckState[] }) {
   const cue = useMemo(makeCue, []);
@@ -192,8 +161,7 @@ export function Workshop({ fleet }: { fleet: TruckState[] }) {
     for (const [i, node] of stacks.current.children.entries()) {
       if (!node.children.length) continue;
       const fade = [...players.values()].some(
-        (p) =>
-          !p.bot && !p.asleep && Math.abs(columnX(i) - p.position.x) < 2.1 && p.position.z < bench.z - 1 && p.position.z > bench.z - 11
+        (p) => !p.bot && !p.asleep && Math.abs(columnX(i) - p.position.x) < 2.1 && p.position.z < bench.z - 1 && p.position.z > bench.z - 11
       );
       for (const o of node.children) {
         const mat = (o as T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>).material;
@@ -218,9 +186,7 @@ export function Workshop({ fleet }: { fleet: TruckState[] }) {
       <RigidBody type="fixed" colliders={false}>
         {town.map((blocks, i) => {
           const h = blocks.length * bench.rise * 0.5;
-          return h ? (
-            <CuboidCollider key={i + ':' + blocks.length} position={[columnX(i), h, bench.z]} args={[1.015, h, 1.055]} />
-          ) : null;
+          return h ? <CuboidCollider key={i + ':' + blocks.length} position={[columnX(i), h, bench.z]} args={[1.015, h, 1.055]} /> : null;
         })}
       </RigidBody>
       {models.map((model, i) => (
@@ -241,6 +207,7 @@ export function Workshop({ fleet }: { fleet: TruckState[] }) {
         </mesh>
       ))}
       <Climb />
+      <FreeBuild fleet={fleet} models={models} />
       {PLAYER_COLORS.map((_, slot) => (
         <Builder slot={slot} key={slot} fleet={fleet} models={models} />
       ))}

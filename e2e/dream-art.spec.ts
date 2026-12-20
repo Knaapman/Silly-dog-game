@@ -1,0 +1,41 @@
+import { test, expect } from '@playwright/test';
+import { Game } from './game';
+test('the passenger aims the spray sideways without steering the whale', async ({ page }) => {
+  const g = new Game(page);
+  await g.open();
+  await page.evaluate(() => (window as any).__silly.useSettings.getState().set({ quality: 'low', buddy: false }));
+  await page.evaluate(() => (window as any).__silly.useBook.setState({ found: ['wake', 'wash', 'roof', 'mud', 'ducks', 'splash'] }));
+  await g.state("g=>g.start('kb1',false,-2)");
+  await g.seconds(1);
+  await g.join('kb2');
+  await page.locator('[title="Sound off"]').click();
+  const view = () =>
+    page.evaluate(() => {
+      const scene = (window as any).__silly.scene;
+      const obj = scene.getObjectByName('Droomwalvis');
+      return { ...obj.userData, x: obj.position.x, z: obj.position.z, burst: scene.getObjectByName('Bellenlucht').userData.burst };
+    });
+  for (const k of ['KeyW', 'ArrowUp']) await page.keyboard.down(k);
+  await g.seconds(0.47);
+  for (const k of ['Space', 'Enter']) await page.keyboard.down(k);
+  await g.seconds(0.72);
+  for (const k of ['KeyW', 'ArrowUp']) await page.keyboard.up(k);
+  await g.seconds(0.4);
+  const before = await view();
+  expect(before).toMatchObject({ driver: 0, riders: 2, burst: 0 });
+  await page.keyboard.down('ArrowRight');
+  await g.tap('Slash');
+  await page.keyboard.up('ArrowRight');
+  await g.seconds(0.5);
+  const after = await view();
+  expect(after, JSON.stringify(after)).toMatchObject({ driver: 0, riders: 2, burst: 1 });
+  expect(Math.abs(after.x - before.x)).toBeLessThan(0.2);
+  await g.seconds(1 / 60, true);
+  await g.hold('KeyW', 1.73);
+  await g.tap('KeyR');
+  await g.seconds(0.35);
+  expect((await view()).burst).toBe(2);
+  const length = await page.evaluate(() => (window as any).__silly.scene.getObjectByName('Bellentekening').children[0].scale.z);
+  expect(length).toBeGreaterThan(15);
+  g.expectNoErrors();
+});

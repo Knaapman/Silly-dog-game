@@ -10,7 +10,7 @@ import { useGame } from '../store';
 import { picnicCue } from '../village/market-models';
 import { useSeeThrough } from '../world/seeThrough';
 import { colours, shootingStar } from './fair-art';
-import { bump, clawAim, court, parked, rebound, steer } from './fair-arcade';
+import { goalHalf, kickoff, stepBall, bump, clawAim, court, parked, rebound, steer } from './fair-arcade';
 import { bumperCar, bumperCourt, cabinet, finger, grip, teddy } from './fair-arcade-art';
 
 const live = (p: PlayerRuntime) =>
@@ -21,10 +21,13 @@ const input = (p: PlayerRuntime) => getInput(p.source as SourceId);
 function Bumpers() {
   const art = useMemo(() => ({ floor: bumperCourt(), cars: colours.map(bumperCar), star: shootingStar() }), []);
   const lights = useRef<T.Group>(null),
+    ball = useRef<T.Group>(null),
     fleet = useRef<T.Group>(null),
     star = useRef<T.Group>(null);
   const state = useMemo(
     () => ({
+      ball: kickoff(),
+      goals: 0,
       cars: spaces.map((home) => ({ ...home, driver: null as PlayerRuntime | null, boost: 0, last: 0 })),
       cool: new WeakMap<PlayerRuntime, number>(),
       seat: new T.Vector3(),
@@ -126,6 +129,33 @@ function Bumpers() {
         burstConfetti(p.position, 36, 5);
       }
     }
+    if (ball.current) {
+      const b = state.ball;
+      if (!driving) {
+        b.x = T.MathUtils.damp(b.x, 0, 3, dt);
+        b.z = T.MathUtils.damp(b.z, 0, 3, dt);
+        b.vx = b.vz = 0;
+        b.assists.clear();
+      } else {
+        const goal = stepBall(b, cars, dt);
+        if (goal) {
+          const team = b.assists.size > 1;
+          const spot = new T.Vector3(x + b.x, 1.5, z + goal * 9);
+          burstConfetti(spot, team ? 62 : 28, 5);
+          playTwinkle(spot);
+          if (team)
+            for (const id of b.assists) {
+              const child = players.get(id);
+              if (child) emit('heart', child.position, { count: 8, up: 4 });
+            }
+          ball.current.userData.goals = ++state.goals;
+          Object.assign(b, kickoff());
+        }
+      }
+      ball.current.position.set(b.x, 1.18, b.z);
+      ball.current.rotateOnWorldAxis(new T.Vector3(1, 0, 0), b.vz * dt);
+      ball.current.rotateOnWorldAxis(new T.Vector3(0, 0, 1), -b.vx * dt);
+    }
     if (!driving) state.count = 0;
     lights.current?.children.forEach((star, i) => {
       star.visible = i < state.count % 4 || (state.count > 0 && state.count % 4 === 0);
@@ -136,6 +166,28 @@ function Bumpers() {
       <mesh geometry={art.floor} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
+      <group ref={ball} name="Botsbal">
+        {['#ff5779', '#fff9db', '#ffbc21', '#fff9db', '#18c9fb', '#fff9db'].map((color, i) => (
+          <mesh key={i} rotation-y={(Math.PI * i) / 3} castShadow>
+            <sphereGeometry args={[1, 6, 14, 0, Math.PI / 3]} />
+            <meshLambertMaterial color={color} />
+          </mesh>
+        ))}
+      </group>
+      {[-1, 1].map((side) => (
+        <group key={side} position={[0, 0, 9.12 * side]}>
+          {[-1, 1].map((k) => (
+            <mesh key={k} position={[goalHalf * k, 1.45, 0]}>
+              <cylinderGeometry args={[0.17, 0.17, 2.9, 10]} />
+              <meshBasicMaterial color={side < 0 ? '#ff466f' : '#1ef8ff'} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.18, 0]}>
+            <boxGeometry args={[goalHalf * 2, 0.09, 1.1]} />
+            <meshBasicMaterial color={side < 0 ? '#ff466f' : '#1ef8ff'} />
+          </mesh>
+        </group>
+      ))}
       <group ref={lights}>
         {[-1.5, -0.5, 0.5, 1.5].map((i) => (
           <mesh key={i} position={[i * 1.41, 2.1, -9.17]} geometry={art.star} scale={1.18} visible={false}>

@@ -1,3 +1,6 @@
+import { meals, pets, type Companion, type Family } from './dino-care';
+import { release, ride, saddle } from './dino-ride';
+import { PLAYER_COLORS } from '../config';
 import { BallCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -250,7 +253,7 @@ export function Cows() {
 const DINO_COLORS = ['#7ed957', '#5ec8f2', '#ff9ecb', '#ffb020', '#b388ff'];
 const DINO_RADIUS = 0.32;
 
-type DinoInfo = { id: number; owner: number; color: string; start: Vec3; order: number };
+type DinoInfo = { id: number; joined?: number; owner: number; color: string; start: Vec3; order: number; friend?: Companion };
 
 function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => void }) {
   const body = useRef<RapierRigidBody>(null);
@@ -258,10 +261,24 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
   const legs = useRef<(THREE.Group | null)[]>([]);
   const tail = useRef<THREE.Group>(null);
   const id = useMemo(() => allocPropId(), []);
-  const s = useRef({ facing: 0, walk: 0, lastJump: 0, lastNoise: 0, hopAt: 0, cheepAt: 0, lostFor: 0, orphanFor: 0, tumble: 0, gone: false });
+  const s = useRef({
+    facing: 0,
+    walk: 0,
+    lastJump: 0,
+    lastNoise: 0,
+    hopAt: 0,
+    cheepAt: 0,
+    lostFor: 0,
+    orphanFor: 0,
+    tumble: 0,
+    gone: false
+  });
   const entryRef = useRef<PropEntry | null>(null);
   const target = useMemo(() => new THREE.Vector3(), []);
   const newborn = useRef(true);
+  const sign = useRef<THREE.Sprite>(null);
+  const seat = useRef<THREE.Mesh>(null);
+  const harness = useMemo(() => (info.friend ? saddle() : null), [info.friend]);
 
   useEffect(() => {
     const entry: PropEntry = {
@@ -282,8 +299,18 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
       onGrab: () => playCheep(body.current?.translation())
     };
     entryRef.current = entry;
-    return registerProp(entry);
-  }, [id]);
+    const remove = registerProp(entry);
+    const pet = info.friend ? { friend: info.friend, entry, slot: info.owner, eating: 0 } : null;
+    if (pet) pets.add(pet);
+    return () => {
+      if (pet) pets.delete(pet);
+      if (harness) {
+        release(harness);
+        harness.cue.map.dispose();
+      }
+      remove();
+    };
+  }, [id, harness, info]);
 
   useGameFrame((_, delta) => {
     const rb = body.current;
@@ -296,12 +323,34 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
     const t = rb.translation();
     const v = rb.linvel();
     const owner = players.get(info.owner);
+    if (
+      owner &&
+      info.joined !== undefined &&
+      useGame.getState().players.find((child) => child.slot === info.owner)?.joinedAt !== info.joined
+    ) {
+      c.gone = true;
+      onGone(info.id);
+      return;
+    }
     if (newborn.current) {
       newborn.current = false;
       rb.setLinvel({ x: 0, y: 6, z: 0 }, true);
       return;
     }
 
+    const fed = info.friend?.fed ?? 0;
+    if (yaw.current && harness && sign.current && seat.current) {
+      const size = THREE.MathUtils.damp(yaw.current.scale.x, 1 + fed * 0.39, 6, dt);
+      yaw.current.scale.setScalar(size);
+      seat.current.visible = fed === meals;
+      sign.current.visible = false;
+      yaw.current.userData.fed = fed;
+      yaw.current.userData.owner = info.owner;
+      if (c.tumble <= 0 && dt > 0) {
+        const angle = ride(harness, entry, owner, fed, sign.current, dt, c.facing);
+        if (angle !== undefined) c.facing = angle;
+      }
+    }
     if (c.tumble > 0) {
       c.tumble -= dt;
       if (c.tumble <= 0) {
@@ -309,15 +358,22 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
         rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
         rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
       }
-    } else if (entry.heldBy == null) {
+    } else if (entry.heldBy == null && !harness?.rider) {
       let vx = 0;
       let vz = 0;
       let vy = v.y;
       if (owner) {
         c.orphanFor = 0;
         const f = owner.facing;
-        const back = 1.4 + info.order * 1.1;
+        const back = 1.4 + info.order * 1.1 + fed * 0.34;
         target.set(owner.position.x - Math.sin(f) * back, 0, owner.position.z - Math.cos(f) * back);
+        // The saddle stays under a child who turns and jumps back to it.
+        // The little siblings can keep copying jumps as usual.
+        const wait =
+          fed === meals &&
+          distXZ(t.x, t.z, owner.position.x, owner.position.z) < 4.4 &&
+          (!owner.grounded || now-owner.jumpedAt < 240 || (t.x - owner.position.x) * Math.sin(f) + (t.z - owner.position.z) * Math.cos(f) > 0.3);
+        if (wait) target.set(t.x, 0, t.z);
         const d = distXZ(t.x, t.z, target.x, target.z);
         // Too far behind (owner flew off on a launch pad)? Catch up with a poof once they land.
         c.lostFor = d > 22 ? c.lostFor + dt : 0;
@@ -339,7 +395,7 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
         // copy the owner's jumps (a little after them, like ducklings)
         if (owner.jumpedAt > c.lastJump) {
           c.lastJump = owner.jumpedAt;
-          c.hopAt = now + 120 + info.order * 140;
+          c.hopAt = fed === meals ? 0 : now + 120 + info.order * 140;
         }
         if (owner.noiseAt > c.lastNoise) {
           c.lastNoise = owner.noiseAt;
@@ -381,9 +437,32 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
 
   const col = info.color;
   return (
-    <RigidBody ref={body} position={info.start} colliders={false} enabledRotations={[false, false, false]} linearDamping={0.2} angularDamping={0.6}>
+    <RigidBody
+      ref={body}
+      position={info.start}
+      colliders={false}
+      enabledRotations={[false, false, false]}
+      linearDamping={0.2}
+      angularDamping={0.6}
+    >
       <BallCollider args={[DINO_RADIUS]} density={0.6} friction={0.4} restitution={0.2} />
       <group ref={yaw} name="Babydino" position={[0, -DINO_RADIUS, 0]}>
+        {harness && (
+          <>
+            <mesh
+              ref={seat}
+              visible={false}
+              position={[0, 0.58, -0.12]}
+              scale={[0.31, 0.1, 0.23]}
+              material={lambert(PLAYER_COLORS[info.owner])}
+            >
+              <sphereGeometry args={[1, 10, 8]} />
+            </mesh>
+            <sprite ref={sign} position={[0, 1.42, 0]} visible={false}>
+              <spriteMaterial map={harness.cue.map} depthTest={false} toneMapped={false} />
+            </sprite>
+          </>
+        )}
         <mesh castShadow position={[0, 0.38, 0]} scale={[0.9, 0.85, 1.1]} material={lambert(col)}>
           <sphereGeometry args={[0.3, 12, 10]} />
         </mesh>
@@ -428,9 +507,25 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
 
 const MAX_PER_OWNER = 4; // One complete nest per child.
 
-export function BabyDinos() {
+export function BabyDinos({ family }: { family?: Family }) {
   const [dinos, setDinos] = useState<DinoInfo[]>([]);
   const nextId = useRef(1);
+
+  // Restore a fed companion beside its player after a map trip. Never transfer
+  // a pet to a new child who has taken a vacant slot, or to the classic park.
+  const returning = useMemo(() => new Set(family?.keys()), [family]);
+  useGameFrame(() => {
+    if (!family) return;
+    for (const slot of returning) {
+      const p = players.get(slot);
+      if (!p) continue;
+      returning.delete(slot);
+      const friend = family.get(slot);
+      if (friend?.fed && friend.joined === useGame.getState().players.find((child) => child.slot === slot)?.joinedAt) {
+        spawners.babyDino(slot, p.position.clone().add(new THREE.Vector3(0, 0.35, 1.6)));
+      } else family.delete(slot);
+    }
+  });
 
   useEffect(() => {
     spawners.babyDino = (owner, pos) => {
@@ -439,19 +534,30 @@ export function BabyDinos() {
       const { x, y, z } = worldPoint(pos);
       const start: Vec3 = [x, y + 0.6, z];
       const id = nextId.current++;
+      const joined = useGame.getState().players.find((child) => child.slot === owner)?.joinedAt;
+      const color = DINO_COLORS[id % DINO_COLORS.length];
+      let lead = family?.get(owner);
+      if (family && joined !== undefined && lead?.joined !== joined) {
+        lead = { joined, color, fed: 0 };
+        family.set(owner, lead);
+      }
       setDinos((list) => {
-        let next = list;
+        let next = list.filter((d) => d.owner !== owner || d.joined === joined);
         const mine = next.filter((d) => d.owner === owner);
-        if (mine.length >= MAX_PER_OWNER) next = next.filter((d) => d.id !== mine[0].id);
+        if (mine.length >= MAX_PER_OWNER) {
+          const oldest = mine.find((d) => !d.friend) ?? mine[0];
+          next = next.filter((d) => d !== oldest);
+        }
         let order = 0;
         while (next.some((d) => d.owner === owner && d.order === order)) order++;
-        return [...next, { id, owner, color: DINO_COLORS[id % DINO_COLORS.length], start, order }];
+        const friend = order === 0 ? lead : undefined;
+        return [...next, { id, joined, owner, color: friend?.color ?? color, start, order, friend }];
       });
     };
     return () => {
       spawners.babyDino = () => {};
     };
-  }, []);
+  }, [family]);
 
   const gone = (id: number) => setDinos((list) => list.filter((d) => d.id !== id));
 

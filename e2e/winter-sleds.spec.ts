@@ -69,6 +69,22 @@ test('Sneeuwberg: two sleds, manual jumps, a shared finish, rolling snow and tan
     await g.seconds(1.1);
   }
   expect((await poses('Sneeuwpop'))[2].shown).toBe(true);
+  const hat = () =>
+    page.evaluate(() => {
+      const hat = (window as any).__silly.scene.getObjectByName('Sneeuwmuts');
+      return hat.visible ? hat.userData.slot : -1;
+    });
+  await g.tap('Slash');
+  await g.seconds(0.4);
+  expect(await hat()).toBe(1);
+  // Separate, then meet on foot. Staying together mustn't keep passing it.
+  await g.hold('ArrowRight', 0.73);
+  await g.seconds(0.24);
+  const a0 = await g.player(0),
+    b1 = await g.player(1);
+  await g.hold('KeyD', (b1.x - a0.x) / 8.5);
+  await g.seconds(0.45);
+  expect(await hat()).toBe(0);
   for (const [i, mark] of (await poses('Schaatsacht')).entries()) {
     await place(i % 2, mark.x, 1, mark.z);
     await g.seconds(0.26);

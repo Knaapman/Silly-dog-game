@@ -8,6 +8,21 @@ Kies daarna Dromenland. De walvis ligt recht vooruit, het grote konijn links ach
 
 Een nieuw spel opent Dromenland na zes verschillende ontdekkingen. Een losse download kan eigen browseropslag krijgen. Bewaar de bestaande installatie en het oude bestand.
 
+## Nieuwe speelproef met de kinderen
+
+Voor Mike, vooraf. Laat de kinderen bij het nest zelf kiezen waar ze heen gaan. Loop daarna op de Bouwplaats naar het groene veld links van de ingang. Geef de ander de vrachtwagen. Kijk of de rollen vanzelf wisselen. Laat ze op de Kermis elk een botsauto kiezen. Eindig op een plek die ze zelf nog eens willen bezoeken. Vraag één keer “Wat wil je nu proberen?” en wacht af.
+
+| Proef | Wat viel op | Keuze en herkansing |
+| --- | --- | --- |
+| Na het uitkomen terug naar de babydino | De kleintjes volgden en sprongen mee. Het kind kon er weinig aan veranderen. | Drie appels laten de oudste groeien. Spring op het zadel of houd stilstaand de roepknop vast. Roep voor een sprong en stap met springen af. Een gevoerde dino gaat tijdens die speelsessie mee via de kaart tussen de parkgebieden. |
+| Een eigen speeltoestel bouwen | De werkbank maakte één rij. Een truck kon daar geen losse muur afleveren. | Een apart veld van twintig vakken bewaart de bouwsels lokaal. De hamer of een lege truck sloopt een kolom. Vang de stukken. Land vanaf een geel springblok op een ander dak. Een reeks op verschillende springblokken geeft steeds meer hoogte. De oude rij en de huizen blijven staan. |
+| Sturen als tweede kind op de walvis | De passagier kon roepen maar geen richting kiezen. De eerste zeepbel stond net buiten bereik. | De passagier wijst met de stick en roept. De eerste bel hangt naast de opstapplek. Spuit bellen stuk of vlieg erdoor met het konijn of eigen vleugels. De volgorde bepaalt de tekening. Na zes sterren sluit de figuur en even later kun je opnieuw beginnen. |
+| Nog een rondje botsauto’s | Beide bestuurders konden achter hetzelfde licht aan. | De bal kaatst tegen de muur en rolt na een doelpunt opnieuw het midden in. Na samenspel krijgen de betrokken kinderen hartjes. Het lichtspel gaat door. |
+| Nog iets proberen na voeren of bouwen | Het kalf bleef op zijn plek en de sneeuwpop zwaaide. | Gevoerde dieren volgen even en springen mee. Roep bij de complete sneeuwpop of ren ertegenaan. Geef de sneeuwmuts door bij het aantikken. Om terug te tikken moet je eerst uit elkaar. |
+| Vooruitkijken op snelheid | Op een zitplaats leest de camera een stilstaand lichaam. | De camera gebruikt ook voor de kijkafstand de beweging van het voertuig, bij samen en apart spelen. |
+
+Let thuis op het moment waarop een kind de dino probeert te berijden. Ziet het het zadel en lukt het zonder hulp? Kijk bij de bouwplaats of de doorzichtige steen laat zien waar het blok komt en of de kinderen ook elkaars bouwwerken laten staan. Let bij de walvis op wie de passagier wil zijn. De reacties van kinderen zijn nog onbekend.
+
 ## Wat veranderde
 
 Op de walvis en het grote konijn bepaalt de eerste opstapper de richting. De kroon en de kleur van de aanwijzing laten zien wie dat is. Springen vasthouden laat je stijgen, loslaten laat je dalen. Met de kopstootknop stap je af. Op een tablet verschijnt tijdens de vlucht een pijl omlaag, ook bij eenvoudige besturing. De volgende passagier krijgt de kroon. Alle vier kunnen de fontein of de versnelling activeren. Probeer sterren te besproeien of de twee kleine konijnen onderweg mee te krijgen.

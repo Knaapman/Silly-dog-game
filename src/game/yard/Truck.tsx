@@ -1,3 +1,4 @@
+import { lotTarget } from './lot';
 import { CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -7,7 +8,7 @@ import { useGameFrame, gameClock } from '../clock';
 import { HAMSTER_GROUPS } from '../collision';
 import { emit, burstConfetti, ring, poof } from '../fx';
 import { getInput, rumble, type SourceId } from '../input';
-import { boarded, readyToHopOff, canBoard, debugInfo, players, rider, type PlayerRuntime } from '../runtime';
+import { vehicleMotion, boarded, readyToHopOff, canBoard, debugInfo, players, rider, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
 import { discover } from '../village/book';
 import type { BuildGame } from './Yard';
@@ -65,6 +66,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
   const cart = useMemo(
     () => ({
       ...home,
+      motion: new T.Vector3(),
       vx: 0,
       vz: 0,
       turn: 0,
@@ -85,6 +87,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
   const seat = useMemo(() => new T.Vector3(), []);
 
   useEffect(() => {
+    vehicleMotion.set(cart, cart.motion);
     debugInfo[name] = cart;
     game.fleet.push(cart);
     return () => {
@@ -173,10 +176,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
     const tooClose =
       other && near(other.x, other.z, 2.88) && Math.hypot(s.x - other.x, s.z - other.z) > Math.hypot(x - other.x, z - other.z);
     const hit =
-      tooClose ||
-      blocked(x, z) ||
-      near(-6, -7, 2.93) ||
-      (game.bricks.length && near(-1, -4, 2.36) && Math.hypot(s.x + 1, s.z + 4) > 2.35);
+      tooClose || blocked(x, z) || near(-6, -7, 2.93) || (game.bricks.length && near(-1, -4, 2.36) && Math.hypot(s.x + 1, s.z + 4) > 2.35);
     if (hit) {
       s.vx *= -0.47;
       s.vz *= -0.47;
@@ -200,6 +200,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
       rumble(driver.source as SourceId, 0.33, 0.31, 133);
     }
 
+    s.motion.set(s.vx, 0, s.vz);
     const vehicle = model.current,
       travel = Math.hypot(s.vx, s.vz);
     s.turn += (travel * dt) / 0.521;
@@ -225,7 +226,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
     if (driver && s.cargo >= 0 && t - s.tip > 0.7 && tipAtHouse(s.x, s.z)) {
       s.cargo = -1;
       s.tip = t;
-    } else if (driver && s.cargo >= 0 && t - s.tip > 0.7 && (cue || near(-1, -4, 3.8 + help))) {
+    } else if (driver && s.cargo >= 0 && t - s.tip > 0.7 && ((cue && lotTarget(s.x, s.z, s.yaw, true) < 0) || near(-1, -4, 3.8 + help))) {
       seat.set(s.x - 0.99 * fx, ground + 1.788, s.z - 0.99 * fz);
       if (
         game.add(
@@ -256,11 +257,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
       const color = (i + 1) % blocks.length;
       const receiver = game.fleet.find(
         (c) =>
-          c &&
-          c.riders.length &&
-          c.cargo < 0 &&
-          t - c.tip >= 0.695 &&
-          Math.hypot(px - c.x, pz - c.z) < 2.414 + assistance(c.riders[0].slot)
+          c && c.riders.length && c.cargo < 0 && t - c.tip >= 0.695 && Math.hypot(px - c.x, pz - c.z) < 2.414 + assistance(c.riders[0].slot)
       );
       if (receiver) receiver.cargo = color;
       else {
@@ -331,13 +328,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
       </RigidBody>
       <group ref={supplies}>
         {bundles.map(([x, z], i) => (
-          <mesh
-            key={i}
-            geometry={blocks[(i + 1) % blocks.length]}
-            position={[x, 0.533, z]}
-            rotation-y={i % 2 ? 0.24 : -0.18}
-            castShadow
-          >
+          <mesh key={i} geometry={blocks[(i + 1) % blocks.length]} position={[x, 0.533, z]} rotation-y={i % 2 ? 0.24 : -0.18} castShadow>
             <meshLambertMaterial vertexColors />
           </mesh>
         ))}

@@ -67,3 +67,44 @@ export function clawAim(seconds: number, round: number, expert: boolean, misses:
   const tolerance = expert ? 0.43 : Math.min(1.16, 0.71 + misses * 0.15);
   return { x, target, aligned: Math.abs(target - x) <= tolerance };
 }
+
+export const goalHalf = 3.6;
+export const kickoff = () => ({ x: 0, z: 0, vx: 0, vz: 0, assists: new Set<number>() });
+
+// A light ball can be passed or banked without deflecting the car away
+// from its light hunt. A soft inward rebound keeps corners playable.
+export function stepBall(ball: ReturnType<typeof kickoff>, cars: (Car & { driver: { slot: number } | null })[], dt: number) {
+  const edge = court.half - 1.15;
+  for (const car of cars) {
+    const dx = ball.x - car.x,
+      dz = ball.z - car.z,
+      gap = Math.hypot(dx, dz);
+    if (gap >= rubber + 1) continue;
+    const nx = gap ? dx / gap : Math.sin(car.yaw),
+      nz = gap ? dz / gap : Math.cos(car.yaw);
+    ball.x = car.x + nx * (rubber + 1);
+    ball.z = car.z + nz * (rubber + 1);
+    const closing = (car.vx - ball.vx) * nx + (car.vz - ball.vz) * nz;
+    if (closing <= 0) continue;
+    if (car.driver) ball.assists.add(car.driver.slot);
+    ball.vx += closing * nx * 1.65;
+    ball.vz += closing * nz * 1.65;
+  }
+  const brake = Math.exp(-0.86 * dt) * Math.min(1, 24 / Math.max(1, Math.hypot(ball.vx, ball.vz)));
+  ball.vx *= brake;
+  ball.vz *= brake;
+  ball.x += ball.vx * dt;
+  ball.z += ball.vz * dt;
+  if (Math.abs(ball.x) > edge) {
+    const side = Math.sign(ball.x);
+    ball.x = side * edge;
+    ball.vx = -side * Math.max(4, Math.abs(ball.vx) * 0.84);
+  }
+  if (Math.abs(ball.z) > edge) {
+    const side = Math.sign(ball.z);
+    if (Math.abs(ball.x) < goalHalf) return side;
+    ball.z = side * edge;
+    ball.vz = -side * Math.max(4, Math.abs(ball.vz) * 0.84);
+  }
+  return 0;
+}

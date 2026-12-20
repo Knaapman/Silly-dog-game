@@ -1,0 +1,56 @@
+import { test, expect } from '@playwright/test';
+import { Game } from './game';
+
+test('hatch, walk through the orchard, ride, hop off and take the grown dinosaur home', async ({ page }) => {
+  const g = new Game(page);
+  await g.open();
+  await page.evaluate(() => (window as any).__silly.useSettings.getState().set({ quality: 'low', buddy: false }));
+  await g.state("g=>g.start('kb1',false,-4)");
+  await g.seconds(1);
+  await page.locator('[title="Sound off"]').click();
+  const pet = () =>
+    page.evaluate(() => {
+      const api = (window as any).__silly;
+      const p = api.runtime.players.get(0);
+      const d = api.scene.getObjectByName('Babydino');
+      return { x: p.position.x, z: p.position.z, y: p.position.y, riding: p.isLaunched(), size: d?.scale.x, ...d?.userData };
+    });
+  await page.keyboard.down('KeyA');
+  await page.keyboard.down('KeyW');
+  await g.seconds(1.02);
+  await page.keyboard.up('KeyA');
+  await g.seconds(0.26);
+  await page.keyboard.up('KeyW');
+  await g.seconds(0.5);
+  expect(await pet()).toMatchObject({ fed: 0 });
+  await g.hold('KeyA', 1.43);
+  await g.seconds(1.1);
+  expect(await pet()).toMatchObject({ fed: 3, riding: false });
+  expect((await pet()).size).toBeGreaterThan(2);
+  await g.seconds(1 / 60, true);
+  await page.keyboard.down('KeyD');
+  await g.tap('Space');
+  await g.seconds(0.2);
+  await page.keyboard.up('KeyD');
+  await g.seconds(0.62);
+  expect((await pet()).riding, JSON.stringify(await pet())).toBe(true);
+  await g.tap('Space');
+  await g.seconds(1.6);
+  expect((await pet()).riding).toBe(false);
+  await g.hold('KeyR', 0.72);
+  const aboard = await pet();
+  expect(aboard.riding, JSON.stringify(aboard)).toBe(true);
+  await g.hold('KeyS', 0.84);
+  expect((await pet()).z).toBeGreaterThan(aboard.z + 5);
+  await g.tap('KeyR');
+  await g.seconds(0.19);
+  expect((await pet()).y).toBeGreaterThan(aboard.y + 0.5);
+  await g.tap('Space');
+  await g.seconds(1.3);
+  expect((await pet()).riding).toBe(false);
+  await page.keyboard.press('v');
+  await page.locator('[data-place=home]').click();
+  await g.seconds(1.8);
+  expect(await pet()).toMatchObject({ fed: 3, riding: false });
+  g.expectNoErrors();
+});

@@ -22,11 +22,15 @@ function newBalls() {
   return art.balls.map(([x, , z]) => ({ x, z, r: 0.65, turnX: 0, turnZ: 0, part: -1, start: 0, trail: 0 }));
 }
 function Snowman() {
+  const hat = useRef<T.Mesh>(null);
   const body = useRef<T.Group>(null),
     loose = useRef<T.Group>(null);
   const bounced = useRef(new WeakMap<PlayerRuntime, number>());
   const layers = useMemo(() => [0, 1, 2].map(art.layer), []);
   const state = useRef({
+    wearer: null as PlayerRuntime | null,
+    frozenUntil: 0,
+    touching: new Set<PlayerRuntime>(),
     pieces: newBalls(),
     count: 0,
     reset: 0,
@@ -49,6 +53,35 @@ function Snowman() {
     const toy = body.current;
     toy.rotation.z = Math.sin(t * 5) * 0.043;
     toy.position.y = Math.max(0, s.wave - t) * Math.abs(Math.sin((s.wave - t) * 8)) * 0.5;
+    // A snowman hat can be passed by running into a friend. Only a
+    // fresh meeting counts, so it never bounces between stationary kids.
+    if (hat.current) {
+      const owner = s.wearer;
+      if (owner && (t > s.frozenUntil || players.get(owner.slot) !== owner || !playing(owner))) s.wearer = null;
+      if (s.wearer) {
+        for (const q of players.values()) {
+          if (!playing(q) || q.position.distanceTo(s.wearer.position) > 1.94) {
+            s.touching.delete(q);
+          } else if (q !== s.wearer && !s.touching.has(q) && !q.isLaunched()) {
+            s.touching.add(s.wearer);
+            s.touching.add(q);
+            s.wearer = q;
+            s.frozenUntil = t + 12;
+            emit('puff', q.position, { color: snow, count: 15, up: 3 });
+            playGiggle(q.position);
+            break;
+          }
+        }
+      }
+      const child = s.wearer;
+      hat.current.visible = !!child;
+      if (child) {
+        hat.current.position.copy(child.position);
+        hat.current.position.y += 1.43 * child.size + 0.24;
+        hat.current.rotation.set(0, child.facing, Math.sin(t * 7) * 0.14);
+        hat.current.userData.slot = child.slot;
+      }
+    }
     // Push a ball from behind to grow it. Calling at the footprint also
     // brings one home, so the partner at the centre can help from one spot.
     for (const p of players.values()) {
@@ -67,6 +100,13 @@ function Snowman() {
       const call = near(p, -8, -4) < 2.9 && p.noiseAt > 0 && p.noiseAt > s.lastCall && gameNow() - p.noiseAt < 120;
       if (call) s.lastCall = p.noiseAt;
       if (s.count === 3) {
+        if (s.reset > 0 && !s.wearer && (call || (near(p, -8, -4) < 1.9 && Math.hypot(p.velocity.x, p.velocity.z) > 3))) {
+          s.wearer = p;
+          s.frozenUntil = t + 12;
+          s.touching.clear();
+          for (const q of players.values()) if (q.position.distanceTo(p.position) <= 1.94) s.touching.add(q);
+          emit('puff', p.position, { color: snow, count: 18, up: 4 });
+        }
         if (call && s.reset > 0) {
           s.wave = t + 1.5;
           playGiggle(p.position);
@@ -159,6 +199,9 @@ function Snowman() {
   });
   return (
     <>
+      <mesh ref={hat} geometry={layers[2]} name="Sneeuwmuts" visible={false} scale={0.65}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
       <group name="Sneeuwpop" ref={body} position={[-8, 0, -4]}>
         {layers.map((geo, i) => (
           <mesh key={i} position-y={[1.04, 2.52, 3.98][i]} geometry={geo} visible={false} castShadow>
