@@ -3,7 +3,7 @@ import type { PropEntry } from '../runtime';
 import { worldPoint } from '../worldspace';
 
 export const meals = 3;
-export type Companion = { joined: number; color: string; fed: number };
+export type Companion = { resident?:number; joined: number; color: string; fed: number };
 export type Family = Map<number, Companion>;
 export type Pet = { friend: Companion; entry: PropEntry; slot: number; eating: number };
 

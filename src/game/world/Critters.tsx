@@ -1,3 +1,4 @@
+import {home,adopt,care} from '../play/Companions';
 import { meals, pets, type Companion, type Family } from './dino-care';
 import { release, ride, saddle } from './dino-ride';
 import { PLAYER_COLORS } from '../config';
@@ -278,6 +279,7 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
   const newborn = useRef(true);
   const sign = useRef<THREE.Sprite>(null);
   const seat = useRef<THREE.Mesh>(null);
+  const hat = useRef<THREE.Group>(null);
   const harness = useMemo(() => (info.friend ? saddle() : null), [info.friend]);
 
   useEffect(() => {
@@ -296,7 +298,14 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
         body.current?.setEnabledRotations(true, true, true, true);
         playCheep(body.current?.translation());
       },
-      onGrab: () => playCheep(body.current?.translation())
+      onGrab: (slot) => {
+        playCheep(body.current?.translation());
+        if(info.friend&&slot===info.owner&&body.current){
+          const q=body.current.translation();
+          emit('heart',[q.x,q.y+1,q.z],{count:7,up:2});
+          return false;
+        }
+      }
     };
     entryRef.current = entry;
     const remove = registerProp(entry);
@@ -345,6 +354,12 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
       seat.current.visible = fed === meals;
       sign.current.visible = false;
       yaw.current.userData.fed = fed;
+      const n=info.friend?.resident;
+      if(n!==undefined){
+        const resident=home(info.owner).residents[n];
+        if(resident&&resident.fed!==fed)care(info.owner,n,{fed});
+        hat.current?.children.forEach((m,j)=>m.visible=resident?.hat===j+1);
+      }
       yaw.current.userData.owner = info.owner;
       if (c.tumble <= 0 && dt > 0) {
         const angle = ride(harness, entry, owner, fed, sign.current, dt, c.facing);
@@ -447,6 +462,11 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
     >
       <BallCollider args={[DINO_RADIUS]} density={0.6} friction={0.4} restitution={0.2} />
       <group ref={yaw} name="Babydino" position={[0, -DINO_RADIUS, 0]}>
+        {harness&&<group ref={hat} position={[0,1.05,.21]}>
+         <mesh visible={false}><coneGeometry args={[.21,.38,8]}/><meshLambertMaterial color="#ff6699"/></mesh>
+         <mesh visible={false}><cylinderGeometry args={[.19,.25,.19,10]}/><meshLambertMaterial color="#39dcbc"/></mesh>
+         <mesh visible={false}><torusGeometry args={[.2,.068,7,10]}/><meshLambertMaterial color="#ffdb31"/></mesh>
+        </group>}
         {harness && (
           <>
             <mesh
@@ -511,19 +531,28 @@ export function BabyDinos({ family }: { family?: Family }) {
   const [dinos, setDinos] = useState<DinoInfo[]>([]);
   const nextId = useRef(1);
 
-  // Restore a fed companion beside its player after a map trip. Never transfer
-  // a pet to a new child who has taken a vacant slot, or to the classic park.
-  const returning = useMemo(() => new Set(family?.keys()), [family]);
-  useGameFrame(() => {
-    if (!family) return;
-    for (const slot of returning) {
-      const p = players.get(slot);
-      if (!p) continue;
-      returning.delete(slot);
-      const friend = family.get(slot);
-      if (friend?.fed && friend.joined === useGame.getState().players.find((child) => child.slot === slot)?.joinedAt) {
-        spawners.babyDino(slot, p.position.clone().add(new THREE.Vector3(0, 0.35, 1.6)));
-      } else family.delete(slot);
+  // Slots persist across visits. Rebind a resident to the current player
+  // only after they have finished choosing their colour and animal.
+  const restoring=useRef(false);
+  useGameFrame(()=>{
+    if(!family)return;
+    for(const child of useGame.getState().players){
+      const slot=child.slot,p=players.get(slot);
+      if(!p||child.bot||child.picking||child.asleep)continue;
+      const h=home(slot),friend=family.get(slot);
+      const lead=dinos.find(d=>d.owner===slot&&d.friend);
+      if(lead&&lead.friend?.resident===h.active&&lead.joined===child.joinedAt)continue;
+      if(lead){
+        setDinos(list=>list.filter(d=>d.owner!==slot));
+        family.delete(slot);
+      }
+      const saved=h.residents[h.active];
+      if(!saved){family.delete(slot);continue;}
+      if(!friend||friend.resident!==h.active||friend.joined!==child.joinedAt)
+        family.set(slot,{...saved,resident:h.active,joined:child.joinedAt});
+      restoring.current=true;
+      try{spawners.babyDino(slot,p.position.clone().add(new THREE.Vector3(0,.35,1.6)));}
+      finally{restoring.current=false;}
     }
   });
 
@@ -536,13 +565,17 @@ export function BabyDinos({ family }: { family?: Family }) {
       const id = nextId.current++;
       const joined = useGame.getState().players.find((child) => child.slot === owner)?.joinedAt;
       const color = DINO_COLORS[id % DINO_COLORS.length];
+      if(family&&!restoring.current&&joined!==undefined)adopt(owner,color);
       let lead = family?.get(owner);
       if (family && joined !== undefined && lead?.joined !== joined) {
-        lead = { joined, color, fed: 0 };
+        const h=home(owner);
+        lead={joined,color,fed:0,...h.residents[h.active],resident:h.active};
         family.set(owner, lead);
       }
+      const restored=restoring.current;
       setDinos((list) => {
         let next = list.filter((d) => d.owner !== owner || d.joined === joined);
+        if(restored&&next.some(d=>d.owner===owner&&d.friend))return next;
         const mine = next.filter((d) => d.owner === owner);
         if (mine.length >= MAX_PER_OWNER) {
           const oldest = mine.find((d) => !d.friend) ?? mine[0];

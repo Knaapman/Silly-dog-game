@@ -1,3 +1,4 @@
+import {Gardens} from './play/Gardens';
 import {WorldItems,type Pockets} from './play/WorldItems';
 import { ParkSecrets } from './lands/ParkSecrets';
 import { WhisperPass } from './lands/WhisperPass';
@@ -694,7 +695,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
     <DistrictModels x={area.x} z={area.z} name={'World '+b.name}>
       <Contained>
         {b.id===VILLAGE ? <>
-          <Streets /><House /><Market /><Playtime /><Talents />
+          <Gardens/><Streets /><House /><Market /><Playtime /><Talents />
           <Station /><Surprises/><Friends/><FireTruck/><Festival/><PortraitGarden/><PostCat /><WishGate /><Souvenir />
         </> : theme&&Toy ? <><LandFrame/><Toy/></> :
           b.id===-9 ? <Wildwood/> : b.id===YARD ? <><Yard/><LandFrame/></> : <Dreamland/>}

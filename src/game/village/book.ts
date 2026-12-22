@@ -1,3 +1,4 @@
+import { clearHomes } from '../play/Companions';
 import {recordPlay} from '../playStats';
 import {clearSky} from '../sky/state';
 import { resetBeacon } from '../quests/BeaconProgress';
@@ -99,6 +100,7 @@ export const useBook = create<Book>((set) => ({
     removeKey(key);
     useVillageMemory.getState().reset();
     resetBuildings();
+    clearHomes();
     removeKey(albumKey);
     for (let i = 0; i < 4; i++) for (const id of finds) removeKey('memory:' + i + ':' + id);
     removeKey('quilt:v1');

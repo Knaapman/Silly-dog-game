@@ -1,0 +1,27 @@
+import { test, expect } from '@playwright/test';
+import { Game } from './game';
+test('pick from the toy chest, walk to a plot and set it down without altering a sibling garden', async ({ page }) => {
+  const g = new Game(page);
+  await g.open();
+  await page.evaluate(() => (window as any).__silly.useSettings.getState().set({ quality: 'low', buddy: false }));
+  await g.state("g=>g.start('kb1',false,-1)");
+  await g.seconds(1);
+  const plots = () => page.evaluate(() => (window as any).__silly.runtime.debugInfo.gardens.getState().homes);
+  await g.teleport(0, -15, 1, -22.55);
+  await g.seconds(0.5);
+  await g.hold('KeyS', 0.41);
+  await g.seconds(0.3);
+  await g.tap('KeyR');
+  await g.seconds(0.2);
+  expect((await plots())[0].shelf, JSON.stringify(await g.player())).toBe(1);
+  await g.tap('KeyQ');
+  await g.hold('KeyD', 0.39);
+  await g.hold('KeyW', 0.4);
+  await g.seconds(0.45);
+  await g.tap('KeyQ');
+  await g.seconds(0.4, true);
+  const h = await plots();
+  expect(h[0].plots).toContain(1);
+  expect(h[1].plots).not.toContain(1);
+  g.expectNoErrors();
+});

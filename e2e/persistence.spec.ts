@@ -73,11 +73,18 @@ test('a broken save never stops the game: junk in every saved thing, and it star
   await ready(page);
   // every key the game saves, filled with something it didn't write: half-written JSON, wrong types, nulls
   const keys = ['animals:v1', 'coats:v1', 'hunt:v1', 'photos:v1', 'playlog:v1', 'progress:v1', 'settings:v1', 'sled:v1', 'stickers:v1'];
-  const junk = ['{"half', 'null', '42', '"text"', '[null,{"start":5},[1,2]]', '{"round":"x","found":7,"starsEver":-3,"best":"far","speed":9,"quality":"max"}'];
-  await page.evaluate(
-    ([keys, junk]) => keys.forEach((k, i) => localStorage.setItem('silly-park:' + k, junk[i % junk.length])),
-    [keys, junk] as const
-  );
+  const junk = [
+    '{"half',
+    'null',
+    '42',
+    '"text"',
+    '[null,{"start":5},[1,2]]',
+    '{"round":"x","found":7,"starsEver":-3,"best":"far","speed":9,"quality":"max"}'
+  ];
+  await page.evaluate(([keys, junk]) => keys.forEach((k, i) => localStorage.setItem('silly-park:' + k, junk[i % junk.length])), [
+    keys,
+    junk
+  ] as const);
   await page.reload();
   await ready(page);
   await page.evaluate(() => {
@@ -106,38 +113,57 @@ test('a broken save never stops the game: junk in every saved thing, and it star
   expect(errors).toEqual([]);
 });
 
-test('A pet and the furniture return after reloading the neighbourhood', async ({page})=>{
-  const play=async()=>{
+test('A pet and the furniture return after reloading the neighbourhood', async ({ page }) => {
+  const play = async () => {
     await page.waitForFunction(() => !!(window as any).__silly?.scene?.getObjectByName('World De buurt'));
-    await page.getByLabel('Play',{exact:true}).click();
+    await page.getByLabel('Play', { exact: true }).click();
     await page.getByTestId('animal-picker-go-0').click();
-    await page.waitForFunction(()=>!!(window as any).__silly.runtime.debugInfo.home && !!(window as any).__silly.runtime.players.get(0)?.getBody());
+    await page.waitForFunction(
+      () => !!(window as any).__silly.runtime.debugInfo.home && !!(window as any).__silly.runtime.players.get(0)?.getBody()
+    );
   };
   await page.goto('/');
   await play();
-  for(const [x,z,id] of [[-10,-12,'pets'],[-11.9,-10,'pieces']] as const){
-    await page.evaluate(([x,z])=>{
-      const body=(window as any).__silly.runtime.players.get(0).getBody();
-      body.setTranslation({x,y:1,z},true);
-      body.setLinvel({x:0,y:0,z:0},true);
-    },[x,z]);
-    await page.waitForFunction(([x,z])=>{
-      const p=(window as any).__silly.runtime.players.get(0);
-      return Math.hypot(p.position.x-x,p.position.z-z)<1 && p.grounded;
-    },[x,z]);
+  for (const [x, z, id] of [
+    [-10, -12, 'pets'],
+    [-11.9, -10, 'pieces']
+  ] as const) {
+    await page.evaluate(
+      ([x, z]) => {
+        const body = (window as any).__silly.runtime.players.get(0).getBody();
+        body.setTranslation({ x, y: 1, z }, true);
+        body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      },
+      [x, z]
+    );
+    await page.waitForFunction(
+      ([x, z]) => {
+        const p = (window as any).__silly.runtime.players.get(0);
+        return Math.hypot(p.position.x - x, p.position.z - z) < 1 && p.grounded;
+      },
+      [x, z]
+    );
     await page.keyboard.press('r');
-    await page.waitForFunction((id)=>JSON.parse(localStorage.getItem('silly-park:home:v1')||'{}')[id]?.[0]===1,id);
+    await page.waitForFunction((id) => JSON.parse(localStorage.getItem('silly-park:home:v1') || '{}')[id]?.[0] === 1, id);
   }
   await page.reload();
   await play();
-  expect(await page.evaluate(()=>(window as any).__silly.runtime.debugInfo.home)).toEqual({stage:0,pieces:[1,0],pets:[1,0,0,0]});
+  expect(await page.evaluate(() => (window as any).__silly.runtime.debugInfo.home)).toEqual({
+    stage: 0,
+    pieces: [1, 0],
+    pets: [1, 0, 0, 0]
+  });
 });
 
 test('Stadia mapping survives reopening the game alongside HORI', async ({ page }) => {
   // The deterministic simulation disables storage, so use the real game here.
   await page.addInitScript(() => {
     const pads = ['Generic Bluetooth Controller', 'HORIPAD S'].map((id, index) => ({
-      id, index, mapping: 'standard', connected: true, axes: [0,0,0,0],
+      id,
+      index,
+      mapping: 'standard',
+      connected: true,
+      axes: [0, 0, 0, 0],
       buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 }))
     }));
     navigator.getGamepads = () => pads as unknown as Gamepad[];
@@ -153,10 +179,14 @@ test('Stadia mapping survives reopening the game alongside HORI', async ({ page 
   await page.getByLabel('Indeling 1').selectOption('stadia');
   const first = page.locator('[data-pad="0"]');
   await first.getByText('Stadia instellen', { exact: true }).click();
-  const press = (i: number, down: boolean) => page.evaluate(([i, down]) => {
-    Object.assign(navigator.getGamepads()[0]!.buttons[i], { pressed: down, value: Number(down) });
-  }, [i, down] as const);
-  for (const raw of [2,0,3,1]) {
+  const press = (i: number, down: boolean) =>
+    page.evaluate(
+      ([i, down]) => {
+        Object.assign(navigator.getGamepads()[0]!.buttons[i], { pressed: down, value: Number(down) });
+      },
+      [i, down] as const
+    );
+  for (const raw of [2, 0, 3, 1]) {
     await expect(first.getByRole('status')).toContainText('Druk op');
     await press(raw, true);
     await expect(first.getByRole('status')).toContainText('Laat de knop los');
@@ -168,4 +198,24 @@ test('Stadia mapping survives reopening the game alongside HORI', async ({ page 
   await expect(page.locator('[data-pad="1"] [data-layout=switch]')).toContainText('A rechts');
   await press(2, true);
   await expect(first.locator('[data-button="0"]')).toHaveAttribute('data-lit', 'true');
+});
+
+test('a saved colour garden and its grown companion return after reopening the park', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => !!(window as any).__silly?.useGame);
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'silly-park:play:garden:v1:0',
+      JSON.stringify({ active: 0, residents: [{ color: '#f099ee', hat: 2, fed: 3 }], plots: [1, 6, 10] })
+    );
+  });
+  await page.reload();
+  await page.waitForFunction(() => !!(window as any).__silly?.useGame);
+  await page.evaluate(() => (window as any).__silly.useGame.getState().start('kb1', false, -1));
+  await page.waitForFunction(() => (window as any).__silly?.scene?.getObjectByName('Babydino')?.userData.fed === 3, null, {
+    timeout: 60000
+  });
+  const h = await page.evaluate(() => (window as any).__silly.runtime.debugInfo.gardens.getState().homes);
+  expect(h[0].plots.slice(0, 3)).toEqual([1, 6, 10]);
+  expect(h[1].residents).toHaveLength(0);
 });
