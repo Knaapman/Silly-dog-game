@@ -66,7 +66,7 @@ export function GrandpaSplash() {
     if (s.who && (!near.includes(s.who) || t > s.away)) s.who = null;
     if (on)
       for (const p of near) {
-        if (!s.who && !carried(p) && canBoard(p) && p.position.distanceTo(opa.position) < 2.8 && take(p, 'lick')) {
+        if (!s.who && !carried(p) && canBoard(p) && Math.hypot(p.position.x-opa.position.x,p.position.z-opa.position.z) < 3.4 && take(p, 'lick')) {
           s.who = p;
           s.away = t + 6;
           playGiggle(p.position);
