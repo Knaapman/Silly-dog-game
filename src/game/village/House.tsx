@@ -115,6 +115,7 @@ function Grandpa() {
   const snore = useRef<T.Mesh>(null);
   const alarm = useRef(-Infinity);
   const nextSnore = useRef(0);
+  const stroll=useRef(-100);
 
   useGameFrame((_, dt) => {
     if (!dt || !bear.current || !snore.current || !eyes.current || !paws.current || !kiss.current) return;
@@ -130,9 +131,16 @@ function Grandpa() {
       alarm.current=t;
       return;
     }
+    // A little walk outside the chair, only between visits and cart rides.
+    if(t-stroll.current>42&&t-alarm.current>12&&t-trip.start>12&&t>23&&game.phase==='play'&&
+      ![...players.values()].some(p=>p.position.distanceTo(grandpa)<6))stroll.current=t;
+    const walking=Math.min(1,(t-stroll.current)/9);
+    const step=Math.sin(Math.PI*walking);
+    bear.current.position.x=grandpa.x-2.4*step*step;
+    bear.current.position.z=grandpa.z+3*step;
     const age = t - alarm.current;
     const elapsed = t - hug.current;
-    const awake = age < 6 || elapsed < 1.85;
+    const awake = walking<1 || age < 6 || elapsed < 1.85;
     const squeeze = elapsed < 1.85 ? Math.sin((Math.PI * elapsed) / 1.85) : 0;
     for (const paw of paws.current.children) {
       paw.rotation.x = -0.5 - (awake ? 0.53 : 0) - 0.48 * squeeze;
@@ -147,7 +155,7 @@ function Grandpa() {
     }
     const wobble = Math.sin(t * 2.35);
     const jump = awake ? Math.abs(Math.sin(age * 7.9)) * Math.exp(-2.2 * age) : 0;
-    bear.current.position.y = grandpa.y + (awake ? 0.11 + 1.35 * jump : 0.043 * wobble);
+    bear.current.position.y = grandpa.y - step*(.9+.08*Math.sin(10*t)) + (awake ? 0.11 + 1.35 * jump : 0.043 * wobble);
     bear.current.rotation.z = awake ? 0.07 * Math.sin(age * 6) : -0.14 - 0.035 * wobble;
     bear.current.rotation.x = 0.19 * squeeze;
     eyes.current.scale.y = awake && squeeze < 0.82 ? 1 : 0.155;
@@ -158,7 +166,7 @@ function Grandpa() {
     // Each child gets the same chance to make friends with Grandpa, even if
     // someone else woke him first. The hug never freezes or grabs an animal.
     for (const p of players.values()) {
-      const d = Math.hypot(p.position.x - grandpa.x, p.position.z - grandpa.z);
+      const d = Math.hypot(p.position.x - bear.current.position.x, p.position.z - bear.current.position.z);
       if (!acting(p) || p.position.y > 3 || p.position.z > -5.3 || d > 6.2) {
         visits.current.delete(p);
         continue;

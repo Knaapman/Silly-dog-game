@@ -66,7 +66,7 @@ export function ShoppingCart() {
   // A round outline lets even a novice driver turn around freely in a tight corner.
   // The actual collider can shove loose props. Animals can step through to board.
   const blocked = (x: number, z: number) => {
-    if (Math.abs(x) > 27.6 || Math.abs(z) > 21.6) return true;
+    if (Math.abs(x) > 27.6 || z < -21.6 || z > 40) return true;
     return !!world.intersectionWithShape(
       { x, y: 0.91, z },
       identity,

@@ -37,10 +37,16 @@ export function GrandpaSplash() {
   const root = useRef<T.Group>(null),
     offset = useWorldOffset();
   const art = useMemo(() => [hat(), goggles()], []);
+  const seat = useRef(new T.Vector3(-16, 1.52, -10));
   const s = useMemo(() => ({ last: -10, hits: 0, away: 0, who: null as PlayerRuntime | null, jet: 0, water: 0 }), []);
   useEffect(() => {
     const receive = (v: T.Vector3, t: number) => {
-      if (!useSettings.getState().surprises || Math.hypot(v.x - offset.x + 16, v.z - offset.z + 10) > 3 || t - s.last < 0.94) return;
+      if (
+        !useSettings.getState().surprises ||
+        Math.hypot(v.x - offset.x - seat.current.x, v.z - offset.z - seat.current.z) > 3 ||
+        t - s.last < 0.94
+      )
+        return;
       s.hits = t - s.last < 7 ? s.hits + 1 : 1;
       s.last = t;
     };
@@ -55,6 +61,7 @@ export function GrandpaSplash() {
     const t = gameClock.time,
       opa = scene.getObjectByName('Opa');
     if (!opa) return;
+    seat.current.copy(opa.position);
     const [cap, spec, gun, stream] = root.current.children;
     const near = Array.from(players.values()).filter((p) => playing(p) && p.position.distanceTo(opa.position) < 10);
     const on = useSettings.getState().surprises,

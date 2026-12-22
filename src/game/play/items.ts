@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import type { PlayerRuntime } from '../runtime';
-export const kinds = ['apple', 'carrot', 'ball', 'block', 'snow', 'bucket', 'bear', 'balloon'] as const;
+export const kinds = ['apple', 'carrot', 'ball', 'block', 'snow', 'bucket', 'bear', 'balloon', 'plate', 'square', 'round'] as const;
 export type Kind = (typeof kinds)[number];
 export type Carrier = { x: number; z: number; yaw: number; driver?: PlayerRuntime | null; riders?: PlayerRuntime[] };
 export type Wagon = { unit: Carrier; capacity: number; offset: { x: number; z: number }; id: string; rear: number };
@@ -21,6 +21,7 @@ export function bay(w: Wagon, i: number) {
 export function toy(kind: Kind, home: Vector3) {
   return {
     kind,
+    original: kind,
     home,
     pos: home.clone(),
     holder: null as PlayerRuntime | null,
@@ -56,7 +57,9 @@ export function load(item: Item, w: Wagon) {
   item.pos.copy(bay(w, n));
   return true;
 }
+
 export function recycle(i: Item, t: number, wait = 5) {
+  i.kind = i.original;
   i.holder = null;
   i.car = null;
   i.ready = t + wait;

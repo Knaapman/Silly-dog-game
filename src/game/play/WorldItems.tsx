@@ -14,6 +14,7 @@ import { emit, ring } from '../fx';
 import { inPond } from '../village/talent-ground';
 import { hungryNear } from '../world/dino-care';
 import { groundPiece, lotTarget, changeLot, plots, useLot } from '../yard/lot';
+import { hiddenKids } from './hidden';
 import { controls, playing, grab } from './Interactions';
 import {
   toys,
@@ -36,6 +37,13 @@ import {
 import { makeToy, trailer } from './toyArt';
 
 const places: [number, number, number, Kind][] = [
+  [-1, -9, 36, 'apple'],
+  [-1, -12, 36, 'carrot'],
+  [-1, -22, 36, 'bear'],
+  [-1, 7, 34, 'square'],
+  [-1, 11, 34, 'round'],
+  [-3, -22, 21, 'square'],
+  [-5, 24, 26, 'round'],
   [-1, 6, -6, 'apple'],
   [-1, 6, -8, 'apple'],
   [-1, 7.3, -9, 'apple'],
@@ -193,14 +201,29 @@ function grip(p: PlayerRuntime, i: Item, t: number) {
 }
 function interact(p: PlayerRuntime, anchor: number, t: number, mark: T.Group, cue: ReturnType<typeof makeCue>) {
   mark.visible = false;
-  if (!playing(p)) return;
+  if (!playing(p) || hiddenKids.has(p)) return;
   const w = aboard(p),
     hand = carried(p);
   if (hand && w) {
     if (!load(hand, w)) launch(hand, p, 0, 0, t);
     return;
   }
-  if (!w && !canBoard(p)) return;
+  if (!w && !canBoard(p)) {
+    if (hand && vehicleOf.has(p)) {
+      const delivery = destination(hand, p, anchor, t);
+      if (delivery) {
+        mark.visible = true;
+        const [ghost, button] = mark.children;
+        ghost.position.copy(delivery.point);
+        button.position.copy(delivery.point);
+        button.position.y += 1.5;
+        for (const o of mark.children) o.layers.set(hintLayer(p.slot));
+        cue.paint(p.source as SourceId, p.slot, !simpleControls(p.slot));
+        if (grab(p)) delivery.apply();
+      }
+    }
+    return;
+  }
   const f = controls(p),
     aim = forward(p);
   if (w) {
@@ -211,8 +234,9 @@ function interact(p: PlayerRuntime, anchor: number, t: number, mark: T.Group, cu
   const seat = w ? center(w) : p.position;
   const available = nearestItem(seat.clone().addScaledVector(aim, w ? 0 : 0.85), w ? 3.6 : 2.33);
   const cargo = w ? [...toys].filter((i) => i.car === w).sort((a, b) => a.index - b.index) : [];
-  const held = hand ?? cargo[0];
-  const pickup = available && (!w || cargo.length < w.capacity) && !hand;
+  // A parcel at the back may match this address even if the front one doesn't.
+  const held = hand ?? cargo.find((i) => [...targets].some((action) => action(i, p))) ?? cargo[0];
+  const pickup = available && (!w || cargo.length < w.capacity) && !hand && !(held && [...targets].some((action) => action(held, p)));
   if (!held && !pickup) return;
   const dest = held && destination(held, p, anchor, t, w);
   const point = pickup ? available!.pos : (dest?.point ?? seat.clone().addScaledVector(aim, w ? 4 : 2.2));
@@ -241,7 +265,7 @@ function interact(p: PlayerRuntime, anchor: number, t: number, mark: T.Group, cu
   }
   ring(point, { color: '#82ffce', radius: 1.3 });
 }
-export type Pockets = Map<number, { joined: number; item: number; full: boolean; size: number }>;
+export type Pockets = Map<number, { joined: number; item: number; kind: Kind; full: boolean; size: number }>;
 export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pockets }) {
   const restore = useRef(true);
   const items = useMemo(
@@ -262,6 +286,7 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
       new Map(
         items
           .map((i) => i.kind)
+          .concat('plate')
           .filter((k, i, a) => a.indexOf(k) === i)
           .map((k) => [k, makeToy(k)])
       ),
@@ -290,6 +315,7 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
           i = items[memory.item];
         if (p && i && useGame.getState().players.some((child) => child.slot === slot && child.joinedAt === memory.joined)) {
           i.holder = p;
+          i.kind = memory.kind;
           i.full = memory.full;
           i.size = memory.size;
         }
@@ -318,7 +344,7 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
       const p = i.holder;
       if (p) {
         const child = useGame.getState().players.find((child) => child.slot === p.slot);
-        if (child) pockets.set(p.slot, { joined: child.joinedAt, item: j, full: i.full, size: i.size });
+        if (child) pockets.set(p.slot, { joined: child.joinedAt, item: j, kind: i.kind, full: i.full, size: i.size });
         i.pos.copy(p.position).addScaledVector(forward(p), 1.08);
         i.pos.y += 0.86;
         if (i.kind === 'snow' && vehicleOf.has(p)) i.pos.y += 0.46;
@@ -374,8 +400,9 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
         }
       }
       if (!i.moving && b.isEnabled()) b.setEnabled(false);
-      m.visible = !i.ready && close;
+      m.visible = !i.ready && close && !(p && hiddenKids.has(p));
       if (!m.visible) return;
+      (m.children[0] as T.Mesh).geometry = shapes.get(i.kind)!;
       m.position.copy(i.pos);
       if (i.kind === 'balloon' && i.car) m.position.y += 1.36 + 0.13 * Math.sin(t * 4);
       m.rotation.y = p?.facing ?? i.car?.unit.yaw ?? 0;
@@ -414,7 +441,7 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
         </RigidBody>
       ))}
       <group ref={trailers}>
-        {[0, 1, 2, 3].map((j) => (
+        {[0, 1, 2, 3, 4].map((j) => (
           <mesh key={j} visible={false} geometry={racks[0]}>
             <meshLambertMaterial vertexColors />
           </mesh>

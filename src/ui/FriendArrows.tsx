@@ -1,3 +1,4 @@
+import {hiddenKids} from '../game/play/hidden';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
@@ -37,7 +38,7 @@ export function FriendArrows() {
         const i = view < 0 ? 0 : views.list.findIndex((v) => v.slot === view);
         const cam = view < 0 ? views.shared : views.list[i]?.cam;
         const r = rects[i];
-        if (!friend || !cam || !r) {
+        if (!friend || hiddenKids.has(friend) || !cam || !r) {
           el.dataset.visible = 'false';
           return;
         }

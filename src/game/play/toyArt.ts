@@ -3,6 +3,18 @@ import type { Kind } from './items';
 import { apple } from '../lands/farm-country';
 export function makeToy(k: Kind) {
   const m = new Parts();
+  if (k === 'plate') {
+    m.disc(milk, [0, 0, 0], 0.68, 0.14);
+    m.disc(gold, [0, 0.1, 0], 0.51, 0.19);
+    for (const d of [-1, 1]) m.oval(d === 1 ? cherry : sea, [d * 0.21, 0.23, 0], [0.19, 0.15, 0.19]);
+  }
+  if (k === 'square' || k === 'round') {
+    if (k === 'square') m.box(cherry, [0, 0, 0], [0.96, 0.95, 0.96], 0.08);
+    else m.disc(sky, [0, 0, 0], 0.54, 0.9);
+    m.box(milk, [0, 0, 0], [0.15, 1, k === 'square' ? 1 : 1.13]);
+    m.box(gold, [0, 0.47, 0], [1, 0.09, 0.16]);
+    for (const d of [-1, 1]) m.oval(gold, [0.12 * d, 0.6, 0], [0.15, 0.12, 0.09]);
+  }
   if (k === 'apple') return apple();
   if (k === 'ball') {
     m.oval(milk, [0, 0, 0], [0.5, 0.5, 0.5]);
