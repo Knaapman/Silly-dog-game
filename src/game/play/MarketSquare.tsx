@@ -162,13 +162,17 @@ function Clinics() {
       if (!playing(p) || !canBoard(p) || p.position.y > 3.2) continue;
       const { x, z } = p.position;
       const station = treatments.findIndex((dx) => Math.hypot(x - dx, z - 32) < 1.86);
-      const pet = [...pets].find(
-        (d) =>
-          d.slot === p.slot &&
-          d.entry.enabled &&
-          d.entry.getBody() &&
-          Math.hypot(d.entry.getBody()!.translation().x - offset.x + 22, d.entry.getBody()!.translation().z - offset.z - 32) < 6
-      );
+      if (station === -1 && z < 27) continue;
+      const pet =
+        station === -1
+          ? undefined
+          : [...pets].find(
+              (d) =>
+                d.slot === p.slot &&
+                d.entry.enabled &&
+                d.entry.getBody() &&
+                Math.hypot(d.entry.getBody()!.translation().x - offset.x + 22, d.entry.getBody()!.translation().z - offset.z - 32) < 6
+            );
       if (station !== -1 && (s.patient || pet)) {
         cue.visible = true;
         cue.position.set(treatments[station], 3, 32);

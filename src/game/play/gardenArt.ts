@@ -4,6 +4,17 @@ const wood = '#ac6346',
   grass = '#7ed850',
   leaf = '#26995b',
   pink = '#ef77bf';
+function chest(m: Parts, x: number, y: number, z: number) {
+  m.box(amber, [x, y + 0.42, z], [1.52, 0.82, 1], 0.1);
+  m.box(sea, [x, y + 0.89, z], [1.62, 0.24, 1.11], 0.09);
+}
+export function gardenFloor(color: string) {
+  const m = new Parts();
+  m.box('#a6df83', [0, 0.025, -22.4], [10.2, 0.05, 6.45]);
+  for (const d of [-1, 1]) m.box(color, [5.14 * d, 0.08, -22.4], [0.15, 0.16, 6.5]);
+  chest(m, -5, 0, -19.01);
+  return m.merge();
+}
 export function decor(k: number) {
   const m = new Parts(),
     c = [sky, gold, pink, cherry, sea][k % 5];
@@ -69,8 +80,7 @@ export function decor(k: number) {
     for (const x of [-0.28, 0, 0.28]) m.oval(amber, [x, 0.42, 0], [0.16, 0.14, 0.17]);
   }
   if (k === 17) {
-    m.box(amber, [0, 0.42, 0], [1.52, 0.82, 1], 0.1);
-    m.box(sea, [0, 0.89, 0], [1.62, 0.24, 1.11], 0.09);
+    chest(m, 0, 0, 0);
     m.smile(0.46, 0.51, 0.73);
   }
   if (k === 19) {

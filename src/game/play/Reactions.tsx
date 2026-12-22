@@ -37,6 +37,7 @@ export function GrandpaSplash() {
   const root = useRef<T.Group>(null),
     offset = useWorldOffset();
   const art = useMemo(() => [hat(), goggles()], []);
+  const grandpa = useRef<T.Object3D | undefined>(undefined);
   const seat = useRef(new T.Vector3(-16, 1.52, -10));
   const s = useMemo(() => ({ last: -10, hits: 0, away: 0, who: null as PlayerRuntime | null, jet: 0, water: 0 }), []);
   useEffect(() => {
@@ -59,7 +60,7 @@ export function GrandpaSplash() {
   useGameFrame(({ scene }, dt) => {
     if (!dt || !root.current) return;
     const t = gameClock.time,
-      opa = scene.getObjectByName('Opa');
+      opa = grandpa.current?.parent ? grandpa.current : (grandpa.current = scene.getObjectByName('Opa'));
     if (!opa) return;
     seat.current.copy(opa.position);
     const [cap, spec, gun, stream] = root.current.children;

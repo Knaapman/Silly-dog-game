@@ -11,7 +11,7 @@ import { simpleControls } from '../assist';
 import { makeCue } from '../noiseCue';
 import type { SourceId } from '../input';
 import { cells, care, place, pieces, saveHome, home, useGardens } from './Companions';
-import { decor, resident } from './gardenArt';
+import { gardenFloor, decor, resident } from './gardenArt';
 import { controls, grab, playing, take } from './Interactions';
 import { carried } from './items';
 import { pets } from '../world/dino-care';
@@ -22,6 +22,8 @@ function Garden({ slot, art }: { slot: number; art: T.BufferGeometry[] }) {
     c = PLAYER_COLORS[slot],
     garden = useGardens((s) => s.homes[slot]);
   const cue = useMemo(() => makeCue(), []);
+  const floor = useMemo(() => gardenFloor(c), [c]);
+  useEffect(() => () => floor.dispose(), [floor]);
   const marker = useRef<T.Sprite>(null),
     preview = useRef<T.Mesh>(null),
     yard = useRef<T.Group>(null),
@@ -175,17 +177,7 @@ function Garden({ slot, art }: { slot: number; art: T.BufferGeometry[] }) {
   }, -3);
   return (
     <group name={'Speeltuin ' + slot} position-x={x} userData={{ plots: garden.plots }}>
-      <mesh position={[0, 0.025, -22.4]} receiveShadow>
-        <boxGeometry args={[10.2, 0.05, 6.45]} />
-        <meshLambertMaterial color="#a6df83" />
-      </mesh>
-      {[-1, 1].map((d) => (
-        <mesh key={d} position={[5.14 * d, 0.08, -22.4]}>
-          <boxGeometry args={[0.15, 0.16, 6.5]} />
-          <meshLambertMaterial color={c} />
-        </mesh>
-      ))}
-      <mesh position={[-5, 0, -19.01]} geometry={art[17]}>
+      <mesh geometry={floor} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
       <mesh position={[-5, 1.13, -19.01]} geometry={art[garden.shelf]} scale={0.65}>

@@ -101,7 +101,7 @@ function Field({ x, z, area }: { x: number; z: number; area: number }) {
     if (!root.current) return;
     const [signs, hint, lava, rocks, balls, hat, bot, hides, meter] = root.current.children;
     const t = gameClock.time;
-    veil.style.display = 'none';
+    if (veil.style.display !== 'none') veil.style.display = 'none';
     if (!dt) return;
     if (s.mode < 0 && !players.size) {
       root.current.visible = false;
