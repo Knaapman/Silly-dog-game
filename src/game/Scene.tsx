@@ -1,3 +1,5 @@
+import {PlaySessions} from './play/PlaySessions';
+import {hiddenKids} from './play/hidden';
 import {Reactions} from './play/Reactions';
 import {Gardens} from './play/Gardens';
 import {WorldItems,type Pockets} from './play/WorldItems';
@@ -293,7 +295,7 @@ function CameraRig() {
 
   /** Split (or keep split) with a view for each child, or join back up. */
   const updateSplit = (camera: THREE.Camera, width: number, height: number, dt: number) => {
-    const kids = [...players.values()].filter((p) => !p.bot && !p.asleep).sort((a, b) => a.slot - b.slot);
+    const kids = [...players.values()].filter((p) => !p.bot && !p.asleep && !hiddenKids.has(p)).sort((a, b) => a.slot - b.slot);
     const reach = kids.length >= 2 ? kidSpread(kids) : 0;
     const apart = views.split ? reach > JOIN_AT : reach > SPLIT_AT;
     // (on the zipline or flying through the air, they're only passing by: don't join up yet)
@@ -395,7 +397,7 @@ function CameraRig() {
     } else {
       desiredFocus.set(0, 0, 0);
       // A wandering computer buddy should never pull the camera off a child.
-      const kids = [...players.values()].filter((p) => !p.asleep && !p.bot);
+      const kids = [...players.values()].filter((p) => !p.asleep && !p.bot && !hiddenKids.has(p));
       const subjects = kids.length ? kids : [...players.values()];
       const preview = kids.length === 1 && game.players.find((p) => p.slot === kids[0].slot)?.picking;
       choosing.current = THREE.MathUtils.lerp(choosing.current, preview ? 1 : 0, 1 - Math.exp(-8 * dt));
@@ -702,7 +704,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
           b.id===-9 ? <Wildwood/> : b.id===YARD ? <><Yard/><LandFrame/></> : <Dreamland/>}
         {b.id!==VILLAGE && b.id!==-9 && <Sprint id={b.id}/>}
         {(b.id===VILLAGE || b.id===-9) && <ParkSecrets id={b.id}/>}
-        <Reactions area={b.id}/><Powers area={b.id}/><PawTrail/>
+        <PlaySessions area={b.id}/><Reactions area={b.id}/><Powers area={b.id}/><PawTrail/>
       </Contained>
     </DistrictModels>
   </WorldContext.Provider>

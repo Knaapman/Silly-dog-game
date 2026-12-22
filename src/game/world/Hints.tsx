@@ -1,3 +1,4 @@
+import {hiddenKids} from '../play/hidden';
 import { useGame } from '../store';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
@@ -85,6 +86,7 @@ export function Hints() {
     hints.forEach((h) => {
       let near = false;
       players.forEach((p) => {
+        if (hiddenKids.has(p)) return;
         if (near || p.bot || roster.some((kid) => kid.picking && kid.slot === p.slot) || p.isLaunched() || (h.slot != null && p.slot !== h.slot)) return;
         if (p.position.distanceTo(h.position) < h.radius && (!h.wants || h.wants(p))) near = true;
       });
