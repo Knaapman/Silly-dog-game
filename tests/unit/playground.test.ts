@@ -48,3 +48,13 @@ it('counts two drivers on a pass, banks a miss and scores at either end', () => 
     expect(stepBall(ball, [], 1 / 60)).toBe(side);
   }
 });
+
+it('keeps an installed play piece at the top and lets a hammer clear the tile', () => {
+  const i = 16;
+  for (let k = hammer + 1; k <= hammer + 8; k++) {
+    expect(changeLot(i, k)).toBe(true);
+    expect(changeLot(i, 0)).toBe(false);
+    expect(readLot(useLot.getState().cells)[i]).toEqual([k]);
+    expect(changeLot(i, hammer)).toBe(true);
+  }
+});

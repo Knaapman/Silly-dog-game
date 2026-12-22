@@ -1,5 +1,5 @@
-import {useCargo} from '../play/WorldItems';
-import { changeLot,plots,useLot,lotTarget } from './lot';
+import { useCargo } from '../play/WorldItems';
+import { groundPiece, special, changeLot, plots, useLot, lotTarget } from './lot';
 import { CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -81,11 +81,12 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
       gate: -1,
       gateReady: 0,
       boost: 0,
+      jump: -3,
       laps: 0
     }),
     [home, quarry, bundles]
   );
-  useCargo(cart,name,6,0.28);
+  useCargo(cart, name, 6, 0.28);
   const seat = useMemo(() => new T.Vector3(), []);
 
   useEffect(() => {
@@ -154,6 +155,14 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
       const offset = (s.x < 0 ? -16 : 16) - s.x;
       if (Math.abs(offset) < 2.9 + help * 2) dx += T.MathUtils.clamp(offset * 0.46, -0.91, 0.91) * help;
     }
+    const piece = groundPiece(s.x, s.z);
+    if (driver && mag > 0.15) {
+      if (piece === 6) s.boost = t + 1.25;
+      if ([0, 1, 2].includes(piece) && t - s.jump > 1.1) {
+        s.jump = t;
+        playWhoosh(driver.position);
+      }
+    }
     const speed = mag > 0.15 ? (t < s.boost ? 16 : 10.1) / Math.max(1, Math.hypot(dx, dz)) : 0;
     const smooth = 1 - Math.exp(-(mag > 0.15 ? 6.6 : 12 + help * 8) * dt);
     s.vx += (speed * dx - s.vx) * smooth;
@@ -178,10 +187,20 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
     const tooClose =
       other && near(other.x, other.z, 2.88) && Math.hypot(s.x - other.x, s.z - other.z) > Math.hypot(x - other.x, z - other.z);
     // Only a deliberate boosted charge can knock over a free-standing column.
-    if(driver&&t<s.boost&&t-s.tip>.7&&Math.hypot(s.vx,s.vz)>12){
-     const n=plots.findIndex((a,j)=>useLot.getState().cells[j].length&&Math.abs(a.x-x)<2.52&&Math.abs(a.z-z)<2.52&&
-      ![...players.values()].some(p=>Math.abs(p.position.x-a.x)<1.8&&Math.abs(p.position.z-a.z)<1.8));
-     if(n>=0&&changeLot(n,5)){s.tip=t;emit('chunk',[plots[n].x,1,plots[n].z],{count:24,up:5});playClack(driver.position);}
+    if (driver && t < s.boost && t - s.tip > 0.7 && Math.hypot(s.vx, s.vz) > 12) {
+      const n = plots.findIndex(
+        (a, j) =>
+          useLot.getState().cells[j].length &&
+          !special(useLot.getState().cells[j].at(-1)) &&
+          Math.abs(a.x - x) < 2.52 &&
+          Math.abs(a.z - z) < 2.52 &&
+          ![...players.values()].some((p) => Math.abs(p.position.x - a.x) < 1.8 && Math.abs(p.position.z - a.z) < 1.8)
+      );
+      if (n >= 0 && changeLot(n, 5)) {
+        s.tip = t;
+        emit('chunk', [plots[n].x, 1, plots[n].z], { count: 24, up: 5 });
+        playClack(driver.position);
+      }
     }
     const hit =
       tooClose || blocked(x, z) || near(-6, -7, 2.93) || (game.bricks.length && near(-1, -4, 2.36) && Math.hypot(s.x + 1, s.z + 4) > 2.35);
@@ -217,7 +236,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
     vehicle.position.y = bob;
     const fx = Math.sin(s.yaw),
       fz = Math.cos(s.yaw);
-    const ground = deckAt(s.x, s.z);
+    const ground = deckAt(s.x, s.z) + 2.25 * Math.sin(Math.min(1, (t - s.jump) / 0.85) * Math.PI);
     body.current.setNextKinematicTranslation(worldPoint({ x: s.x, y: ground, z: s.z }));
     vehicle.rotation.order = 'YXZ';
     vehicle.rotation.x = -Math.atan2(deckAt(s.x + fx, s.z + fz) - deckAt(s.x - fx, s.z - fz), 2);

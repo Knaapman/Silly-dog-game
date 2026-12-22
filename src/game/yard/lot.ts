@@ -7,11 +7,18 @@ export const plots = Array.from({ length: 20 }, (_, i) => ({ x: -38 + (i % 5) * 
 export const paintX = (i: number) => -33.84 + (i - 2.5) * 2.46;
 export const paintZ = 13.7;
 
+export const special = (k: number | undefined) => k !== undefined && k > hammer && k <= hammer + 8;
 export function readLot(value: unknown) {
   return plots.map((_, i) => {
     const a = Array.isArray(value) ? value[i] : null;
     if (!Array.isArray(a)) return i === 0 ? [0, 1] : i === 1 ? [2] : [];
-    return a.slice(0, height).filter((kind): kind is number => Number.isInteger(kind) && kind >= 0 && kind < hammer);
+    const stack: number[] = [];
+    for (const k of a.slice(0, height)) {
+      if (!Number.isInteger(k) || k < 0 || k === hammer || k > hammer + 8) continue;
+      stack.push(k);
+      if (special(k)) break;
+    }
+    return stack;
   });
 }
 export const useLot = create<{ cells: number[][] }>(() => ({ cells: readLot(loadJson(key)) }));
@@ -22,7 +29,10 @@ export function clearLot() {
 export function lotBlocks(x: number, z: number) {
   if (x > -26 || z < 1 || z > 13) return false;
   const { cells } = useLot.getState();
-  return plots.some((a, i) => cells[i].length > 0 && Math.abs(x - a.x) < 2.4 && Math.abs(z - a.z) < 2.4);
+  return plots.some(
+    (a, i) =>
+      cells[i].length > 0 && !special(cells[i].length === 1 ? cells[i][0] : undefined) && Math.abs(x - a.x) < 2.4 && Math.abs(z - a.z) < 2.4
+  );
 }
 
 // Point with the same stick used for walking. A truck needs a longer reach
@@ -47,10 +57,17 @@ export function lotTarget(x: number, z: number, yaw: number, truck = false) {
 export function changeLot(index: number, kind: number) {
   const cells = useLot.getState().cells.slice(),
     stack = cells[index];
-  if (!stack || !Number.isInteger(kind) || kind < 0 || kind > hammer) return false;
-  if (kind === hammer ? !stack.length : stack.length >= height) return false;
+  if (!stack || !Number.isInteger(kind) || kind < 0 || kind > hammer + 8) return false;
+  if (kind === hammer ? !stack.length : stack.length >= height || special(stack.at(-1))) return false;
   cells[index] = kind === hammer ? [] : [...stack, kind];
   useLot.setState({ cells });
   saveJson(key, cells);
   return true;
+}
+
+export function groundPiece(x: number, z: number) {
+  if (x > -27 || z < 2 || z > 12) return -1;
+  const cells = useLot.getState().cells;
+  const i = plots.findIndex((p) => Math.abs(p.x - x) < 1.07 && Math.abs(p.z - z) < 1.07);
+  return i >= 0 && cells[i].length === 1 ? cells[i][0] - hammer - 1 : -1;
 }

@@ -1,3 +1,6 @@
+import { useJourney } from '../islands/journey';
+import { location } from '../worldspace';
+import { groundPiece } from '../yard/lot';
 import { Vector3, MathUtils } from 'three';
 import { playRoar, playBoing } from '../audio';
 import { getInput, type SourceId } from '../input';
@@ -66,7 +69,7 @@ export function ride(s: Ride, entry: PropEntry, owner: PlayerRuntime | undefined
     if (!close) return;
     sign.visible = owner.grounded;
     sign.layers.set(hintLayer(owner.slot));
-    s.cue.paint(owner.source as SourceId, owner.slot,false,Math.min(1,s.waiting/.48));
+    s.cue.paint(owner.source as SourceId, owner.slot, false, Math.min(1, s.waiting / 0.48));
     sign.scale.setScalar(0.52 + s.waiting * 0.32);
     if (!onSaddle && s.waiting < 0.48) return;
     sign.visible = false;
@@ -83,7 +86,9 @@ export function ride(s: Ride, entry: PropEntry, owner: PlayerRuntime | undefined
     return;
   }
   const prefs = settings();
-  const speed = 11.4 * SPEED_FACTOR[prefs.speed];
+  const here = location(useJourney.getState().island, owner.position);
+  const piece = here.id === -3 ? groundPiece(here.x, here.z) : -1;
+  const speed = (piece === 6 ? 17 : 11.4) * SPEED_FACTOR[prefs.speed];
   let x = pad.x * speed,
     z = pad.z * speed;
   if (!prefs.split)
@@ -99,7 +104,7 @@ export function ride(s: Ride, entry: PropEntry, owner: PlayerRuntime | undefined
         z -= f * dz;
       }
     }
-  const hop = pad.pressed.noise && t > s.leap && Math.abs(v.y) < 0.6;
+  const hop = (pad.pressed.noise || piece === 1 || piece === 2) && t > s.leap && Math.abs(v.y) < 0.6;
   if (hop) {
     s.leap = t + 1.1;
     emit('star', owner.position, { count: 14, up: 4, color: PLAYER_COLORS[owner.slot] });

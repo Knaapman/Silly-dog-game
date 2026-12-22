@@ -1,3 +1,4 @@
+import {stunt} from '../play/Stunts';
 import { assistance, bufferSeconds, ledgeSeconds, practice } from '../assist';
 import { playBoing, playJump, playSlideWhistle, playSplash } from '../audio';
 import { gameNow } from '../clock';
@@ -118,6 +119,7 @@ export function movement(f: FrameCtx) {
   if (s.grounded || s.swimming) {
     s.coyote = ledgeSeconds(help);
     s.jumps = 0;
+    s.trickDone=false;
   }
 
   // Bouncy things (trampolines, mushrooms, bouncy castle). Checked before jumping so
@@ -169,6 +171,15 @@ export function movement(f: FrameCtx) {
       ring([t.x, t.y - 0.4, t.z], { color: '#ffffff', radius: 1.4, duration: 0.35 });
       emit('star', [t.x, t.y - 0.3, t.z], { count: 4, color: ['#ffffff', '#ffe14d'], speed: 2.5, up: -1 });
     }
+  }
+
+  // Once per flight, after the animal's last jump. Keep the landing buffer intact.
+  if (f.rt && human && controlling && !s.trickDone && input.pressed.jump && s.jumps >= jumpsOf(f) &&
+      gameNow()-s.jumpedAt>85 && s.airTime>.16 && t.y-s.groundY>1.1) {
+    s.trickDone=true;
+    const side=Math.abs(input.x)>.35;
+    startFlip(f,side?'z':'y',.44,input.x<0?-1:1);
+    stunt(f.rt,side?'roll':'spin');
   }
 
   glide(f, controlling);

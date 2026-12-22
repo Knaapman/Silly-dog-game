@@ -86,3 +86,35 @@ test('walk up to the field, build, climb, then use the hammer', async ({ page })
   expect(after.chips).toBeGreaterThan(0);
   g.expectNoErrors();
 });
+test('walk from the second shelf across the paint to build and use a trampoline', async ({ page }) => {
+  const g = new Game(page);
+  await start(g);
+  await g.teleport(0, -38.55, 1, 18.3);
+  await g.seconds(0.5);
+  await g.hold('KeyW', 0.74);
+  await g.seconds(0.23);
+  await g.tap('KeyR');
+  await g.seconds(0.28, true);
+  const f = await field(g);
+  expect(f.cells.flat(), JSON.stringify(f)).toContain(7);
+  await g.hold('KeyW', 0.31);
+  await g.seconds(0.21);
+  expect((await g.player()).y, JSON.stringify(await g.player())).toBeGreaterThan(1.7);
+  g.expectNoErrors();
+});
+test('an extra press after the double jump spins without spending the next jump', async ({ page }) => {
+  const g = new Game(page);
+  await start(g);
+  await g.tap('Space');
+  await g.seconds(0.18);
+  await g.tap('Space');
+  await g.seconds(0.17);
+  await g.tap('Space');
+  await g.seconds(0.08);
+  expect(await page.evaluate(() => (window as any).__silly.runtime.debugInfo.stunt?.kind)).toBe('spin');
+  await g.seconds(1.6);
+  await g.tap('Space');
+  await g.seconds(0.16);
+  expect((await g.player()).y).toBeGreaterThan(1.35);
+  g.expectNoErrors();
+});

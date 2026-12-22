@@ -19,6 +19,7 @@ export function createState(spawn: THREE.Vector3) {
     jumpBuffer: 0,
     jumpOrigin: null as THREE.Vector3 | null,
     jumps: 0,
+    trickDone:false,
     lastVy: 0,
     landingAge: 1,
     landingForce: 0,

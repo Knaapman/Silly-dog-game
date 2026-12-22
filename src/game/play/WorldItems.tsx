@@ -13,7 +13,7 @@ import { playPop, playXylo } from '../audio';
 import { emit, ring } from '../fx';
 import { inPond } from '../village/talent-ground';
 import { hungryNear } from '../world/dino-care';
-import { lotTarget, changeLot, plots, useLot } from '../yard/lot';
+import { groundPiece, lotTarget, changeLot, plots, useLot } from '../yard/lot';
 import { controls, playing, grab } from './Interactions';
 import {
   toys,
@@ -356,6 +356,12 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
         const pos = b.translation();
         i.pos.set(pos.x, pos.y, pos.z);
         const v = b.linvel();
+        if (i.kind === 'ball' && i.pos.y < 1.13) {
+          const a = location(anchor, i.pos),
+            k = a.id === -3 ? groundPiece(a.x, a.z) : -1;
+          if ((k === 1 || k === 2) && v.y <= 0) b.setLinvel({ x: v.x, y: 11, z: v.z }, true);
+          if (k === 6) b.setLinvel({ x: v.x, y: 3, z: -12 }, true);
+        }
         if (i.kind === 'balloon' && t < i.flight) b.setLinvel({ x: v.x, y: 3, z: v.z }, true);
         if (i.kind === 'snow') i.size = Math.min(2.2, i.size + Math.hypot(v.x, v.z) * dt * 0.045);
         if (items.some((a) => a.tied === i)) b.setLinvel({ x: v.x, y: Math.min(3, 5 - pos.y), z: v.z }, true);

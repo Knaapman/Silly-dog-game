@@ -1,3 +1,4 @@
+import { stunt } from '../play/Stunts';
 import { useEffect, useMemo, useRef } from 'react';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as T from 'three';
@@ -10,7 +11,8 @@ import { hintLayer } from '../views';
 import { PLAYER_COLORS } from '../config';
 import { burstConfetti, emit, ring } from '../fx';
 import { makeCue } from '../noiseCue';
-import { plots, lotTarget, changeLot, paintX, paintZ, useLot } from './lot';
+import { pieceArt, shelfX, shelfZ, MovingDeck, pieceLevel } from './PlayPieces';
+import { special, plots, lotTarget, changeLot, paintX, paintZ, useLot } from './lot';
 import { bench, hammer, height } from './workshop';
 import { colors } from './workshop-art';
 import type { TruckState } from './Works';
@@ -31,7 +33,10 @@ type Chip = { x: number; y: number; z: number; at: number; kind: number; angle: 
 const rise = bench.rise;
 const buttons = (p: PlayerRuntime) => getInput(p.source as SourceId);
 
-export function FreeBuild({ fleet, models }: { fleet: TruckState[]; models: T.BufferGeometry[] }) {
+export function FreeBuild({ fleet, models: bricks }: { fleet: TruckState[]; models: T.BufferGeometry[] }) {
+  const pieces = useMemo(() => Array.from({ length: 8 }, (_, k) => pieceArt(k)), []);
+  useEffect(() => () => pieces.forEach((g) => g.dispose()), [pieces]);
+  const models = [...bricks.slice(0, hammer + 1), ...pieces];
   const cells = useLot((s) => s.cells);
   const pad = useMemo(mat, []);
   const tools = useMemo(
@@ -39,6 +44,7 @@ export function FreeBuild({ fleet, models }: { fleet: TruckState[]; models: T.Bu
       PLAYER_COLORS.map((_, i) => ({
         cue: makeCue(),
         kind: i % hammer,
+        selected: -1,
         from: -1,
         until: 0,
         combo: 0,
@@ -74,7 +80,10 @@ export function FreeBuild({ fleet, models }: { fleet: TruckState[]; models: T.Bu
           p.position.z > tile.z - 10 &&
           p.position.y < current[i].length * rise + 1
       );
-      for (const mesh of column.children) {
+      for (const [j, mesh] of column.children.entries()) {
+        const k = cells[i][j] - hammer - 1;
+        if (k === 2) mesh.rotation.x = 0.36 * Math.sin(3 * t);
+        if (k === 7) mesh.position.y = j * rise + 0.54 + 0.64 * (1 + Math.sin(2.4 * t));
         const material = (mesh as T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>).material;
         material.opacity = fade ? 0.21 : 1;
         material.depthWrite = !fade;
@@ -84,7 +93,7 @@ export function FreeBuild({ fleet, models }: { fleet: TruckState[]; models: T.Bu
     for (const p of people) {
       if (p.bot || p.asleep || useGame.getState().players.some((child) => child.slot === p.slot && child.picking)) continue;
       const { x, y, z } = p.position;
-      if (x > -24 || z < -0.45 || z > 15) continue;
+      if (x > -24 || z < -0.45 || z > 17.45) continue;
       const truck = fleet.find((c) => c.riders.includes(p));
       const tool = tools[p.slot];
       if (tool.owner !== p) {
@@ -95,7 +104,16 @@ export function FreeBuild({ fleet, models }: { fleet: TruckState[]; models: T.Bu
       }
       if (!truck) {
         if (!canBoard(p)) continue;
-        if (y < 1.6 && Math.abs(z - paintZ) < 1.17)
+        if (y < 1.6 && Math.abs(z - shelfZ) < 1)
+          for (let k = 0; k < 8; k++) {
+            if (Math.abs(x - shelfX(k)) < 1 && tool.kind !== k + hammer + 1) {
+              tool.kind = k + hammer + 1;
+              tool.selected = t;
+              playXylo(k, p.position);
+              ring(p.position, { radius: 1, color: '#ffe531' });
+            }
+          }
+        if (y < 1.6 && (t - tool.selected > 1.25 || buttons(p).pressed.noise) && Math.abs(z - paintZ) < 1.17)
           for (let k = 0; k <= hammer; k++) {
             if (Math.hypot(x - paintX(k), z - paintZ) > 1.16 || k === tool.kind) continue;
             tool.kind = k;
@@ -108,11 +126,29 @@ export function FreeBuild({ fleet, models }: { fleet: TruckState[]; models: T.Bu
           const floor = plots.findIndex((point) => Math.abs(point.x - x) < 1 && Math.abs(point.z - z) < 1);
           const stack = current[floor];
           if (p.grounded && !stack?.length) tool.from = -1;
+          if (stack?.length && special(stack.at(-1)) && y > (stack.length - 1) * rise && y < stack.length * rise + 1.9 && p.grounded) {
+            const k = stack.at(-1)! - hammer - 1;
+            if (k === 1 || k === 2) {
+              p.hop(k === 1 ? 15 : 11);
+              playBoing(p.position);
+              state.bounced.set(p, t + 0.62);
+            }
+            if ((k === 3 || k === 6) && Math.hypot(buttons(p).x, buttons(p).z) > 0.2) {
+              const d = k === 6 ? 5.4 : 3.2;
+              const to = p.position.clone();
+              to.x += d * buttons(p).x;
+              to.z += d * buttons(p).z;
+              p.launchTo(to, y + 0.52);
+              state.bounced.set(p, t + 0.62);
+              ring(p.position, { radius: 1.75, color: '#fff74b' });
+            }
+          }
           if (stack?.length && y > stack.length * rise && y < stack.length * rise + 1.05) {
             // Bounce across the roofs you designed. Repeating the same spring is
             // safe, while steering to a new one makes the next leap higher.
             const transfer = tool.from >= 0 && tool.from !== floor && t < tool.until;
             if (transfer) {
+              stunt(p, 'bounce');
               tool.combo = Math.min(3, tool.combo + 1);
               burstConfetti(p.position, 12 * tool.combo, 4);
               playXylo(3 + tool.combo, p.position);
@@ -144,7 +180,7 @@ export function FreeBuild({ fleet, models }: { fleet: TruckState[]; models: T.Bu
         stack = useLot.getState().cells[i],
         remove = kind === hammer;
       const stop =
-        (remove ? !stack.length : stack.length >= height) ||
+        (remove ? !stack.length : stack.length >= height || special(stack.at(-1))) ||
         people.some(
           (q) => Math.abs(tile.x - q.position.x) < 1.09 + 0.54 * q.size && Math.abs(tile.z - q.position.z) < 1.09 + 0.54 * q.size
         ) ||
@@ -165,7 +201,7 @@ export function FreeBuild({ fleet, models }: { fleet: TruckState[]; models: T.Bu
       }
       if (truck) {
         truck.tip = t;
-        truck.cargo = remove ? stack[stack.length - 1] : -1;
+        truck.cargo = remove && !special(stack.at(-1)) ? stack[stack.length - 1] : -1;
       }
       const point = new T.Vector3(tile.x, stack.length * rise + 0.55, tile.z);
       if (remove) {
@@ -198,7 +234,7 @@ export function FreeBuild({ fleet, models }: { fleet: TruckState[]; models: T.Bu
       if (age < impact) return;
       const truck = fleet.find((c) => c.riders.length && c.cargo < 0 && Math.hypot(c.x - o.position.x, c.z - o.position.z) < 2.35);
       const child = people.find((p) => !p.bot && !p.asleep && canBoard(p) && p.position.distanceTo(o.position) < 1.25);
-      if (truck) truck.cargo = item.kind;
+      if (truck && !special(item.kind)) truck.cargo = item.kind;
       else if (child) tools[child.slot].kind = item.kind;
       if (truck || child) {
         item.at = -Infinity;
@@ -217,25 +253,47 @@ export function FreeBuild({ fleet, models }: { fleet: TruckState[]; models: T.Bu
         {cells.map((stack, i) => (
           <group key={i} position={[plots[i].x, 0, plots[i].z]}>
             {stack.map((kind, j) => (
-              <mesh key={j} position={[0, (j + 0.5) * rise, 0]} geometry={models[kind]} castShadow receiveShadow>
+              <mesh key={j} position={[0, j * rise + pieceLevel(kind - hammer - 1), 0]} geometry={models[kind]} castShadow receiveShadow>
                 <meshLambertMaterial vertexColors transparent />
               </mesh>
             ))}
           </group>
         ))}
       </group>
-      <RigidBody type="fixed" colliders={false}>
-        {cells.map((stack, i) =>
-          stack.length ? (
-            <CuboidCollider
-              key={i + ':' + stack.length}
-              position={[plots[i].x, (stack.length * rise) / 2, plots[i].z]}
-              args={[1.015, (stack.length * rise) / 2, 1.025]}
-            />
-          ) : null
-        )}
-      </RigidBody>
-      {models.map((m, i) => (
+      {cells.map((stack, i) => {
+        if (!stack.length) return null;
+        const { x, z } = plots[i],
+          k = stack.at(-1)! - hammer - 1;
+        const base = (stack.length - (k >= 0 ? 1 : 0)) * rise;
+        return (
+          <group key={i + ':' + stack.join('-')}>
+            <RigidBody type="fixed" colliders={false}>
+              {base > 0 && <CuboidCollider position={[x, base / 2, z]} args={[1.015, base / 2, 1.025]} />}
+              {(k === 0 || k === 3) && (
+                <CuboidCollider position={[x, base + 0.54, z]} rotation={[k === 0 ? 0.45 : -0.45, 0, 0]} args={[0.99, 0.084, 1.1]} />
+              )}
+              {(k === 1 || k === 6) && (
+                <CuboidCollider position={[x, base + (k === 1 ? 0.07 : 0.09), z]} args={[1, k === 1 ? 0.07 : 0.09, 1]} />
+              )}
+              {(k === 4 || k === 5) && (
+                <>
+                  <CuboidCollider position={[x, base + 1.66, z]} args={[1, 0.08, 1]} />
+                  {[-1, 1].map((d) => (
+                    <CuboidCollider key={d} position={[x + d * 0.92, base + 0.82, z]} args={[0.09, 0.82, 0.98]} />
+                  ))}
+                </>
+              )}
+            </RigidBody>
+            {(k === 2 || k === 7) && <MovingDeck index={i} k={k} y={base + 0.54} />}
+          </group>
+        );
+      })}
+      {pieces.map((g, k) => (
+        <mesh key={'s' + k} position={[shelfX(k), 0.37, shelfZ]} scale={0.65} geometry={g}>
+          <meshLambertMaterial vertexColors />
+        </mesh>
+      ))}
+      {bricks.map((m, i) => (
         <mesh key={i} position={[paintX(i), 0.68, paintZ]} geometry={m} scale={0.65} rotation-x={-0.32}>
           <meshLambertMaterial vertexColors />
         </mesh>

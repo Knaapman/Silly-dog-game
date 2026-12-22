@@ -1,3 +1,4 @@
+import {Stunts} from './play/Stunts';
 import {PlaySessions} from './play/PlaySessions';
 import {hiddenKids} from './play/hidden';
 import {Reactions} from './play/Reactions';
@@ -711,7 +712,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
 }
 function WorldPark({anchor,family,pockets}:{anchor:number;family:Family;pockets:Pockets}){
  // Keep a single family across streamed districts, including when siblings play far apart.
- return <><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
+ return <><Stunts/><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
 }
 
 export function Scene() {
