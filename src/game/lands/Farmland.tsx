@@ -1,3 +1,4 @@
+import { useCargo } from '../play/WorldItems';
 import { FarmFields } from './FarmFields';
 import { fieldObstacle, farmMud } from './farm-fields';
 import { tend } from './partners';
@@ -144,6 +145,7 @@ function startTractor() {
     z: 1,
     yaw: -0.89,
     driver: null as PlayerRuntime | null,
+    riders: [] as PlayerRuntime[],
     spin: 0,
     spray: 0,
     putt: 0,
@@ -153,6 +155,7 @@ function startTractor() {
 }
 type Machine = ReturnType<typeof startTractor>;
 function Tractor({ machine: s }: { machine: Machine }) {
+  useCargo(s, 'tractor', 4, 2.4);
   const body = useRef<T.Group>(null);
   const rear = useRef<T.Mesh>(null),
     front = useRef<T.Mesh>(null);
@@ -163,7 +166,8 @@ function Tractor({ machine: s }: { machine: Machine }) {
   const drop = useMemo(() => new T.Matrix4(), []);
   useEffect(
     () => () => {
-      s.driver?.hold(null);
+      for (const child of s.riders) child.hold(null);
+      s.riders.length = 0;
       s.driver = null;
     },
     [s]
@@ -194,6 +198,20 @@ function Tractor({ machine: s }: { machine: Machine }) {
         s.spray = 0;
       }
     }
+    const passenger = s.riders[1];
+    if (
+      passenger &&
+      (!playing(passenger) ||
+        rider(passenger.slot) !== passenger ||
+        close(passenger, s.x, s.z) > 4 ||
+        (readyToHopOff(passenger) && input(passenger).pressed.jump))
+    ) {
+      passenger.hold(null);
+      s.cool.set(passenger, now + 2);
+      s.riders.pop();
+      if (players.get(passenger.slot) === passenger && close(passenger, s.x, s.z) < 4) passenger.hop(8);
+    }
+    if (!s.driver && s.riders[1]) s.driver = s.riders[1];
     if (!s.driver) {
       for (const p of players.values()) {
         if (!playing(p) || !canBoard(p) || p.position.y > 2.65 || close(p, s.x, s.z) > 1.77 || (s.cool.get(p) ?? 0) > now) continue;
@@ -204,6 +222,20 @@ function Tractor({ machine: s }: { machine: Machine }) {
       }
     }
     const p = s.driver;
+    if (!p) s.riders.length = 0;
+    else {
+      s.riders[0] = p;
+      if (s.riders[1] === p) s.riders.pop();
+      if (!s.riders[1])
+        for (const q of players.values()) {
+          if (q === p || !playing(q) || !canBoard(q) || (s.cool.get(q) ?? 0) > now || q.position.y > 2.65 || close(q, s.x, s.z) > 1.77)
+            continue;
+          s.riders.push(q);
+          boarded(q);
+          break;
+        }
+      s.riders[1]?.hold(seat.set(s.x + 0.65 * Math.sin(s.yaw), 2.1, s.z + 0.65 * Math.cos(s.yaw)), false, s.yaw, s);
+    }
     if (p) {
       const controls = input(p);
       const len = Math.hypot(controls.x, controls.z);

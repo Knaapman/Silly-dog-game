@@ -1,3 +1,4 @@
+import {WorldItems,type Pockets} from './play/WorldItems';
 import { ParkSecrets } from './lands/ParkSecrets';
 import { WhisperPass } from './lands/WhisperPass';
 import { Creek } from './lands/Creek';
@@ -704,9 +705,9 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
     </DistrictModels>
   </WorldContext.Provider>
 }
-function WorldPark({anchor,family}:{anchor:number;family:Family}){
+function WorldPark({anchor,family,pockets}:{anchor:number;family:Family;pockets:Pockets}){
  // Keep a single family across streamed districts, including when siblings play far apart.
- return <><BabyDinos family={family}/><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
+ return <><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
 }
 
 export function Scene() {
@@ -716,6 +717,7 @@ export function Scene() {
   const view = parkView[useSettings(effectiveQuality)];
   const reset = useGame(s => s.resetToken);
   const title = useGame(s => s.phase === 'title');
+  const pockets=useMemo<Pockets>(()=>new Map(),[reset,title]);
   const family = useMemo<Family>(() => new Map(), [reset, title]);
   const gl = useThree(s => s.gl);
   useEffect(() => {
@@ -741,7 +743,7 @@ export function Scene() {
       <Physics gravity={[0, GRAVITY, 0]} paused={paused}>
         <PhysicsHook />
         <RestingStatics />
-        {island!==null&&island<0 ? <WorldPark family={family} key={'map'+Math.max(1,visitId)+'-'+island+'-'+reset} anchor={island}/> : island !== null ? (
+        {island!==null&&island<0 ? <WorldPark pockets={pockets} family={family} key={'map'+Math.max(1,visitId)+'-'+island+'-'+reset} anchor={island}/> : island !== null ? (
           <Island key={island + '-' + reset} index={island} />
         ) : <Contained>
           <Terrain />

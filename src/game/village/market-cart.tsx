@@ -1,3 +1,4 @@
+import {useCargo} from '../play/WorldItems';
 import {worldPoint} from '../worldspace';
 import { CylinderCollider, RigidBody, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef } from 'react';
@@ -50,6 +51,7 @@ export function ShoppingCart() {
     [start, encore]
   );
   const collision = useMemo(() => new rapier.Cylinder(0.68, 1.14), [rapier]);
+  useCargo(cart,'cart',3,1.55);
   const seat = useMemo(() => new T.Vector3(), []);
 
   useEffect(() => {

@@ -11,10 +11,24 @@ export function makeCue() {
   let previous = '';
   return {
     map,
-    paint(source: SourceId, slot: number) {
-      const text = source === 'kb1' ? 'R' : source === 'kb2' ? '/' : source === 'touch' ? '📢' : actionLabels(padIdOf(source))[3];
-      if (previous === text + slot) return;
-      previous = text + slot;
+    paint(source: SourceId, slot: number, grab = false, progress = 0) {
+      const text = grab
+        ? source === 'kb1'
+          ? 'Q'
+          : source === 'kb2'
+            ? 'Ctrl'
+            : source === 'touch'
+              ? '✋'
+              : actionLabels(padIdOf(source))[2]
+        : source === 'kb1'
+          ? 'R'
+          : source === 'kb2'
+            ? '/'
+            : source === 'touch'
+              ? '📢'
+              : actionLabels(padIdOf(source))[3];
+      if (previous === text + slot + Math.floor(progress * 24)) return;
+      previous = text + slot + Math.floor(progress * 24);
       const ctx = c.getContext('2d')!;
       ctx.clearRect(0, 0, 128, 128);
       ctx.beginPath();
@@ -30,8 +44,15 @@ export function makeCue() {
       ctx.fillStyle = '#253456';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 72px system-ui';
+      ctx.font = text.length > 2 ? '900 38px system-ui' : '900 72px system-ui';
       ctx.fillText(text, 64, 65);
+      if (progress > 0) {
+        ctx.beginPath();
+        ctx.arc(64, 64, 48, -Math.PI / 2, Math.PI * (2 * progress - 0.5));
+        ctx.strokeStyle = '#27cc87';
+        ctx.lineWidth = 10;
+        ctx.stroke();
+      }
       map.needsUpdate = true;
     }
   };

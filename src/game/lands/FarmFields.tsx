@@ -1,6 +1,8 @@
+import { targets, recycle, carried, type Item } from '../play/items';
+import { useWorldOffset } from '../worldspace';
 import { FarmPasture } from './FarmPasture';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { playBell, playMoo, playSqueak, playTwinkle, playXylo } from '../audio';
 import { gameClock, useGameFrame } from '../clock';
@@ -53,6 +55,33 @@ export function FarmFields({ machine }: { machine: Tractor }) {
     }),
     []
   );
+  const offset = useWorldOffset();
+  useEffect(() => {
+    const deliver = (item: Item, p: PlayerRuntime) => {
+      if (!creatures.current || !['apple', 'carrot'].includes(item.kind)) return;
+      for (const [i, mesh] of creatures.current.children.entries()) {
+        const point = mesh.position.clone();
+        point.x += offset.x;
+        point.z += offset.z;
+        if (point.distanceTo(p.position) > 4 || state.friends[i].fed > gameClock.time) continue;
+        return {
+          point,
+          apply: () => {
+            const friend = state.friends[i];
+            friend.fed = gameClock.time + 9;
+            friend.child = p;
+            recycle(item, gameClock.time);
+            emit('heart', point, { count: 9, up: 3 });
+            playTwinkle(point);
+          }
+        };
+      }
+    };
+    targets.add(deliver);
+    return () => {
+      targets.delete(deliver);
+    };
+  }, [offset, state]);
   useGameFrame((_, dt) => {
     if (
       !dt ||
@@ -113,7 +142,7 @@ export function FarmFields({ machine }: { machine: Tractor }) {
       // For a while after feeding, copy the child who brought the apple.
       // Ease back into the meadow if they leave or drive away.
       if (friend.child && (t >= friend.fed || !s.children.includes(friend.child) || gap(friend.child, a.x, a.z) > 13)) friend.child = null;
-      const buddy = friend.child;
+      const buddy = friend.child ?? s.children.find((p) => carried(p)?.kind === 'carrot' && gap(p, a.x, a.z) < 12);
       const tx = buddy ? buddy.position.x - 2.2 * Math.sin(buddy.facing) : a.x + Math.sin(0.72 * t + i) * 1.23;
       const tz = buddy ? buddy.position.z - 2.2 * Math.cos(buddy.facing) : a.z + Math.cos(0.53 * t + i) * 0.91;
       const step = Math.min(1, (dt * 8) / Math.max(0.5, Math.hypot(tx - mesh.position.x, tz - mesh.position.z)));

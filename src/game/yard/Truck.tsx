@@ -1,3 +1,4 @@
+import {useCargo} from '../play/WorldItems';
 import { lotTarget } from './lot';
 import { CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef } from 'react';
@@ -84,6 +85,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
     }),
     [home, quarry, bundles]
   );
+  useCargo(cart,name,6,0.28);
   const seat = useMemo(() => new T.Vector3(), []);
 
   useEffect(() => {

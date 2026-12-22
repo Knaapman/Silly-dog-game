@@ -66,7 +66,7 @@ export function ride(s: Ride, entry: PropEntry, owner: PlayerRuntime | undefined
     if (!close) return;
     sign.visible = owner.grounded;
     sign.layers.set(hintLayer(owner.slot));
-    s.cue.paint(owner.source as SourceId, owner.slot);
+    s.cue.paint(owner.source as SourceId, owner.slot,false,Math.min(1,s.waiting/.48));
     sign.scale.setScalar(0.52 + s.waiting * 0.32);
     if (!onSaddle && s.waiting < 0.48) return;
     sign.visible = false;
