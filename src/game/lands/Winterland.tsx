@@ -51,6 +51,7 @@ function Snowman() {
       emit('puff', [-8, 2, -4], { count: 24, color: snow, speed: 5 });
     }
     const toy = body.current;
+    toy.rotation.x=s.reset>0&&s.wave-t>0?Math.PI*2*(s.wave-t)/1.5:0;
     toy.rotation.z = Math.sin(t * 5) * 0.043;
     toy.position.y = Math.max(0, s.wave - t) * Math.abs(Math.sin((s.wave - t) * 8)) * 0.5;
     // A snowman hat can be passed by running into a friend. Only a
@@ -102,6 +103,7 @@ function Snowman() {
       if (s.count === 3) {
         if (s.reset > 0 && !s.wearer && (call || (near(p, -8, -4) < 1.9 && Math.hypot(p.velocity.x, p.velocity.z) > 3))) {
           s.wearer = p;
+          s.wave=t+1.5;
           s.frozenUntil = t + 12;
           s.touching.clear();
           for (const q of players.values()) if (q.position.distanceTo(p.position) <= 1.94) s.touching.add(q);

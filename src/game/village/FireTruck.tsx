@@ -1,3 +1,5 @@
+import {water as splashPlay} from '../play/WorldItems';
+import {globalVector} from '../worldspace';
 import {localPoint} from '../worldspace';
 import {worldPoint} from '../worldspace';
 import { CylinderCollider, RigidBody, useRapier, type RapierRigidBody } from '@react-three/rapier';
@@ -278,6 +280,7 @@ export function FireTruck() {
       if (progress === 1 && s.splash < t) {
         emit('drop', s.hit, { count: 6, color: colors, up: 3.6, speed: 2.4 });
         s.splash = t + 0.07;
+        if(!demo)splashPlay(globalVector(s.hit),t);
         // A hose is fun after the garden is complete, too. Bounce free balls
         // towards the trampoline or splash a friend without moving them.
         for (const prop of props.values()) {

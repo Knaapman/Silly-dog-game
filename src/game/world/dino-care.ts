@@ -5,7 +5,7 @@ import { worldPoint } from '../worldspace';
 export const meals = 3;
 export type Companion = { resident?:number; joined: number; color: string; fed: number };
 export type Family = Map<number, Companion>;
-export type Pet = { friend: Companion; entry: PropEntry; slot: number; eating: number };
+export type Pet = {roll?:number; friend: Companion; entry: PropEntry; slot: number; eating: number };
 
 // Only the eldest wears a saddle. New eggs can still hatch without replacing it.
 export const pets = new Set<Pet>();

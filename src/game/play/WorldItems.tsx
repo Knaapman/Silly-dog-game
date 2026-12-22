@@ -321,6 +321,7 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
         if (child) pockets.set(p.slot, { joined: child.joinedAt, item: j, full: i.full, size: i.size });
         i.pos.copy(p.position).addScaledVector(forward(p), 1.08);
         i.pos.y += 0.86;
+        if (i.kind === 'snow' && vehicleOf.has(p)) i.pos.y += 0.46;
         if (i.kind === 'bucket') {
           const here = location(anchor, p.position);
           if ((here.id === -1 && inPond(here.x, here.z)) || p.swimming || (here.id === -7 && here.z > 8)) i.full = true;
@@ -332,6 +333,17 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
           i.pos.copy(i.tied.pos);
           i.pos.y += 1.05;
         }
+      }
+      if (
+        i.kind === 'balloon' &&
+        !i.ready &&
+        !i.holder &&
+        !i.car &&
+        active.some((q) => q.position.distanceTo(i.pos) < 1.75 && q.velocity.y > 3)
+      ) {
+        emit('star', i.pos, { count: 22, up: 5 });
+        playPop(i.pos);
+        recycle(i, t, 2.4);
       }
       const close = active.some((k) => k.position.distanceToSquared(i.pos) < 32 * 32);
       if (i.moving && !i.ready) {
@@ -359,6 +371,7 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
       m.visible = !i.ready && close;
       if (!m.visible) return;
       m.position.copy(i.pos);
+      if (i.kind === 'balloon' && i.car) m.position.y += 1.36 + 0.13 * Math.sin(t * 4);
       m.rotation.y = p?.facing ?? i.car?.unit.yaw ?? 0;
       if (i.moving && ['ball', 'block', 'snow'].includes(i.kind)) m.quaternion.copy(b.rotation());
       if (!p && !i.car && !i.moving && !i.tied) m.position.y += 0.08 * Math.sin(3 * t + j);

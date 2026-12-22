@@ -26,6 +26,7 @@ function Bumpers() {
     star = useRef<T.Group>(null);
   const state = useMemo(
     () => ({
+      party:0,
       ball: kickoff(),
       goals: 0,
       cars: spaces.map((home) => ({ ...home, driver: null as PlayerRuntime | null, boost: 0, last: 0 })),
@@ -121,6 +122,9 @@ function Bumpers() {
       const p = car.driver;
       if (!p) continue;
       p.hold(seat.set(x + car.x, 0.78 + 0.5 * p.size, z + car.z), false, car.yaw, car);
+      if(Math.hypot(car.x-6,car.z+6)<1.8&&now>=state.party){
+       state.party=now+2200;burstConfetti(p.position,32,5);playTwinkle(p.position);
+      }
       if (before !== state.count || Math.hypot(car.x - tx, car.z - tz) > 1.65) continue;
       state.count++;
       playXylo(n + 4, p.position);
@@ -166,6 +170,7 @@ function Bumpers() {
       <mesh geometry={art.floor} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
+      <mesh position={[6,.2,-6]} name="Confettiknop"><cylinderGeometry args={[1.46,1.6,.24,24]}/><meshLambertMaterial color="#ff56c1"/></mesh>
       <group ref={ball} name="Botsbal">
         {['#ff5779', '#fff9db', '#ffbc21', '#fff9db', '#18c9fb', '#fff9db'].map((color, i) => (
           <mesh key={i} rotation-y={(Math.PI * i) / 3} castShadow>

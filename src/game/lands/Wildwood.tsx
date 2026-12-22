@@ -44,6 +44,7 @@ export function Wildwood() {
         playCheep(p.position);
         emit('heart', [28, 2, 24], { count: 12, up: 3 });
       }
+      if(Math.hypot(x-28,z-24)<9&&p.jumpedAt>0&&Math.abs(t*1000-p.jumpedAt)<40)state.dance=t+1.3;
       if (!p.grounded) continue;
       // Friends can light separate caps, and a fall never clears a note.
       caps.forEach(([cx, cz], i) => {

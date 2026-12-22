@@ -1,3 +1,4 @@
+import {Reactions} from './play/Reactions';
 import {Gardens} from './play/Gardens';
 import {WorldItems,type Pockets} from './play/WorldItems';
 import { ParkSecrets } from './lands/ParkSecrets';
@@ -701,7 +702,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
           b.id===-9 ? <Wildwood/> : b.id===YARD ? <><Yard/><LandFrame/></> : <Dreamland/>}
         {b.id!==VILLAGE && b.id!==-9 && <Sprint id={b.id}/>}
         {(b.id===VILLAGE || b.id===-9) && <ParkSecrets id={b.id}/>}
-        <Powers area={b.id}/><PawTrail/>
+        <Reactions area={b.id}/><Powers area={b.id}/><PawTrail/>
       </Contained>
     </DistrictModels>
   </WorldContext.Provider>

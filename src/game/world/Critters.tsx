@@ -443,7 +443,11 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
 
     const hs = Math.hypot(v.x, v.z);
     c.walk += hs * dt * 4;
-    if (yaw.current && c.tumble <= 0) yaw.current.rotation.y = c.facing;
+    if (yaw.current && c.tumble <= 0){
+ yaw.current.rotation.y=c.facing;
+ const roll=info.friend?Array.from(pets).find(p=>p.friend===info.friend)?.roll:0;
+ yaw.current.rotation.z=roll&&roll>gameClock.time?(roll-gameClock.time)*Math.PI*2/.75:0;
+ }
     if (tail.current) tail.current.rotation.y = Math.sin(gameClock.time * 8 + info.id) * 0.5;
     legs.current.forEach((l, i) => {
       if (l) l.rotation.x = hs > 0.3 ? Math.sin(c.walk + i * Math.PI) * 0.8 : 0;

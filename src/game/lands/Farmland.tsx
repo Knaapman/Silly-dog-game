@@ -28,7 +28,7 @@ const playing = (p: PlayerRuntime) =>
 const call = (p: PlayerRuntime) => p.noiseAt > 0 && gameNow() - p.noiseAt < 200;
 const gold = ['#ffd044', '#fff8c7', '#ff7223'];
 
-function Flock() {
+function Flock({machine}:{machine:Machine}) {
   const chick = useMemo(art.chick, []);
   const group = useRef<T.Group>(null);
   const flock = useMemo(() => art.chicks.map(([x, z]) => ({ x, z, owner: null as PlayerRuntime | null, home: false })), []);
@@ -108,9 +108,14 @@ function Flock() {
         x = owner.position.x - Math.sin(face) * gap;
         z = owner.position.z - Math.cos(face) * gap;
       }
+      const riding=owner&&machine.riders.includes(owner);
+      if(riding){
+        x=machine.x-2.71*Math.sin(machine.yaw)+(i-1)*.52*Math.cos(machine.yaw);
+        z=machine.z-2.71*Math.cos(machine.yaw)-(i-1)*.52*Math.sin(machine.yaw);
+      }
       x = T.MathUtils.clamp(x, -48, 48);
       z = T.MathUtils.clamp(z, -43, 43);
-      const k = 1 - Math.exp(-dt * (c.home ? 8 : c.owner ? 6 : 3));
+      const k = 1 - Math.exp(-dt * (riding ? 38 : c.home ? 8 : c.owner ? 6 : 3));
       const dx = x - c.x,
         dz = z - c.z;
       c.x += dx * k;
@@ -119,7 +124,7 @@ function Flock() {
       if (c.home) mesh.rotation.y = 0.28 * Math.sin(now + i);
       else if (jump > 0.06) mesh.rotation.y = Math.atan2(dx, dz);
       mesh.rotation.z = 0.095 * Math.sin(now * 6 + i);
-      mesh.position.set(c.x, (c.home ? 0.312 : 0.022) + Math.abs(Math.sin(now * 7 + i)) * (0.106 + jump * 0.35), c.z);
+      mesh.position.set(c.x, (riding?1.19:c.home ? 0.312 : 0.022) + Math.abs(Math.sin(now * 7 + i)) * (0.106 + jump * 0.35), c.z);
     }
   });
   return (
@@ -460,7 +465,7 @@ export function Farmland() {
         <meshLambertMaterial vertexColors />
       </mesh>
       <FarmFields machine={machine} />
-      <Flock />
+      <Flock machine={machine}/>
       <Tractor machine={machine} />
       <Veggies machine={machine} />
       <RigidBody type="fixed" colliders={false}>

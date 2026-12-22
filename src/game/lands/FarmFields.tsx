@@ -55,6 +55,7 @@ export function FarmFields({ machine }: { machine: Tractor }) {
     }),
     []
   );
+  const trampoline=useMemo(()=>new T.Vector3(31,0,-8),[]);
   const offset = useWorldOffset();
   useEffect(() => {
     const deliver = (item: Item, p: PlayerRuntime) => {
@@ -108,6 +109,7 @@ export function FarmFields({ machine }: { machine: Tractor }) {
         continue;
       s.children.push(p);
     }
+    for(const child of s.children)if(child.grounded&&gap(child,31,-8)<1.86&&child.position.y<1.6&&!child.isLaunched())child.hop(12);
     for (const owner of s.bags) if (!s.children.includes(owner)) s.bags.delete(owner);
     // Apples drift down from the tree as you approach. No grab button or countdown.
     for (const [i, [x, z]] of trees.entries()) {
@@ -174,6 +176,9 @@ export function FarmFields({ machine }: { machine: Tractor }) {
       mesh.rotation.z = 0.065 * Math.sin(t * (fed ? 9 : 4) + i);
       const bounce = buddy ? T.MathUtils.clamp(buddy.position.y - 0.54 * buddy.size, 0, 2.1) : 0;
       mesh.position.set(x, Math.max(bounce, Math.abs(Math.sin(t * 5)) * (0.04 + hop * 0.84)), z);
+      if(a.kind==='calf'&&Math.hypot(x-trampoline.x,z-trampoline.z)<2.1){
+       mesh.position.y=.35+Math.abs(Math.sin(t*3))*3.3;mesh.rotation.z=t*6;
+      }
       mesh.children[0].visible = !fed && !!target;
       mesh.children[0].position.y = 2.85 + 0.17 * Math.cos(t * 3);
       mesh.children[1].visible = fed;
@@ -286,6 +291,8 @@ export function FarmFields({ machine }: { machine: Tractor }) {
           </mesh>
         ))}
       </group>
+      <mesh position={trampoline}><cylinderGeometry args={[2,2,.56,22]}/><meshLambertMaterial color="#ff6a5a"/></mesh>
+      <mesh position={[31,.3,-8]}><cylinderGeometry args={[1.65,1.65,.08,22]}/><meshLambertMaterial color="#274f73"/></mesh>
       <group ref={creatures}>
         {animals.map(({ x, z, kind }, i) => (
           <mesh key={i} position={[x, 0, z]} geometry={models[kind]} castShadow>
