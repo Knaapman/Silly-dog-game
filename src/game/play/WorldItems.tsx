@@ -35,6 +35,8 @@ import {
   type Use
 } from './items';
 import { makeToy, trailer } from './toyArt';
+import { useParkEvent } from './ParkEvents';
+import { places as parkPlaces, type ParkRound } from './park-rounds';
 
 const places: [number, number, number, Kind][] = [
   [-1, -9, 36, 'apple'],
@@ -71,7 +73,9 @@ const places: [number, number, number, Kind][] = [
   [-7, 9, -3, 'ball'],
   [-8, -5, 7, 'balloon'],
   [-8, -9, 7, 'bear'],
-  [-9, 7, 5, 'balloon']
+  [-9, 7, 5, 'balloon'],
+  // Pockets restore by index. The patient's slot stays fixed between invitations.
+  [parkPlaces.bear.id, parkPlaces.bear.x, parkPlaces.bear.z, 'rescue']
 ];
 const forward = (p: PlayerRuntime) => new T.Vector3(Math.sin(p.facing), 0, Math.cos(p.facing));
 export function useCargo(unit: Carrier, id: string, capacity: number, rear: number) {
@@ -159,7 +163,7 @@ function destination(i: Item, p: PlayerRuntime, anchor: number, t: number, w?: W
       };
   }
   if (i.kind === 'balloon') {
-    const light = nearestItem(i.pos, 2.7, (a) => a.kind !== 'snow' && a.kind !== 'balloon');
+    const light = nearestItem(i.pos, 2.7, (a) => a.kind !== 'snow' && a.kind !== 'balloon' && a.kind !== 'rescue');
     if (light)
       return {
         point: light.pos,
@@ -199,7 +203,7 @@ function grip(p: PlayerRuntime, i: Item, t: number) {
   i.last = t;
   playPop(i.pos);
 }
-function interact(p: PlayerRuntime, anchor: number, t: number, mark: T.Group, cue: ReturnType<typeof makeCue>) {
+function interact(p: PlayerRuntime, anchor: number, t: number, mark: T.Group, cue: ReturnType<typeof makeCue>, bear: ParkRound) {
   mark.visible = false;
   if (!playing(p) || hiddenKids.has(p)) return;
   const w = aboard(p),
@@ -232,7 +236,8 @@ function interact(p: PlayerRuntime, anchor: number, t: number, mark: T.Group, cu
     if (Math.hypot(f.x, f.z) > 0.15) aim.set(f.x, 0, f.z).normalize();
   }
   const seat = w ? center(w) : p.position;
-  const available = nearestItem(seat.clone().addScaledVector(aim, w ? 0 : 0.85), w ? 3.6 : 2.33);
+  const available = nearestItem(seat.clone().addScaledVector(aim, w ? 0 : 0.85), w ? 3.6 : 2.33,
+    (item) => item.kind !== 'rescue' || bear.can(p));
   const cargo = w ? [...toys].filter((i) => i.car === w).sort((a, b) => a.index - b.index) : [];
   // A parcel at the back may match this address even if the front one doesn't.
   const held = hand ?? cargo.find((i) => [...targets].some((action) => action(i, p))) ?? cargo[0];
@@ -251,6 +256,7 @@ function interact(p: PlayerRuntime, anchor: number, t: number, mark: T.Group, cu
   cue.paint(p.source as SourceId, p.slot, !simpleControls(p.slot));
   if (!grab(p)) return;
   if (pickup) {
+    if (available!.kind === 'rescue' && !bear.start(p)) return;
     if (w) load(available!, w);
     else grip(p, available!, t);
   } else if (held) {
@@ -267,6 +273,7 @@ function interact(p: PlayerRuntime, anchor: number, t: number, mark: T.Group, cu
 }
 export type Pockets = Map<number, { joined: number; item: number; kind: Kind; full: boolean; size: number }>;
 export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pockets }) {
+  const bear = useParkEvent('bear');
   const restore = useRef(true);
   const items = useMemo(
     () =>
@@ -277,6 +284,7 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
     [anchor]
   );
   const cues = useMemo(() => [0, 1, 2, 3].map(() => makeCue()), []);
+  const patient = items.find((i) => i.original === 'rescue')!;
   const hints = useRef<T.Group>(null),
     trailers = useRef<T.Group>(null);
   const bodies = useRef<(RapierRigidBody | null)[]>([]),
@@ -323,7 +331,14 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
       restore.current = false;
     }
     if (!restore.current) pockets.clear();
-    for (const p of active) interact(p, anchor, t, hints.current.children[p.slot] as T.Group, cues[p.slot]);
+    // Let the clinic render its patient after delivery. Don't leave a second
+    // bear in a trailer or a child's hand when surprises are turned off.
+    const available = bear.phase === 'invited' || (bear.phase === 'active' && bear.step === 0);
+    if (!available && patient.ready !== Infinity) recycle(patient, t, Infinity);
+    if (available && patient.ready === Infinity) patient.ready = 0;
+    if (patient.holder && location(anchor, patient.holder.position).id !== -1) recycle(patient, t, 1);
+    if (patient.car && !patient.car.unit.riders?.length && !active.some((p) => p.position.distanceTo(patient.pos) < 9)) recycle(patient, t, 1);
+    for (const p of active) interact(p, anchor, t, hints.current.children[p.slot] as T.Group, cues[p.slot], bear);
     const vehicles = Array.from(wagons);
     trailers.current.children.forEach((obj, n) => {
       const w = vehicles[n];
@@ -391,7 +406,7 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
         if (i.kind === 'balloon' && t < i.flight) b.setLinvel({ x: v.x, y: 3, z: v.z }, true);
         if (i.kind === 'snow') i.size = Math.min(2.2, i.size + Math.hypot(v.x, v.z) * dt * 0.045);
         if (items.some((a) => a.tied === i)) b.setLinvel({ x: v.x, y: Math.min(3, 5 - pos.y), z: v.z }, true);
-        if (t - i.last > 30 || i.pos.y < -3 || !close || i.pos.y > 18) recycle(i, t, 1);
+        if (t - i.last > (i === patient ? 7 : 30) || i.pos.y < -3 || !close || i.pos.y > 18) recycle(i, t, 1);
       } else if (!p && !i.car && !i.tied && !i.ready && close) {
         const kicker = active.find((q) => q.position.distanceToSquared(i.pos) < 1.36 && Math.hypot(q.velocity.x, q.velocity.z) > 2);
         if (kicker && (i.kind === 'ball' || i.kind === 'snow')) {

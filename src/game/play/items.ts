@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import type { PlayerRuntime } from '../runtime';
-export const kinds = ['apple', 'carrot', 'ball', 'block', 'snow', 'bucket', 'bear', 'balloon', 'plate', 'square', 'round'] as const;
+export const kinds = ['apple', 'carrot', 'ball', 'block', 'snow', 'bucket', 'bear', 'balloon', 'plate', 'square', 'round', 'rescue'] as const;
 export type Kind = (typeof kinds)[number];
 export type Carrier = { x: number; z: number; yaw: number; driver?: PlayerRuntime | null; riders?: PlayerRuntime[] };
 export type Wagon = { unit: Carrier; capacity: number; offset: { x: number; z: number }; id: string; rear: number };

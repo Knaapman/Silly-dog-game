@@ -1,4 +1,5 @@
 import { DinoFruit } from './DinoFruit';
+import { LostAnimal } from './LostAnimal';
 import { DinoStamp } from './DinoStamp';
 import { useEffect, useMemo, useRef } from 'react';
 import { DinoTrails } from './DinoTrails';
@@ -275,6 +276,7 @@ export function Dinoland() {
       <DinoStamp />
       <Nursery />
       <DinoFruit />
+      <LostAnimal kind="dino" />
       <Safari />
     </>
   );

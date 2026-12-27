@@ -13,6 +13,7 @@ import { pets } from '../world/dino-care';
 import { playing, controls, take } from './Interactions';
 import { carried, toys } from './items';
 import { showers } from './WorldItems';
+import { useHatChase } from './HatChase';
 
 const wet = '#5deaff';
 function goggles() {
@@ -34,6 +35,7 @@ function hat() {
 }
 // All coordinates inside this component are relative to the village.
 export function GrandpaSplash() {
+  const chase = useHatChase();
   const root = useRef<T.Group>(null),
     offset = useWorldOffset();
   const art = useMemo(() => [hat(), goggles()], []);
@@ -72,7 +74,7 @@ export function GrandpaSplash() {
       s.who = null;
     }
     if (s.who && (!near.includes(s.who) || t > s.away)) s.who = null;
-    if (on)
+    if (on && !chase.busy())
       for (const p of near) {
         if (
           !s.who &&
@@ -90,6 +92,7 @@ export function GrandpaSplash() {
     cap.position.copy(s.who?.position ?? opa.position);
     cap.position.y += s.who ? 1.54 * s.who.size : 1.9;
     cap.rotation.z = 0.12 * Math.sin(6 * t);
+    chase.animate(cap, opa, !!s.who);
     spec.visible = gun.visible = on && s.hits >= 2 && age < 6;
     spec.position.copy(opa.position).add(new T.Vector3(0, 1.3, 1.05));
     gun.position.copy(opa.position).add(new T.Vector3(0.84, 0.6, 0.75));
@@ -143,6 +146,7 @@ export function GrandpaSplash() {
           </mesh>
         ))}
       </group>
+      {chase.view}
     </group>
   );
 }

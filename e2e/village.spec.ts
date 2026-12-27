@@ -100,7 +100,7 @@ test('Two friends ride the cart, meet up from split screen, take the bus and get
   game.expectNoErrors();
 });
 
-test('An egg from Dinovallei hatches at home and the baby stays with the child', async ({ page }) => {
+test('The pet travels home from Dinovallei and the souvenir egg adds one more baby', async ({ page }) => {
   const game = new Game(page);
   await neighborhood(game);
   await page.keyboard.press('v');
@@ -113,13 +113,12 @@ test('An egg from Dinovallei hatches at home and the baby stays with the child',
   await page.keyboard.press('v');
   await page.locator('[data-place=home]').click();
   await game.seconds(1);
-  const babies = () =>
-    page.evaluate(() => Array.from((window as any).__silly.runtime.props.values()).filter((item: any) => item.kind === 'dino').length);
-  expect(await babies()).toBe(0);
+  // The first hatchling is already a resident and follows its owner across the map.
+  expect(await game.props('dino')).toHaveLength(1);
   await game.teleport(0, -12.9, 1, -8);
   await game.seconds(2, true);
-  expect(await babies()).toBe(1);
+  expect(await game.props('dino')).toHaveLength(2);
   await game.seconds(2);
-  expect(await babies()).toBe(1);
+  expect(await game.props('dino')).toHaveLength(2);
   game.expectNoErrors();
 });

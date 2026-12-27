@@ -1,4 +1,5 @@
 import {personalTrip} from '../lands/Portals';
+import { useLocalRounds } from '../play/ParkEvents';
 import {active} from '../worldspace';
 import { makeFish } from './friends-art';
 import { fishGame } from './friends-cat';
@@ -292,8 +293,22 @@ const ideas:Record<number,Find[]>={
   [lands.beach.id]:['beach','castle'],[lands.carnival.id]:['carnival','prize'],[lands.winter.id]:['winter','sled']
 };
 
+function localPhotoGoal(target: Find, region: number | null, slot: number) {
+  const place = homeOf(target);
+  if (place in lands) {
+    if (region !== lands[place as Land].id) return;
+  } else if (place === 'forest') {
+    if (region !== -9 && region !== null) return;
+  } else {
+    const home = place === 'yard' ? YARD : place === 'home' ? VILLAGE : place === 'moon' ? DREAM : null;
+    if (region !== home) return;
+  }
+  return goal(target, slot);
+}
+
 function Trail({ slot }: { slot: number }) {
   const node = useRef<T.Group>(null);
+  const rounds = useLocalRounds();
   const idle=useRef({x:0,z:0,since:0,region:null as number|null,idea:null as Find|null});
   useGameFrame(() => {
     const group = node.current;
@@ -308,6 +323,20 @@ function Trail({ slot }: { slot: number }) {
     if(target||region!==s.region||Math.hypot(p.position.x-s.x,p.position.z-s.z)>.85||p.isLaunched()||now-p.noiseAt<1200||now-p.jumpedAt<900){
       s.since=now;s.region=region;s.x=p.position.x;s.z=p.position.z;s.idea=null;
     }
+    // Let a selected photo take precedence. A brief ripple of the existing
+    // trail makes an invitation just outside this child's view discoverable.
+    const round = !target ? rounds.find((e) => e.phase === 'invited' || e.phase === 'active') : undefined;
+    const invitation = round && round.phase === 'invited' && round.age % 16 < 4 && !p.isLaunched() &&
+      round.can(p) && Math.hypot(p.position.x - round.place.x, p.position.z - round.place.z) <= 17;
+    // Mobile targets, such as a hat on another child's head, draw their own
+    // live pointers. Otherwise lead the map opener back to the play area.
+    const returning = round?.phase === 'active' && round.trailFor === slot && !p.isLaunched() && round.can(p) &&
+      !['hat', 'bridge', 'bear', 'chick', 'dino'].includes(round.id) &&
+      !(round.id === 'lights' && round.helpers.has(slot));
+    if (round && (invitation || returning || round.helpers.has(slot))) {
+      s.since = now;
+      s.idea = null;
+    }
     if(!target&&region!==null&&ideas[region]){
        const wait=11500-5000*assistance(slot);
        if(now-s.since>wait+4200){s.since=now;s.idea=null;}
@@ -316,18 +345,13 @@ function Trail({ slot }: { slot: number }) {
          target=s.idea;
        }
     }
-    const dest = target && goal(target, slot);
-
-    const place = target && homeOf(target);
-    if (
-      !target || (book.target&&owner!==null&&owner!==slot)||
-      !dest ||
-      (place&&place in lands?region!==lands[place as Land].id:place==='forest'?region!==-9 && region!==null:place==='yard'?region!==YARD:place === 'home' ? region !== VILLAGE : place === 'moon' ? region !== DREAM : region !== null)
-    )
-      return;
+    if (book.target && owner !== null && owner !== slot) return;
+    const dest = invitation || returning ? [round.place.x, round.place.z] : target && localPhotoGoal(target, region, slot);
+    if (!dest) return;
     const dx = dest[0] - p.position.x,
       dz = dest[1] - p.position.z,
       len = Math.hypot(dx, dz);
+    if (returning && len < 2.5) round.trailFor = null;
     if (len < 1.8) return;
     group.visible = true;
     group.position.copy(p.position);

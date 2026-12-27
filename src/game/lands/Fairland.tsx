@@ -2,6 +2,7 @@ import {recordPlay} from '../playStats';
 import { FairArcade } from './FairArcade';
 import { FairRides } from './FairRides';
 import { FairWalk } from './FairWalk';
+import { BalloonParty } from './BalloonParty';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -484,6 +485,7 @@ export function Fairland() {
       <FairRides />
       <FairArcade />
       <FairWalk />
+      <BalloonParty />
       <RigidBody type="fixed" colliders={false}>
         {[-14, 14].map((x) => (
           <CuboidCollider key={x} position={[x, 1.06, -12.66]} args={[2.41, 1.06, 1.25]} />

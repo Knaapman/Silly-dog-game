@@ -1,5 +1,31 @@
 # Silly Park samen proberen
 
+## Speelproef voor de elf verrassingen
+
+Zet het geluid uit en laat de kinderen zelf de weg kiezen. Geef geen aanwijzingen over het doel. Een verrassing kan na een halve minuut verschijnen als iemand in de buurt is. Tussen uitnodigingen zit anderhalve tot tweeënhalve minuut vrije speeltijd. Dezelfde verrassing krijgt na afloop minstens vijf minuten rust.
+
+Kijk eerst of de kinderen de uitnodiging opmerken. Noteer per rij wat ze zonder uitleg doen. Een overgeslagen uitnodiging zegt nog niets over de moeilijkheid. Probeer de situaties gerust verspreid over meerdere speelsessies.
+
+| Plek en teken voor de ouder | Zelf gezien | Zonder hulp afgemaakt | Zelf hersteld na een misser | Rollen verdeeld | Opnieuw geprobeerd |
+| --- | --- | --- | --- | --- | --- |
+| De buurt, hoed bij opa | | | | | |
+| Markt, knuffel met een hangend oor | | | | | |
+| IJsjeswagen, drie buurtbewoners | | | | | |
+| Boerderij, veertjes bij de hooibalen | | | | | |
+| Dinovallei, gevlekte dino | | | | | |
+| Bouwplaats, wachtend autootje | | | | | |
+| Spetterbaai, drie krabben bij de schelpen | | | | | |
+| Sneeuwberg, pinguïns in het ijs | | | | | |
+| Kermis, ballonhond met blauwe pomp | | | | | |
+| Springbos, roze bloem bij drie lantaarns | | | | | |
+| Dromenland, wolk met slaapmuts | | | | | |
+
+Let ook op wat er gebeurt als één kind wegloopt. Kan de ander verder? Kan de eerste later weer aansluiten? Vraag na afloop “Welke wil je nog een keer doen?” Houd voor de eerste zes verrassingen bij of de kinderen er minstens vijf zelf vinden én afronden. Noteer de vijf nieuwe apart. Schrijf op waar ze stopten en wat ze toen probeerden.
+
+**De weg terug** · Laat een kind na de eerste sprong op de pomp naar een ander gebied reizen. Vraag even later of het de ballonhond wil afmaken. Vindt het zelf het plaatje onder **Ga verder**? Herkent het hetzelfde plaatje op de wandelkaart? Blijft het eerste lampje op de pomp branden?
+
+## Bijwerken
+
 Laat de lopende speelsessie uitspelen. Werk pas daarna de bestaande installatie bij. Bewaar bij de losse download het oude bestand en open het nieuwe op dezelfde plek met hetzelfde browserprofiel. Een andere bestandsnaam of een andere browser kan een aparte opslag krijgen.
 
 ## Een rondje voor Mike

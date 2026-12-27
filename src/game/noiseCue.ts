@@ -57,3 +57,38 @@ export function makeCue() {
     }
   };
 }
+
+// The same jump key on the pump, the ice and the cloud cushions.
+export function makeJumpCue() {
+  const c = document.createElement('canvas');
+  c.width = 224;
+  c.height = 112;
+  const map = new T.CanvasTexture(c);
+  map.colorSpace = T.SRGBColorSpace;
+  const ctx = c.getContext('2d')!;
+  let last = '';
+  function paint(source: SourceId, slot: number) {
+    const key = source === 'kb1' ? 'Spatie' : source === 'kb2' ? 'Enter' : source === 'touch' ? '↑' : actionLabels(padIdOf(source))[0];
+    if (key === last) return;
+    last = key;
+    ctx.clearRect(0, 0, 224, 112);
+    const width = key.length > 1 ? 204 : 96;
+    ctx.beginPath();
+    ctx.roundRect(112 - width / 2, 8, width, 96, 48);
+    ctx.fillStyle = '#fffbdf';
+    ctx.fill();
+    ctx.lineWidth = 15;
+    ctx.strokeStyle = '#253456';
+    ctx.stroke();
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = PLAYER_COLORS[slot];
+    ctx.stroke();
+    ctx.fillStyle = '#253456';
+    ctx.font = key.length > 1 ? '900 48px system-ui' : '900 66px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(key, 112, 55, 175);
+    map.needsUpdate = true;
+  }
+  return { map, paint };
+}

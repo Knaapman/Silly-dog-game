@@ -10,6 +10,7 @@ import { useGame } from '../store';
 import { discover } from '../village/book';
 import * as art from './winter-art';
 import { WinterRange } from './WinterRange';
+import { ShoreFriends } from './ShoreFriends';
 
 function playing(p: PlayerRuntime) {
   return !p.bot && !p.asleep && useGame.getState().players.some((child) => child.slot === p.slot && !child.picking);
@@ -459,6 +460,7 @@ export function Winterland() {
         <pointsMaterial color="#ffffff" size={0.075} transparent opacity={0.89} depthWrite={false} />
       </points>
       <WinterRange />
+      <ShoreFriends kind="penguin" />
       <Snowman />
       <Sleigh />
       <Choir />

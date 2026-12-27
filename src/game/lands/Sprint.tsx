@@ -10,6 +10,7 @@ import { makeToys, type Toys } from './sprint-toys';
 import { aimIndex, comet, craneX, duet, hatchAt, newRound, playLeg, showCollection, swell } from './sprint-play';
 import { bestTime, courses, finish, inside, sprintStats } from './courses';
 import { useGame } from '../store';
+import { racing } from '../play/busy';
 import { Model } from '../village/market-models';
 
 function startFlag() {
@@ -162,6 +163,10 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
     away: 0
   });
   const color = PLAYER_COLORS[slot];
+  useEffect(() => {
+    const state = run.current;
+    return () => { if (state.owner) racing.delete(state.owner); };
+  }, []);
   useGameFrame((_, dt) => {
     if (!dt || !group.current) return;
     const p = players.get(slot),
@@ -172,6 +177,7 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
     root.visible = false;
     root.userData.next = 0;
     if (!p || p.bot || p.asleep || s.owner !== p) {
+      if (s.owner) racing.delete(s.owner);
       if (s.index) stats.end();
       s.index = s.finish = 0;
       s.armed = true;
@@ -183,6 +189,7 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
     const free = canBoard(p) && !useGame.getState().players.some((child) => child.slot === slot && child.picking);
     if (s.armed && free && inside(points[0], pos)) {
       stats.start();
+      racing.add(p);
       Object.assign(s, { message: '', start: now, index: 1, finish: 0, armed: false, round: newRound(), closest: Infinity, away: 0 });
       ring(pos, { color, radius: 3 });
       playBell(pos);
@@ -197,6 +204,7 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
       if (s.index === points.length) {
         const score = finish(id, slot, now - s.start);
         stats.end(score);
+        racing.delete(p);
         s.index = 0;
         s.finish = now + 5;
         s.message = (score.gold ? '★ ' : '⚑ ') + format(score.time) + ' s   ' + (score.best ? 'Nieuw!' : '↑ ' + format(bestTime(id, slot)));
@@ -210,6 +218,7 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
     s.closest = Math.min(distance, s.closest);
     if (s.index) s.away = distance > 31 ? s.away + dt : 0;
     if (s.index && s.away > 3) {
+      racing.delete(p);
       stats.end();
       s.index = 0;
       s.round = newRound();

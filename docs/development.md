@@ -198,6 +198,12 @@ e2e/                    Playwright browser tests in test mode
 
 ## Interpreting play counts
 
+The eleven World Park encounters use the shared label prefix `Verrassing · `. Count one start for the first participating action and one result for the whole group. Unanswered invitations do not count. A map trip or a visit to a different district keeps the same round. Turning off surprises, resetting the park or returning to the title ends unfinished rounds. The `silly-park-leeft` export retains earlier totals. Clearing or pausing statistics during a round excludes its outcome.
+
+For repeatable browser tests, use `?test=1&on=parkEvents` for the regular schedule. Append `&invite=chick`, replacing `chick` with any key from `parkEventNames` to offer just that encounter when a player enters the appropriate district. These overrides only work in test mode. The game clock stops in the menu. Progress belongs to the current play session and is independent of the photo album, garden, pets and saved buildings.
+
+The atlas reads unfinished rounds when the map opens. A parked round keeps its picture and progress even if two other areas are active. Selecting the picture asks for a trail for the map opener. It does not enroll anyone or record another start. Scenes with standalone props use `useVisibleParkEvent` to avoid mounting idle models.
+
 When asked to review actual play, use the connected GitHub account to read `speeloverzicht.json` on `main` in the user's private `Silly-Park-Playstats` repository if [sync is enabled](../INSTALL.md#het-speeloverzicht-op-github-bewaren-optioneel). Check the file's last commit and report how current the data is. Each snapshot replaces the previous totals. Never sum snapshots. A commit time shows when GitHub received the file and cannot establish when someone played.
 
 By default, counts stay local. On the connected game computer, `npm run play` on localhost writes `Silly-Park/speeloverzicht.json` under `%LOCALAPPDATA%` (Windows) or `~/.local/share` (macOS and Linux). Without a running local server, use the browser's manual export. The technical Play log is separate. A missing or stale snapshot may reflect offline play, paused counting or a pending sync.

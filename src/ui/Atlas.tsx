@@ -26,6 +26,11 @@ import { CloseIcon, CameraIcon, PlayIcon } from './Icons';
 import { MapIcon, ParkMap } from './ParkMap';
 
 import { keyNav } from './mapKeys';
+import { unfinishedRounds } from '../game/play/ParkEvents';
+import { parkEventNames } from '../game/playStatsSchema';
+import { players } from '../game/runtime';
+import { location, zone } from '../game/worldspace';
+import { RoundPicture } from './RoundPicture';
 import './atlas.css';
 
 const PER_PAGE = 8;
@@ -199,6 +204,10 @@ export function Atlas() {
   const pad = source?.startsWith('pad');
   const keys = pad && source ? labels(padIdOf(source)) : null;
   const opener = kids.find((p) => p.source === source);
+  const [unfinished] = useState(() => unfinishedRounds().filter(r => r.place.id !== -2 || dreamOpen()));
+  const caller = opener ?? kids[0];
+  const resume = connected && caller ? unfinished : [];
+  const returnFocus = useRef(0);
   const [owner, pickOwner] = useState<number | null>(null);
   const [panel, setPanel] = useState<Panel>('main');
   const photos = usePhotos((s) => s.photos);
@@ -232,6 +241,7 @@ export function Atlas() {
           ? Math.max(film.length, 1)
           : cards.length;
   const tabsForWalk = world.length + 1;
+  const resumeStart = tabsForWalk + 1;
   const portrait = window.matchMedia('(max-aspect-ratio:4/5)').matches;
   const columns = quests ? (portrait ? 2 : 4) : portrait ? 2 : home ? 5 : 4;
   function set(n: number) {
@@ -288,6 +298,25 @@ export function Atlas() {
     if (selected) return go(selected);
     if (zoom !== null) return close();
     if (home && i === tabsForWalk) return show('walk');
+    if (home && i >= resumeStart) {
+      const round = resume[i - resumeStart];
+      if (!round?.inProgress || !caller) return;
+      const journey = useJourney.getState();
+      const child = players.get(caller.slot);
+      useGuide.getState().stop();
+      // When the child is already there, keep siblings in their own areas.
+      if (round.parked || !child || location(journey.island, child.position).id !== round.place.id) {
+        journey.visit(round.place.id);
+      } else {
+        useBook.setState({ target: null, owner: null });
+      }
+      for (const other of resume) if (other.trailFor === caller.slot) other.trailFor = null;
+      round.trailFor = caller.slot;
+      useGame.getState().setMapOpen(false);
+      playTap();
+      narrate(parkEventNames[round.id]);
+      return;
+    }
     if (i >= tabs) {
       if (!book || i === tabs) return change();
       return show(chapters[i - tabs]);
@@ -338,8 +367,10 @@ export function Atlas() {
       narrate(keepsakes[id][0]);
     } else go(id);
   }
-  const spoken =
-    focus >= tabs
+  const pickedRound = home ? resume[focus - resumeStart] : undefined;
+  const spoken = pickedRound
+    ? 'Ga verder. ' + parkEventNames[pickedRound.id] + '. ' + zone(pickedRound.place.id).name
+    : focus >= tabs
       ? book
         ? names[focus - tabs]
         : camera
@@ -393,6 +424,11 @@ export function Atlas() {
       const i = cursor.current;
       if (dir === 'confirm') return choose(i);
       if (detail) return;
+      if (home && i >= resumeStart && resume.length) {
+        if (dir === 'up') return set(returnFocus.current);
+        if (dir === 'down') return set(tabs);
+        return set(resumeStart + ((i - resumeStart + (dir === 'left' ? -1 : 1) + resume.length) % resume.length));
+      }
       if (i >= tabs) {
         if (home && (dir === 'left' || dir === 'right')) return set(i === tabs ? tabsForWalk : tabs);
         if (!tabs) return;
@@ -403,6 +439,10 @@ export function Atlas() {
       }
       if (dir === 'down' || dir === 'up') {
         const j = i + (dir === 'up' ? -columns : columns);
+        if (home && j >= tabs && resume.length) {
+          returnFocus.current = i;
+          return set(resumeStart + Math.min(i % columns, resume.length - 1));
+        }
         if (home && j < 0 && i > 0) return set(tabsForWalk);
         if (book && j >= tabs) return set(tabs + (i % columns < columns / 2 ? 1 : 2));
         return set(j < 0 || j >= tabs ? tabs : j);
@@ -669,6 +709,25 @@ export function Atlas() {
               >
                 <Memory key={String(owner) + id} owner={owner} id={id} />
                 <b>{found.includes(id) ? keepsakes[id][0] : keepsakes[id][1]}</b>
+              </button>
+            ))}
+          </div>
+        )}
+        {home && resume.length > 0 && (
+          <div className="resume-rounds" role="group" aria-label="Ga verder" data-compact={resume.length > 3}>
+            <span>Ga verder</span>
+            {resume.map((r, i) => (
+              <button
+                key={r.id}
+                data-resume={r.id}
+                data-focus={focus === resumeStart + i}
+                aria-label={'Ga verder met ' + parkEventNames[r.id] + ' in ' + zone(r.place.id).name}
+                title={parkEventNames[r.id] + ' · ' + zone(r.place.id).name}
+                onMouseEnter={() => set(resumeStart + i)}
+                onClick={() => choose(resumeStart + i)}
+              >
+                <RoundPicture id={r.id} />
+                <span>{parkEventNames[r.id]}</span>
               </button>
             ))}
           </div>

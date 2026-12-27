@@ -647,6 +647,42 @@
 .atlas .quest-cards button {
   padding-bottom: .5em;
 }
+.resume-rounds {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: .9em;
+  gap: .5em;
+  color: #155975;
+}
+.resume-rounds > span {
+  font-size: .82em;
+}
+.resume-rounds button {
+  display: inline-flex;
+  align-items: center;
+  gap: .48em;
+  font-size: .78em;
+  color: #18385c;
+  background: #d3f6ec;
+  border: .15em solid white;
+  border-radius: 2em;
+  padding: .13em .74em .13em .16em;
+  box-shadow: 0 .16em #83c6bc;
+  min-height: 36px;
+}
+.resume-rounds svg {
+  width: max(2.38em, 30px);
+  height: max(2.38em, 30px);
+}
+.resume-rounds[data-compact=true] button { padding: .13em }
+.resume-rounds[data-compact=true] button span { display: none }
+@media (max-aspect-ratio: 4/5), (max-height: 430px) {
+  .resume-rounds button { padding: .16em }
+  .resume-rounds button span { display: none }
+  .resume-rounds > span { font-size: 1em }
+}
 .atlas .quest-cards button b {
   font-size: .94em;
   margin: .25em 0;

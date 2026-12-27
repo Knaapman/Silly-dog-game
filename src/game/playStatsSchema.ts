@@ -26,9 +26,23 @@ export type Activity = {
   retries: number[];
   checkpoints: number[];
 };
-export const BUILD = 'wolkenhaven-kronen';
+export const BUILD = 'silly-park-leeft';
 export const STATS_PATH = '/__local/speeloverzicht';
+export const parkEventNames = {
+  chick: 'Het verdwenen kuiken',
+  bear: 'Knuffel in nood',
+  dino: 'Waar is mama?',
+  hat: 'Opa’s hoed',
+  bridge: 'De kapotte brug',
+  ice: 'Het grote ijsfeest',
+  penguin: 'Pinguïns op het ijs',
+  crab: 'De krabbenband',
+  balloons: 'Ballonnenfeest',
+  lights: 'Vuurvliegjes',
+  cloud: 'De regenboogwolk'
+};
 export const labels = new Set([
+  ...Object.values(parkEventNames).map((name) => 'Verrassing · ' + name),
   'Kraan',
   'Eendjes',
   'Surfen',

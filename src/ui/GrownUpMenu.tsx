@@ -155,7 +155,7 @@ function settingRows(autoLevel: Quality): ChoiceRow[] {
     {
       key: 'surprises',
       icon: '🎁',
-      label: 'Surprises (rain, runaway chicken, present balloon)',
+      label: 'Surprises (park events, animal rescues, ice cream)',
       options: [
         { value: false, label: 'Off' },
         { value: true, label: 'On' }

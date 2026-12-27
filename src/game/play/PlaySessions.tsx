@@ -12,6 +12,7 @@ import { Parts, sea, cherry, milk, ink, gold, sky } from '../yard/toys';
 import { decor, resident } from './gardenArt';
 import { makeToy } from './toyArt';
 import { hiddenKids } from './hidden';
+import { inPlaySession } from './busy';
 
 const colors = [cherry, '#ff589c', gold, sea];
 const seats = [-6, -2, 2, 6];
@@ -70,6 +71,10 @@ function session() {
 function release(p: PlayerRuntime) {
   if (hiddenKids.delete(p)) p.hold(null);
 }
+function leave(p: PlayerRuntime) {
+  inPlaySession.delete(p);
+  release(p);
+}
 export function PlaySessions({ area }: { area: number }) {
   return area === -1 ? (
     <Field x={38} z={14} area={area} />
@@ -90,7 +95,7 @@ function Field({ x, z, area }: { x: number; z: number; area: number }) {
       'display:none;pointer-events:none;position:fixed;place-items:center;background:#314362;color:white;font:900 12vmin sans-serif;z-index:2';
     document.body.append(veil);
     return () => {
-      s.join.forEach(release);
+      s.join.forEach(leave);
       veil.remove();
       cue.map.dispose();
       art.forEach((a) => a.dispose());
@@ -111,7 +116,7 @@ function Field({ x, z, area }: { x: number; z: number; area: number }) {
     hint.visible = false;
     for (const p of s.join) {
       if (players.get(p.slot) !== p || !playing(p) || Math.hypot(p.position.x - x, p.position.z - z) > 14) {
-        release(p);
+        leave(p);
         s.join.delete(p);
         s.mask.delete(p);
         s.last.delete(p);
@@ -120,7 +125,7 @@ function Field({ x, z, area }: { x: number; z: number; area: number }) {
     }
     if (s.mode >= 0 && (!s.join.size || t > s.end)) {
       for (const p of s.join) {
-        release(p);
+        leave(p);
         burstConfetti(p.position, 16, 4);
       }
       const next = s.seeker + 1;
@@ -147,6 +152,7 @@ function Field({ x, z, area }: { x: number; z: number; area: number }) {
         });
       }
       s.join.add(p);
+      inPlaySession.add(p);
       playPop(p.position);
       emit('heart', p.position, { count: 6 });
     }

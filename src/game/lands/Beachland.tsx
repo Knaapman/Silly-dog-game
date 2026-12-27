@@ -1,4 +1,5 @@
 import { BeachSurf } from './BeachSurf';
+import { ShoreFriends } from './ShoreFriends';
 import { BeachCoast } from './BeachCoast';
 import { canCatchPail, relayDistance } from './partners';
 import { assistance, practice, simpleControls } from '../assist';
@@ -394,6 +395,7 @@ export function Beachland() {
       </RigidBody>
       <BeachCoast />
       <BeachSurf />
+      <ShoreFriends kind="crab" />
       <Lagoon />
       <Castle />
       <Prop kind="ball" color="#ff5751" position={[2.1, 0.5, -2.14]} />

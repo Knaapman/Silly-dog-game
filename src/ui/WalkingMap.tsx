@@ -7,6 +7,9 @@ import { players } from '../game/runtime';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
 import { dreamOpen } from '../game/village/book';
+import { unfinishedRounds } from '../game/play/ParkEvents';
+import { parkEventNames } from '../game/playStatsSchema';
+import { RoundPicture } from './RoundPicture';
 
 const ink = '#273452',
   cream = '#fff9db';
@@ -283,6 +286,18 @@ export function WalkingMap({ back }: { back: () => void }) {
           <text x="724" y="491" textAnchor="middle" fontSize="22" fill={cream}>
             ‹ Terug
           </text>
+          {unfinishedRounds().map(({ id, place }) => {
+            if (place.id === -2 && !dreamOpen()) return null;
+            const area = zone(place.id);
+            return (
+              <g key={id} data-unfinished={id}>
+                <title>{parkEventNames[id]} · {area.name}</title>
+                <svg x={east(area.x) - 87} y={south(area.z) - 54} width="42" height="42">
+                  <RoundPicture id={id} />
+                </svg>
+              </g>
+            );
+          })}
           {walkers.map(({ slot, x, y }) => {
             // Fan out the badges while keeping each pointer on its actual position.
             const group = walkers

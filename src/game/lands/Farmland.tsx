@@ -1,5 +1,6 @@
 import { useCargo } from '../play/WorldItems';
 import { FarmFields } from './FarmFields';
+import { LostAnimal } from './LostAnimal';
 import { fieldObstacle, farmMud } from './farm-fields';
 import { tend } from './partners';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
@@ -466,6 +467,7 @@ export function Farmland() {
       </mesh>
       <FarmFields machine={machine} />
       <Flock machine={machine}/>
+      <LostAnimal kind="chick" tractor={machine} />
       <Tractor machine={machine} />
       <Veggies machine={machine} />
       <RigidBody type="fixed" colliders={false}>

@@ -49,6 +49,24 @@ Met **V** open je de kaart. Lopen jullie ver uit elkaar, dan splitst het scherm 
 
 Alle activiteiten kunnen ook alleen. Vondsten en herinneringen blijven bewaard in dezelfde browser op hetzelfde adres.
 
+## Spontane verrassingen
+
+Houd tijdens het spelen de omgeving in de gaten. Na een halve minuut kan er iets gebeuren. Een kort spoor van lichtjes wijst de weg. Je kunt ook gewoon doorlopen.
+
+- **De buurt** · Volg de wegwaaiende hoed van opa, breng de verdrietige knuffel naar de dierenarts of trakteer de buren op een ijsje. De stippen op de bolletjes helpen je de smaken uit elkaar te houden.
+- **Boerderij** · Zoek de veertjes bij de hooibalen. Roep bij het gestreepte kuiken en neem het mee naar de kip, lopend of op de tractor.
+- **Dinovallei** · Roep bij het gevlekte kleintje. Volg samen de lichtgevende voetafdrukken.
+- **Bouwplaats** · Bij de kapotte brug wacht een autootje. Roep ernaast om te zien waar de blokken liggen. Breng er twee met de hand of met een vrachtwagen.
+- **Spetterbaai** · Roep op een gekleurde schelp bij de krabben. Loop daarna over de andere twee schelpen. Ieder kind dat wil meespelen kan zelf roepen.
+- **Sneeuwberg** · Zoek de drie pinguïns met gekleurde mutsen op het ijs. Spring naast elke pinguïn om het ijs te breken. Kijk hoe ze op hun buik wegglijden.
+- **Kermis** · Spring rechts van het aankomstplein op de blauwe pomp. Bij elke landing groeit de ballonhond. Na vier landingen vliegt hij weg. Samen springen telt ook.
+- **Springbos** · Roep bij de roze bloem naast de houten helling. Breng de vuurvliegjes naar de drie lantaarns. Kijk wat ze samen in de lucht tekenen.
+- **Dromenland** · Spring op de drie verschillende wolkenkussens en laat de slapende wolk een regenboog niezen. Dromenland gaat open na zes ontdekkingen.
+
+Een uitnodiging verdwijnt na 45 seconden. Zodra je begint, heb je alle tijd. Ook als je via de kaart ergens anders heen gaat, kun je in dezelfde speelsessie terugkomen. Je kunt samen helpen of in verschillende gebieden spelen. In het oudermenu zet je **Surprises** uit om de verrassingen te stoppen. Je kunt dan via het boek nog steeds de ijswagen en de pinguïn opzoeken.
+
+**Verder spelen** · Open de kaart met **V** of druk de rechterstick in. Onder de bestemmingen staat bij **Ga verder** een plaatje voor elke begonnen verrassing. Kies het plaatje om de weg terug te zien. Op de wandelkaart zie je hetzelfde plaatje bij het gebied. Ben je er al, dan kan de ander op zijn eigen plek blijven. Reis je naar een ander gebied, dan gaat iedereen mee. Na afloop verdwijnt het plaatje. Teruggaan naar het titelscherm of de verrassingen uitzetten beëindigt de lopende rondes.
+
 ## Wandelen door het Wereldpark
 
 Op de eerste pagina van de kaart vind je nu ook **Reuzenrad**. Loop naar de grote pijl om in te stappen. Er is plek voor vier. Met springen stap je eerder uit.
@@ -224,6 +242,8 @@ stil zolang het menu open is. Een deel van dit menu is in het Engels.
 - Een plaatje met alle knoppen van controller en toetsenbord.
 
 ## Speeloverzicht
+
+Bij **Verrassing** telt een gezamenlijke ronde één keer. Het spel telt pas een start als iemand meedoet. Een uitnodiging waar iedereen langsloopt komt niet in het overzicht. Van gebied wisselen is geen afgebroken poging.
 
 Het spel telt standaard bezoeken en speeltijd per gebied, ontdekkingen en pogingen bij onder meer de kraan en de eendjes. Per level telt het starts, herkansingen per deel, finishes, sterren, kronen en gestopte rondes vóór de finish. Bij de zeven sprints zie je ook hoe vaak jullie goud halen en de gemiddelde finishtijd. Persoonlijke records blijven op het apparaat. Een herhaling betekent dat iemand een level of rit start die al eens is afgemaakt sinds het begin van de telling. De speeltijd van alle spelers wordt opgeteld. Bij samen spelen telt een parcours per speler en een gedeelde rit één keer. Een rit afmaken telt apart van alle doelen halen, zoals alle bellen raken op de slee.
 

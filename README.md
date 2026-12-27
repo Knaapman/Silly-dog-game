@@ -12,6 +12,8 @@ Kies je dier, stap samen in het reuzenrad of race van de sneeuwberg. Ontdek nege
 
 Het spel werkt offline. Je hebt geen account of extra software nodig.
 
+**Zie je een spoor van lichtjes?** Misschien waait opa’s hoed weg of spelen de krabben een liedje. Ontdek [elf spontane verrassingen](INSTALL.md#spontane-verrassingen) in alle negen gebieden. Help samen, in je eentje of loop gewoon door. Al begonnen? Kies op de kaart het plaatje bij **Ga verder**.
+
 **Zin in een uitdaging?** Neem rechts van de markt de lift naar [Wolkenhaven](INSTALL.md#door-de-poorten). Vier avonturen met elk drie levels. Per level kun je drie sterren verdienen.
 
 ## Samen spelen

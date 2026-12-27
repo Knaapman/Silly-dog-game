@@ -1,5 +1,6 @@
 import { DreamMount } from './DreamMount';
 import { LandFrame } from '../lands/LandFrame';
+import { RainbowCloud } from '../lands/RainbowCloud';
 import { DreamFlight } from './DreamFlight';
 import { DreamSkies } from './DreamSkies';
 import { useEffect, useMemo, useRef } from 'react';
@@ -265,6 +266,7 @@ export function Dreamland() {
   return (
     <>
       <DreamSkies />
+      <RainbowCloud />
       <Dusk />
       <Clouds />
       <group position-z={-6}><LandFrame /></group>

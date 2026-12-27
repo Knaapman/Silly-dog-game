@@ -1,4 +1,5 @@
 import {MarketSquare} from './play/MarketSquare';
+import { ParkEventDirector } from './play/ParkEvents';
 import {Stunts} from './play/Stunts';
 import {PlaySessions} from './play/PlaySessions';
 import {hiddenKids} from './play/hidden';
@@ -749,7 +750,11 @@ export function Scene() {
       <Physics gravity={[0, GRAVITY, 0]} paused={paused}>
         <PhysicsHook />
         <RestingStatics />
-        {island!==null&&island<0 ? <WorldPark pockets={pockets} family={family} key={'map'+Math.max(1,visitId)+'-'+island+'-'+reset} anchor={island}/> : island !== null ? (
+        {island!==null&&island<0 ? (
+          <ParkEventDirector key={reset} anchor={island} title={title}>
+            <WorldPark pockets={pockets} family={family} key={'map'+Math.max(1,visitId)+'-'+island+'-'+reset} anchor={island}/>
+          </ParkEventDirector>
+        ) : island !== null ? (
           <Island key={island + '-' + reset} index={island} />
         ) : <Contained>
           <Terrain />

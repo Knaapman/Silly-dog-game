@@ -13,9 +13,13 @@ import { booth, stalls, tones, uniform } from './shopArt';
 import { makeToy } from './toyArt';
 import { resident } from './gardenArt';
 import { Ambulance } from './Ambulance';
+import { RescueClinic } from './RescueClinic';
+import { BridgeRepair } from './BridgeRepair';
+import { useParkEvent } from './ParkEvents';
 import { playing, take } from './Interactions';
 import { carried, targets, recycle, center, wagons, type Item, type Wagon, type Use } from './items';
 import { pets } from '../world/dino-care';
+import { useSeeThrough } from '../world/seeThrough';
 import type { PlayerRuntime } from '../runtime';
 
 const street = 32;
@@ -28,16 +32,21 @@ export function MarketSquare({ area }: { area: number }) {
   return area === -1 ? (
     <>
       <Clinics />
+      <RescueClinic />
       <Ambulance />
       <Workshop x={22} z={32} />
     </>
   ) : area === -3 ? (
-    <Workshop x={-15} z={29} />
+    <>
+      <Workshop x={-15} z={29} />
+      <BridgeRepair />
+    </>
   ) : area === -5 ? (
     <Workshop x={30} z={30} />
   ) : null;
 }
 function Clinics() {
+  const bear = useParkEvent('bear');
   const offset = useWorldOffset(),
     view = useRef<Group>(null);
   const state = useMemo(
@@ -142,6 +151,9 @@ function Clinics() {
     cue.visible = false;
     if (t > s.wash) s.patient = false;
     patient.visible = s.patient;
+    // Both patients can wait on the same table without replacing one another.
+    patient.position.x = bear.phase === 'active' && bear.step > 0 ? -21 : -22;
+    band.position.x = patient.position.x;
     patient.position.y = 1.6 + 0.11 * Math.sin(t * 5);
     band.visible = s.patient && s.bandage > t;
     guest.position.x = s.guest % 2 ? -4 : -14;
@@ -277,6 +289,8 @@ function Clinics() {
 function Workshop({ x, z }: { x: number; z: number }) {
   const ref = useRef<Group>(null),
     offset = useWorldOffset();
+  const building = useRef<Mesh>(null);
+  useSeeThrough(building, x, z, 4.5, 0.1);
   const art = useMemo(() => booth(3), []);
   const localParcel = z === 32 ? null : z === 29 ? 'square' : 'round';
   const parcel = useMemo(() => (localParcel ? makeToy(localParcel) : null), [localParcel]);
@@ -363,7 +377,7 @@ function Workshop({ x, z }: { x: number; z: number }) {
   }, -2.2);
   return (
     <group ref={ref} name="Wasstraat">
-      <mesh position={[x, 0, z]} geometry={art}>
+      <mesh ref={building} position={[x, 0, z]} geometry={art}>
         <meshLambertMaterial vertexColors />
       </mesh>
       <group>

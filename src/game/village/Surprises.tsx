@@ -11,13 +11,9 @@ import { useGame } from '../store';
 import { useSeeThrough } from '../world/seeThrough';
 import { discover, useBook } from './book';
 import { makeSurprises, flavours } from './surprises-art';
+import { stops, useIceParty } from './IceParty';
 
 const van = new T.Vector3(-5.5, 0.65, 12.21);
-const stops = [
-  [-1.82, 10.25],
-  [1.44, 8.4],
-  [4.5, 10.3]
-];
 const snow = ['#b8e4ff', '#faffff', '#e1eaff'];
 
 export function Surprises() {
@@ -30,6 +26,8 @@ export function Surprises() {
 
 function IceCream() {
   const art = useMemo(makeSurprises, []);
+  const party = useIceParty(art);
+  const tower = useRef<T.Group>(null);
   const truck = useRef<T.Group>(null),
     mascot = useRef<T.Group>(null),
     sign = useRef<T.Mesh>(null);
@@ -48,7 +46,7 @@ function IceCream() {
       nextSong: 0,
       note: 0,
       nextVisit: 26,
-      serving: new Map<PlayerRuntime, { scoops: number; hug: boolean; take: number; given: number }>()
+      serving: new Map<PlayerRuntime, { scoops: number; hug: boolean; take: number; given: number; guest?: T.Vector3 }>()
     }),
     []
   );
@@ -64,6 +62,12 @@ function IceCream() {
     const s = state;
     const t = (s.age += dt);
     const bird = mascot.current;
+    const celebrating = party.event.phase === 'celebrating';
+    if (tower.current) {
+      tower.current.visible = celebrating;
+      tower.current.rotation.z = Math.sin(t * 6) * 0.19;
+      tower.current.scale.setScalar(Math.min(1, party.event.age * 2.4) * 1.55);
+    }
     const hint = useBook.getState().target;
     const spontaneous = useSettings.getState().surprises;
     const kids = useGame.getState().players;
@@ -90,6 +94,7 @@ function IceCream() {
         playCheep(bird.position);
       }
     }
+    if (celebrating) s.skipTo = s.bellyUntil = 0;
     const moving = s.skipTo > t || s.bellyUntil > t;
     const phase = s.bellyUntil > t ? (s.bellyUntil - t) / 2.85 : (s.skipTo - t) / 7;
     const slide = moving ? Math.sin(phase * Math.PI) ** 2 : 0;
@@ -138,8 +143,14 @@ function IceCream() {
           )
             continue;
           order.scoops |= 1 << i;
+          if (party.event.can(p)) party.event.start(p);
           playXylo(3 + i, pos);
           emit('star', pos, { color: flavours[i + 1], count: 8, up: 4, gravity: 5 });
+        }
+        order.guest = party.offer(p, order.scoops);
+        if (order.guest) {
+          order.given = t;
+          order.take = -1;
         }
       }
       const dist = bird.position.distanceTo(pos);
@@ -174,7 +185,7 @@ function IceCream() {
         carrying = true;
         c.visible = true;
         c.position.set(pos.x + 1.01 * p.size, pos.y + 0.61 * p.size + 0.121 * Math.sin(t * 4), pos.z - 0.39);
-        if (giving) c.position.lerp(bird.position, f).y += 1.2 * f;
+        if (giving) c.position.lerp(order.guest ?? bird.position, f).y += (order.guest ? 0 : 1.2) * f;
         else if (f < 1) c.position.lerp(van, 1 - f).y += 1 - f;
         c.position.y += Math.sin(Math.PI * f) * 0.9;
         c.scale.setScalar(0.78 * (giving ? 1 - f : 1));
@@ -233,7 +244,18 @@ function IceCream() {
             <meshLambertMaterial vertexColors />
           </mesh>
         ))}
+        <group name="Reuzenijsje" ref={tower} visible={false} position-y={1.91}>
+          <mesh geometry={art.sundae}>
+            <meshLambertMaterial vertexColors />
+          </mesh>
+          {art.extras.map((g, i) => (
+            <mesh key={i} geometry={g} position-y={1.3 + i * 0.48}>
+              <meshLambertMaterial vertexColors />
+            </mesh>
+          ))}
+        </group>
       </group>
+      {party.view}
       <group ref={markers} visible={false}>
         {stops.map(([x, z], i) => (
           <mesh key={i} position={[x, 0.024, z]} geometry={art.marker}>

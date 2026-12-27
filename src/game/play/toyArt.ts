@@ -1,7 +1,40 @@
 import { Parts, ink, amber, cherry, sky, gold, milk, sea } from '../yard/toys';
 import type { Kind } from './items';
 import { apple } from '../lands/farm-country';
+
+// Keep the same striped scarf on the patient, on the table and during the hug.
+export function rescueBear(healed: boolean) {
+  const m = new Parts();
+  const fur = '#aa582e';
+  m.oval(fur, [0, -0.07, 0], [0.46, 0.53, 0.36]);
+  m.oval('#ed974d', [0, 0.47, 0], [0.59, 0.51, 0.44]);
+  m.oval('#ffc887', [0, 0.29, 0.39], [0.26, 0.19, 0.1]);
+  m.oval(ink, [0, 0.35, 0.49], [0.082, 0.06, 0.04]);
+  for (const d of [-1, 1]) {
+    const droop = !healed && d > 0;
+    const x = droop ? 0.56 : 0.44 * d, y = droop ? 0.44 : 0.83;
+    m.oval(fur, [x, y, 0.07], [0.23, droop ? 0.33 : 0.23, 0.15]);
+    m.oval('#ffab99', [x, y, 0.19], [0.139, droop ? 0.22 : 0.13, 0.065]);
+    m.oval(fur, [d * 0.31, -0.43, 0.2], [0.22, 0.21, 0.24]);
+    m.oval(fur, [d * 0.46, healed ? 0 : -0.16, healed ? 0.33 : 0], [0.15, 0.19, healed ? 0.42 : 0.18]);
+    m.oval(ink, [0.24 * d, 0.53, 0.407], [0.073, 0.091, 0.051]);
+    m.oval(milk, [0.24 * d - 0.02, 0.56, 0.451], [0.026, 0.026, 0.01]);
+    m.rod(ink, [0, healed ? 0.2 : 0.262, 0.486], [0.116 * d, healed ? 0.27 : 0.196, 0.48], 0.021);
+  }
+  m.disc(cherry, [0, 0.034, 0], 0.443, 0.172);
+  m.disc(milk, [0, 0.034, 0], 0.45, 0.042);
+  if (healed) {
+    m.box(milk, [0.42, 0.82, 0.23], [0.49, 0.24, 0.14], 0.06, [0, 0, -0.44]);
+    m.box(cherry, [0.42, 0.82, 0.31], [0.12, 0.12, 0.04], 0.025);
+  } else {
+    m.oval(sky, [-0.29, 0.362, 0.398], [0.058, 0.097, 0.048]);
+    m.rod(fur, [-0.32, 0.68, 0.37], [-0.156, 0.752, 0.37], 0.026);
+  }
+  return m.merge();
+}
+
 export function makeToy(k: Kind) {
+  if (k === 'rescue') return rescueBear(false);
   const m = new Parts();
   if (k === 'plate') {
     m.disc(milk, [0, 0, 0], 0.68, 0.14);

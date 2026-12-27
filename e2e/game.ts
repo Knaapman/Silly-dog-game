@@ -37,8 +37,12 @@ export class Game {
   }
 
   /** Open the park in test mode (off: parts of the park to leave out, when they'd only get in the way). */
-  async open(seed = 1, { off = [] as ('cats' | 'birds' | 'chickens')[], on = [] as 'secrets'[] } = {}) {
-    await this.page.goto(`/?classic=1&test=${seed}${off.length ? `&off=${off.join(',')}` : ''}${on.length ? `&on=${on.join(',')}` : ''}`);
+  async open(seed = 1, { off = [] as ('cats' | 'birds' | 'chickens')[], on = [] as ('secrets' | 'parkEvents')[], invite = '' } = {}) {
+    const params = new URLSearchParams({ classic: '1', test: String(seed) });
+    if (off.length) params.set('off', off.join(','));
+    if (on.length) params.set('on', on.join(','));
+    if (invite) params.set('invite', invite);
+    await this.page.goto('/?' + params);
     await this.page.waitForFunction(() => typeof (window as unknown as { __silly?: { step?: unknown } }).__silly?.step === 'function', null, { timeout: 60_000 });
     // The physics engine loads asynchronously and the park mounts after it: wait until the
     // world is populated (props registered, star and food spots in place) before stepping.
