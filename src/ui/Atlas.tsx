@@ -11,6 +11,8 @@ import { useGuide } from '../game/guide';
 import { useSky, adventures as courses, scoreKey, levels } from '../game/sky/state';
 import { startChick, pauseChick, useChick, chickHints } from '../game/quests/ChickQuest';
 import { startBeacon, pauseBeacon, useBeacon, beaconHints } from '../game/quests/BeaconQuest';
+import { startStory, pauseStories } from '../game/quests/StoryProgress';
+import { StoryCard, useStoryCards } from './StoryCard';
 import { IslandMap } from './Journey';
 import { loadJson } from '../game/storage';
 import { useGame } from '../game/store';
@@ -197,7 +199,8 @@ export function Atlas() {
       hint: beaconHints[beacon.stage === 4 ? 1 : beacon.stage || 1],
       done: beacon.stage === 4
     },
-    { id: 'carnival', title: 'Mik en gooi', route: 'Kermis', hint: keepsakes.prize[1], done: shared.includes('prize') }
+    { id: 'carnival', title: 'Mik en gooi', route: 'Kermis', hint: keepsakes.prize[1], done: shared.includes('prize') },
+    ...useStoryCards()
   ] as const;
   const kids = useGame((s) => s.players).filter((p) => !p.bot && !p.asleep);
   const source = useGame((s) => s.mapSource);
@@ -333,12 +336,16 @@ export function Atlas() {
       const { id, hint } = adventures[i];
       if (id !== 'chick') pauseChick(true);
       if (id !== 'beacon') pauseBeacon(true);
-      if (id === 'lift') {
+      if (id !== 'story1' && id !== 'story2') pauseStories();
+      if (id === 'story1' || id === 'story2') {
         useGuide.getState().stop();
-        useJourney.getState().visit(VILLAGE, 'lift');
+        useJourney.getState().visit(startStory(id));
+      } else if (id === 'lift' || id === 'club') {
+        useGuide.getState().stop();
+        useJourney.getState().visit(VILLAGE, id);
       } else if (id === 'carnival') return travel('carnival');
       else if (id === 'chick') startChick();
-      else startBeacon();
+      else if (id === 'beacon') startBeacon();
       useGame.getState().setMapOpen(false);
       playTap();
       narrate(hint);
@@ -615,7 +622,7 @@ export function Atlas() {
                 onMouseMove={() => focus !== i && set(i)}
               >
                 <span className="postmark" style={{ background: '#9de7ff' }}>
-                  {id === 'lift' ? <LiftPostcard /> : id === 'chick' ? <ParkPostcard id="coop" /> : id === 'beacon' ? <Postmark place="beach" /> : <FindArt id="ducks" />}
+                  {id === 'lift' ? <LiftPostcard /> : id === 'chick' ? <ParkPostcard id="coop" /> : id === 'beacon' ? <Postmark place="beach" /> : id === 'carnival' ? <FindArt id="ducks" /> : <StoryCard id={id} />}
                 </span>
                 <b>{title}</b>
                 <span className="quest-route">{route}</span>

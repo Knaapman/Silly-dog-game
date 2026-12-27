@@ -38,7 +38,39 @@ Met **V** open je de kaart. Lopen jullie ver uit elkaar, dan splitst het scherm 
 
 ## Op pad
 
-[Door de poorten](#door-de-poorten) · [Wat kun je doen?](#samen-iets-proberen) · [Samen op verschillende niveaus](#samen-spelen-met-verschillende-niveaus)
+[Samen op avontuur](#samen-op-avontuur) · [Ons clubhuis](#ons-clubhuis) · [Door de poorten](#door-de-poorten) · [Wat kun je doen?](#samen-iets-proberen) · [Samen op verschillende niveaus](#samen-spelen-met-verschillende-niveaus)
+
+## Samen op avontuur
+
+Open de kaart met **V** of druk de rechterstick in. Kies **Avonturen**. Iedereen kan een stap doen, ook als iemand anders het verhaal begon. Je kunt beide verhalen ook alleen spelen.
+
+- **Feest voor Beer** · Roep bij de uitnodiging in De buurt. Spring op de boerderij naar de drie aardbeien. Ga terug naar Beer en blaas de kaarsjes uit door bij de taart te roepen.
+- **De vlieger** · Pak de klos op de bouwplaats. Verzamel drie strikken in het Springbos. Ren in Spetterbaai door de poorten die oplichten en spring bij de laatste poort.
+
+Volg de pijl of kies hetzelfde verhaal op de kaart om samen naar de volgende plek te reizen. Met **Even pauze** bewaar je de stap waar jullie zijn. Kies later hetzelfde plaatje om verder te spelen. Een afgerond verhaal kun je opnieuw beginnen.
+
+## Ons clubhuis
+
+Op de kaart brengt **Avonturen → Ons clubhuis** iedereen naar het huis met de grote pootafdruk aan de westkant van De buurt. Neem gerust iets mee in je poten.
+
+| Wat wil je doen? | Zo werkt het voor speler 1 |
+| --- | --- |
+| Inrichten | Ga op een van de acht rondjes staan. Druk op **R** om een ander meubel, een vondst, een beker of een lege plek te kiezen. |
+| Verplaatsen | Pak iets met **Q** en druk op een ander rondje weer op **Q**. Staat daar al iets, dan wisselen ze van plek. Loop weg om te annuleren. |
+| Verzamelen | Pak een appel, wortel, beer, bal, ballon, emmer, bouwblok of sneeuwbal met **Q**. Neem hem via de kaart mee. Druk op een rondje op **Q** om hem uit te stallen. Daarna kun je hem altijd opnieuw kiezen. |
+| Feestje geven | Roep met **R** bij de verf voor een nieuwe kleur of bij de radio voor muziek. Zet een trommel neer en loop erop. |
+
+De vijf bekers op de plank verdien je met de twee verhalen, een gekke combinatie, een wandeling door de regenboog en een van de elf spontane verrassingen. Op de kaart staat hoeveel bekers jullie hebben. De inrichting en de verhaalstappen blijven in dezelfde browser bewaard. Iedereen deelt het clubhuis en houdt daarnaast een eigen tuin.
+
+## Zes gekke combinaties
+
+Spring met een bal om te jongleren, spring met een volle emmer voor een vissenfontein of ren met een sneeuwbal voor een sneeuwbol. Laad een wortel op de tractor voor een rij konijnen. Een ballon in de bouwtruck geeft de wagen vleugels. Een knuffelbeer in de dierenambulance wordt dokter. De beer die zelf hulp nodig heeft blijft patiënt.
+
+## Spelen met het weer
+
+Na de zon komen regen, een regenboog, wind en sneeuw. Stap in de modder en loop door een blauwe plas om je poten te wassen. Onder de regenboog krijgen je pootafdrukken alle kleuren. Spring tussen de draaiende blaadjes om hoger te komen. Land samen of alleen drie keer in de sneeuwcirkel om de sneeuwpop te laten dansen.
+
+Voor rustig spelen zet je **Surprises** uit in het oudermenu. Daarmee pauzeren de gekke combinaties en verdwijnt het wisselende weer. Het clubhuis en de verhalen blijven beschikbaar.
 
 ## Een buurt die jullie herkent
 

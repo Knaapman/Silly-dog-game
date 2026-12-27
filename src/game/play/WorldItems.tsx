@@ -35,6 +35,7 @@ import {
   type Use
 } from './items';
 import { makeToy, trailer } from './toyArt';
+import { SillyCombos } from './SillyCombos';
 import { useParkEvent } from './ParkEvents';
 import { places as parkPlaces, type ParkRound } from './park-rounds';
 
@@ -442,6 +443,7 @@ export function WorldItems({ anchor, pockets }: { anchor: number; pockets: Pocke
           </group>
         ))}
       </group>
+      <SillyCombos items={items} models={meshes} />
       {items.map((i, j) => (
         <RigidBody
           key={j}

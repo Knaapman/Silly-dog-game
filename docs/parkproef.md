@@ -1,5 +1,12 @@
 # Silly Park samen proberen
 
+## Vier dingen om samen te ontdekken
+
+1. Laat een kind in **Avonturen** een verhaal kiezen. Kan de ander een aardbei of strik verzamelen? Kies **Even pauze** en kijk of ze het verhaal zelf terugvinden.
+2. Laat een kind op het strand met een bal springen en het andere met een volle emmer. Kunnen ze de trucs tegelijk uitvoeren en hun speelgoed weer neerleggen?
+3. Neem de bal via de kaart mee naar **Ons clubhuis**. Zoek de nieuwe beker en zet de bal op een vrij rondje. Laat ieder een meubel verplaatsen. Sluit het spel en kijk bij het volgende bezoek wat er nog staat.
+4. Laat de kinderen in de regen hun moddersporen wegwassen. Ontdekken ze na de regen ook het kleurenspoor, de hoge sprong en de dansende sneeuwpop?
+
 ## Speelproef voor de elf verrassingen
 
 Zet het geluid uit en laat de kinderen zelf de weg kiezen. Geef geen aanwijzingen over het doel. Een verrassing kan na een halve minuut verschijnen als iemand in de buurt is. Tussen uitnodigingen zit anderhalve tot tweeënhalve minuut vrije speeltijd. Dezelfde verrassing krijgt na afloop minstens vijf minuten rust.

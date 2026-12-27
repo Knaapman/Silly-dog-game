@@ -2,6 +2,7 @@ import { CanvasTexture, SRGBColorSpace } from 'three';
 import { seededRandom } from '../clock';
 import type { Vec2 } from '../layout';
 import { zones } from '../worldspace';
+import { club } from '../play/club-rewards';
 import { lanes, branches, sidePaths as side, creek, riverZ } from './park-plan';
 
 // One continuous painting. All borders are drawn before the sand so that
@@ -53,7 +54,10 @@ function groves() {
     if (plants.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (tree ? 6.8 : 4) ** 2)) continue;
     plants.push({ x, z, size, tree, snow: z < -55 && Math.abs(x) < 58, hue: Math.floor(rand() * 5) });
   }
-  return plants.filter(({x,z})=>!(x>-16 && x<24 && z>-64 && z<-43) && !(Math.abs(x)<32 && z>-39 && z<-22));
+  return plants.filter(({ x, z }) =>
+    !(x > -16 && x < 24 && z > -64 && z < -43) && !(Math.abs(x) < 32 && z > -39 && z < -22) &&
+    !(Math.abs(x - club.x) < 8 && Math.abs(z - club.z) < 7)
+  );
 }
 export const plants = groves();
 let painting: HTMLCanvasElement | undefined;

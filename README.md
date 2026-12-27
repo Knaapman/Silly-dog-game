@@ -12,6 +12,8 @@ Kies je dier, stap samen in het reuzenrad of race van de sneeuwberg. Ontdek nege
 
 Het spel werkt offline. Je hebt geen account of extra software nodig.
 
+**Nieuw in het Wereldpark** · Kies **V → Avonturen** voor **Feest voor Beer**, **De vlieger** en **Ons clubhuis**. Zet je vondsten neer en verzamel samen vijf bekers. Probeer ook eens te springen met een bal of door de regenboog te rennen. [Bekijk de zes trucs en de weertips](INSTALL.md#samen-op-avontuur).
+
 **Zie je een spoor van lichtjes?** Misschien waait opa’s hoed weg of spelen de krabben een liedje. Ontdek [elf spontane verrassingen](INSTALL.md#spontane-verrassingen) in alle negen gebieden. Help samen, in je eentje of loop gewoon door. Al begonnen? Kies op de kaart het plaatje bij **Ga verder**.
 
 **Zin in een uitdaging?** Neem rechts van de markt de lift naar [Wolkenhaven](INSTALL.md#door-de-poorten). Vier avonturen met elk drie levels. Per level kun je drie sterren verdienen.

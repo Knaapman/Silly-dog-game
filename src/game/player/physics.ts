@@ -1,4 +1,5 @@
 import { lift } from '../sky/state';
+import { club } from '../play/club-rewards';
 import { useJourney } from '../islands/journey';
 import { arrivals } from '../village/trips';
 import * as THREE from 'three';
@@ -32,6 +33,7 @@ export function ballistic(from: THREE.Vector3, to: THREE.Vector3, apex: number, 
 /** Where a (re)spawning animal appears: next to the others, or on its own spawn point. */
 export function pickSpawn(slot: number) {
   const {island,arrival}=useJourney.getState();
+  if (arrival === 'club') return new THREE.Vector3(club.x + [0, 2, -2, 0][slot], 1.6, club.z + (slot === 3 ? 6.8 : 5.2));
   // Everyone faces the winged lift; walking straight ahead works for all four seats.
   if (arrival==='lift') return new THREE.Vector3(lift.x + (slot % 2 ? 0.96 : -0.96), 1.6, lift.z + 4 + 2 * Math.floor(slot / 2));
   if (island!==null && arrival==='carnival') return new THREE.Vector3(-27+[0,1.8,-1.8,0][slot],1.6,slot===3?-13:-15);

@@ -1,4 +1,6 @@
 import { clearHomes } from '../play/Companions';
+import { clearClub } from '../play/club-rewards';
+import { resetStories } from '../quests/StoryProgress';
 import {recordPlay} from '../playStats';
 import {clearSky} from '../sky/state';
 import { resetBeacon } from '../quests/BeaconProgress';
@@ -101,6 +103,7 @@ export const useBook = create<Book>((set) => ({
     useVillageMemory.getState().reset();
     resetBuildings();
     clearHomes();
+    clearClub();
     removeKey(albumKey);
     for (let i = 0; i < 4; i++) for (const id of finds) removeKey('memory:' + i + ':' + id);
     removeKey('quilt:v1');
@@ -108,6 +111,7 @@ export const useBook = create<Book>((set) => ({
     clearSky();
     resetBeacon();
     resetChick();
+    resetStories();
     removeKey('home:v1');
     for (const id of finds) removeKey('memory:' + id);
     pending.length = 0;

@@ -645,7 +645,28 @@
 }
 
 .atlas .quest-cards button {
-  padding-bottom: .5em;
+  padding-bottom: .36em;
+}
+.atlas .quest-cards .postmark {
+  aspect-ratio: auto;
+  height: 3.32em;
+}
+.atlas .quest-cards button[data-quest=club]:last-child {
+  grid-column: span 2;
+}
+.atlas .quest-cards .quest-clue {
+  font-size: .79em;
+  padding-top: .18em;
+}
+@media (max-aspect-ratio: 4/5) {
+  .atlas:has(.quest-cards) {
+    font-size: min(3.55vw, 2.06vh);
+  }
+}
+@media (min-aspect-ratio: 4/5) {
+  .atlas:has(.quest-cards) {
+    font-size: min(2.2vw, 3.36vh, 29px);
+  }
 }
 .resume-rounds {
   display: flex;

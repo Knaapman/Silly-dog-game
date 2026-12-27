@@ -1,6 +1,7 @@
 import type { PlayerRuntime } from '../runtime';
 import { playStatsEnabled, playStatsGeneration, recordPlay } from '../playStats';
 import { parkEventNames } from '../playStatsSchema';
+import { earnTrophy } from './club-rewards';
 
 export type ParkEventId = keyof typeof parkEventNames;
 type Phase = 'idle' | 'invited' | 'active' | 'celebrating' | 'cooldown';
@@ -80,6 +81,7 @@ export class ParkRound {
 
   finish() {
     if (this.phase !== 'active') return;
+    earnTrophy('park');
     if (this.generation === playStatsGeneration()) recordPlay(this.label, 'finish');
     this.generation = undefined;
     this.setPhase('celebrating');

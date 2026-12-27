@@ -1,10 +1,13 @@
 import {MarketSquare} from './play/MarketSquare';
 import { ParkEventDirector } from './play/ParkEvents';
+import { StoryQuests } from './quests/StoryQuests';
+import { ParkWeather, parkSun } from './weather/ParkWeather';
 import {Stunts} from './play/Stunts';
 import {PlaySessions} from './play/PlaySessions';
 import {hiddenKids} from './play/hidden';
 import {Reactions} from './play/Reactions';
 import {Gardens} from './play/Gardens';
+import { Clubhouse } from './play/Clubhouse';
 import {WorldItems,type Pockets} from './play/WorldItems';
 import { ParkSecrets } from './lands/ParkSecrets';
 import { WhisperPass } from './lands/WhisperPass';
@@ -193,7 +196,7 @@ function Lighting() {
       sun.current.target.updateMatrixWorld();
     }
     // a rain shower makes everything a bit greyer
-    if (sun.current) sun.current.intensity = inAdventure() ? 2.15 : 2.3 * (1 - 0.5 * weather.rain);
+    if (sun.current) sun.current.intensity = inAdventure() ? 2.15 * parkSun.intensity : 2.3 * (1 - 0.5 * weather.rain);
     if (hemi.current) {
       hemi.current.intensity = inAdventure() ? 1.85 : 1.6 * (1 - 0.25 * weather.rain);
       if (inAdventure()) hemi.current.groundColor.set('#ffddcf');
@@ -701,7 +704,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
     <DistrictModels x={area.x} z={area.z} name={'World '+b.name}>
       <Contained>
         {b.id===VILLAGE ? <>
-          <Gardens/><Streets /><House /><Market /><Playtime /><Talents />
+          <Clubhouse/><Gardens/><Streets /><House /><Market /><Playtime /><Talents />
           <Station /><Surprises/><Friends/><FireTruck/><Festival/><PortraitGarden/><PostCat /><WishGate /><Souvenir />
         </> : theme&&Toy ? <><LandFrame/><Toy/></> :
           b.id===-9 ? <Wildwood/> : b.id===YARD ? <><Yard/><LandFrame/></> : <Dreamland/>}
@@ -714,7 +717,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
 }
 function WorldPark({anchor,family,pockets}:{anchor:number;family:Family;pockets:Pockets}){
  // Keep a single family across streamed districts, including when siblings play far apart.
- return <><Stunts/><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
+ return <><Stunts/><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><StoryQuests anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
 }
 
 export function Scene() {
@@ -752,6 +755,7 @@ export function Scene() {
         <RestingStatics />
         {island!==null&&island<0 ? (
           <ParkEventDirector key={reset} anchor={island} title={title}>
+            <ParkWeather anchor={island}/>
             <WorldPark pockets={pockets} family={family} key={'map'+Math.max(1,visitId)+'-'+island+'-'+reset} anchor={island}/>
           </ParkEventDirector>
         ) : island !== null ? (

@@ -84,7 +84,7 @@ export function readPassport(raw: unknown): Passport {
   return { cleared, collected, bonus };
 }
 
-type Stop = Arrival | 'lift';
+type Stop = Arrival | 'lift' | 'club';
 type Journey = {
   island: number | null;
   arrival: Stop | null;
@@ -127,8 +127,8 @@ export const useJourney = create<Journey>((set, get) => ({
     if (island !== null && island!==-9 && island!==DREAM && island!==YARD && !themeFor(island) && island!==VILLAGE && (!ISLANDS[island] || island > passport.cleared)) return;
     forgetPendingPhotos();
     useBook.setState({page:'places',last:null,target:null,owner:null});
-    const atStop = (island === null && arrival !== 'lift') ||
-      (island === lands.carnival.id && arrival === 'carnival') || (island === VILLAGE && arrival === 'lift');
+    const atStop = (island === null && arrival !== 'lift' && arrival !== 'club') ||
+      (island === lands.carnival.id && arrival === 'carnival') || (island === VILLAGE && (arrival === 'lift' || arrival === 'club'));
     set({ island, visitId: get().visitId + 1, arrival: atStop ? arrival ?? null : null, party: false,
       found: island === passport.cleared ? passport.collected : [], won: false });
   },

@@ -200,6 +200,31 @@ test('Stadia mapping survives reopening the game alongside HORI', async ({ page 
   await expect(first.locator('[data-button="0"]')).toHaveAttribute('data-lit', 'true');
 });
 
+test('the club and an unfinished family story survive reopening and clear with the album', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.setItem('silly-park:play:club:v1', JSON.stringify({
+      theme: 2, cabinet: ['story1', 'bear'], spots: ['bear', null, 'story1']
+    }));
+    localStorage.setItem('silly-park:stories:v1', JSON.stringify({
+      story1: { stage: 3, mask: 0 }, story2: { stage: 1, mask: 5 }, active: 'story2'
+    }));
+  });
+  await page.reload();
+  await page.waitForFunction(() => !!(window as any).__silly?.useClub);
+  const saved = await page.evaluate(() => (window as any).__silly.useClub.getState());
+  expect(saved.spots.slice(0, 3)).toEqual(['bear', null, 'story1']);
+  expect(saved.theme).toBe(2);
+  await page.evaluate(() => (window as any).__silly.useGame.getState().start('kb1', false, -1));
+  await page.waitForFunction(() => (window as any).__silly?.scene?.getObjectByName('Samen op avontuur')?.userData.mask === 5);
+  const cleared = await page.evaluate(() => {
+    const game = (window as any).__silly;
+    game.useBook.getState().reset();
+    return [game.useClub.getState().cabinet, localStorage.getItem('silly-park:play:club:v1'), localStorage.getItem('silly-park:stories:v1')];
+  });
+  expect(cleared).toEqual([[], null, null]);
+});
+
 test('a saved colour garden and its grown companion return after reopening the park', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => !!(window as any).__silly?.useGame);
