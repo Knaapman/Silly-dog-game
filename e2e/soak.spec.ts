@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Game } from './game';
+import { Game, HORI_PLAY, XBOX_PLAY } from './game';
 
 // The soak test: four robot players play for many minutes of game time (SOAK_MINUTES, default
 // off: it is long), with a surprise every 40 s. Once a minute it collects the garbage, draws a
@@ -126,10 +126,11 @@ test(`soak: four robots play for ${MINUTES} minutes and nothing keeps growing`, 
           (window as any).__press(1, b, b === b1);
         }
         const g = (window as any).__silly.useGame.getState();
+        if (g.mapOpen) throw Error('A gameplay button or stick click opened the map');
         if (g.albumOpen) g.setAlbumOpen(false);
         if (g.menuOpen) g.setMenuOpen(false);
       },
-      [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, r() < 0.6 ? pick([0, 1, 2, 3, 4, 5, 6, 7, 17]) : -1, r() < 0.6 ? pick([0, 1, 2, 3, 4, 5, 6, 7, 13]) : -1] as const
+      [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, r() < 0.6 ? pick(XBOX_PLAY) : -1, r() < 0.6 ? pick(HORI_PLAY) : -1] as const
     );
     if (sec % 40 === 10) await page.evaluate((k) => (window as any).__silly.events.useEvents.getState().start(k), surprises[(sec / 40) % surprises.length | 0]);
     // every couple of minutes everyone moves to another part of the park (so the soak plays all of

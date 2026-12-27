@@ -1,5 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 
+// Stress tests stay in one park. Exercise accidental stick clicks instead
+// of the travel trigger (6), which could take all four players elsewhere.
+export const XBOX_PLAY = [0, 1, 2, 3, 4, 5, 10, 7, 17];
+export const HORI_PLAY = [0, 1, 2, 3, 4, 5, 11, 7, 13];
+
 type Vec = { x: number; y: number; z: number };
 export type PlayerState = { x: number; y: number; z: number; belly: number; power: string | null; size: number; ridingOn: number | null; flopped: boolean; launched: boolean; grabbedBy: number | null };
 

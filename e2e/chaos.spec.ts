@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Game } from './game';
+import { Game, HORI_PLAY, XBOX_PLAY } from './game';
 
 // A robot "kid" per player mashing random buttons and running around, for minutes of game
 // time, with surprises going on, popping over to a random attraction every 20 s. Anything that
@@ -137,7 +137,7 @@ test(`chaos: four players mashing everything for three minutes (seed ${seed})`, 
           (window as any).__press(1, b, b === b1);
         }
       },
-      [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, r() < 0.6 ? pick([0, 1, 2, 3, 4, 5, 6, 7, 17]) : -1, r() < 0.6 ? pick([0, 1, 2, 3, 4, 5, 6, 7, 13]) : -1] as const
+      [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, r() < 0.6 ? pick(XBOX_PLAY) : -1, r() < 0.6 ? pick(HORI_PLAY) : -1] as const
     );
     // every 20 s, each animal off to a random attraction's bubble (otherwise they'd mostly play
     // round the plaza, and the rides far away would never get mashed)
@@ -147,6 +147,7 @@ test(`chaos: four players mashing everything for three minutes (seed ${seed})`, 
         (window as any).__silly.runtime.hints.forEach((h: any) => out.push([h.position.x, h.position.y, h.position.z]));
         return out;
       });
+      expect(spots, 'the park attractions must still be loaded').not.toHaveLength(0);
       for (const slot of [0, 1, 2, 3]) {
         const [hx, hy, hz] = pick(spots);
         await page.evaluate(
@@ -164,6 +165,7 @@ test(`chaos: four players mashing everything for three minutes (seed ${seed})`, 
     if (i % 160 === 20) await page.evaluate((k) => (window as any).__silly.events.useEvents.getState().start(k), surprises[((i / 160) | 0) % surprises.length]);
     await page.evaluate(() => {
       const g = (window as any).__silly.useGame.getState();
+      if (g.mapOpen) throw Error('A gameplay button or stick click opened the map');
       if (g.albumOpen) g.setAlbumOpen(false);
       if (g.menuOpen) g.setMenuOpen(false);
     });
