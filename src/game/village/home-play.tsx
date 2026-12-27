@@ -3,39 +3,27 @@ import { stageX, stageZ, buttonZ, spots, nearestSpot } from './home-spots';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef, useEffect } from 'react';
 import * as T from 'three';
-import { create } from 'zustand';
 import { playClack, playTwinkle, playXylo, playCheep, playBoing, playToot, playBell, playRustle } from '../audio';
-import { gameNow, useGameFrame } from '../clock';
+import { gameClock, gameNow, useGameFrame } from '../clock';
 import { PLAYER_COLORS } from '../config';
 import { emit, ring } from '../fx';
+import { petMode, selectedPet, waitPose } from '../play/companion-state';
+import { daycarePose } from '../play/daycare-layout';
 import { canBoard, debugInfo, players, type PlayerRuntime } from '../runtime';
-import { loadJson, saveJson } from '../storage';
+import { saveJson } from '../storage';
 import { useGame } from '../store';
 import { discover, useBook } from './book';
 import * as art from './home-art';
 import { BED_X, heart } from './house-art';
+import { homeKey, restore, useHome, type Home } from './home-state';
 
-const key = 'home:v1';
-type Home = { stage: number; pieces: number[]; pets: number[] };
-function restore(saved?: Partial<Home> | null): Home {
-  function read(value: unknown, max: number) {
-    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max ? value : 0;
-  }
-  return {
-    stage: read(saved?.stage, 3),
-    pieces: [0, 1].map((i) => read(saved?.pieces?.[i], 4)),
-    pets: BED_X.map((_, slot) => read(saved?.pets?.[slot], 3))
-  };
-}
-// Keep the home across trips even in a browser with storage blocked.
-const useHome = create<Home>(() => restore(loadJson<Home>(key)));
 useBook.subscribe((b, prev) => {
   if (b.personal !== prev.personal && !b.found.length) useHome.setState(restore());
 });
 function save(patch: Partial<Home>) {
   useHome.setState(patch);
   debugInfo.home = useHome.getState();
-  saveJson(key, useHome.getState());
+  saveJson(homeKey, useHome.getState());
 }
 const colours = ['#ffda56', '#fffed7', '#ff647f', '#4deed2'];
 
@@ -132,10 +120,33 @@ function Pet({ slot, kind }: { slot: number; kind: number }) {
   useGameFrame((_, dt) => {
     const m = mesh.current;
     if (!m || !dt) return;
-    const p = players.get(slot);
-    const t = gameNow();
-    const active = p && !p.asleep && !p.bot && !useGame.getState().players.find((q) => q.slot === slot)?.picking ? p : null;
+    const mode = petMode(slot);
     const pos = m.position;
+    const t = gameNow();
+    const selected = mode !== 'follow' && selectedPet(slot)?.startsWith('home:');
+    m.userData.mode = mode;
+    m.userData.action = null;
+    if (selected && mode === 'wait') {
+      const pose = waitPose(slot, -1, pos, m.rotation.y);
+      pos.set(pose.x, pose.y, pose.z);
+      m.rotation.set(0, pose.yaw, .036 * Math.sin(t * .003 + slot), 'XYZ');
+      return;
+    }
+    if (selected && mode === 'daycare') {
+      const pose = daycarePose(slot, gameClock.time);
+      const wave = gameClock.time + slot;
+      const bow = pose.action === 'eat' || pose.action === 'drink';
+      const bounce = pose.action === 'play' ? .42 : pose.action === 'walk' ? .16 : 0;
+      const pitch = bow ? .49 + .19 * Math.sin(wave * (pose.action === 'eat' ? 8 : 5)) : 0;
+      const tilt = pose.action === 'rest' ? -.42 : bounce * .47 * Math.sin(wave * 6);
+      pos.set(pose.x, pose.y + bounce * Math.abs(Math.sin(wave * 7)), pose.z);
+      m.rotation.set(pitch, pose.yaw, tilt, 'YXZ');
+      m.userData.action = pose.action;
+      return;
+    }
+    // While a drawing or dinosaur is away, the little friend naps at home.
+    const p = mode === 'follow' ? players.get(slot) : undefined;
+    const active = p && !p.asleep && !p.bot && !useGame.getState().players.find((q) => q.slot === slot)?.picking ? p : null;
     if (active) {
       const dx = active.position.x - pos.x,
         dz = active.position.z - pos.z;
@@ -157,15 +168,14 @@ function Pet({ slot, kind }: { slot: number; kind: number }) {
         voice.current = active.noiseAt;
         emit('heart', pos, { count: 3, color: PLAYER_COLORS[slot], up: 2.5, speed: 0.7, life: 1.3 });
       }
-      m.rotation.y = moving ? Math.atan2(dx, dz) : 0.17 * Math.sin(t * 0.004);
-      m.rotation.z = 0.127 * Math.sin(t * 0.008);
+      m.rotation.set(0, moving ? Math.atan2(dx, dz) : 0.17 * Math.sin(t * 0.004), 0.127 * Math.sin(t * 0.008), 'XYZ');
     } else {
       pos.set(BED_X[slot] - 0.84, 0.93 + 0.021 * Math.sin(t * 0.003), -15.31);
-      m.rotation.set(0, 0.29, -0.6);
+      m.rotation.set(0, 0.29, -0.6, 'XYZ');
     }
   });
   return (
-    <mesh position={[-10, 0.22, -12]} geometry={model} ref={mesh} castShadow>
+    <mesh name={'Huisvriend ' + slot} position={[-10, 0.22, -12]} geometry={model} ref={mesh} castShadow>
       <meshLambertMaterial vertexColors />
     </mesh>
   );

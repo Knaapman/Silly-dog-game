@@ -1,0 +1,41 @@
+.pet-controls {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  gap: 6px;
+  margin-top: 11px;
+  pointer-events: none;
+}
+.pet-controls button {
+  pointer-events: auto;
+  touch-action: manipulation;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 56px;
+  padding: 3px 4px 5px;
+  border: 3px solid;
+  border-radius: 17px;
+  box-shadow: 0 0 0 2px white, 0 4px 7px #16376455;
+  font: 14px/1 'Lilita One', system-ui, sans-serif;
+  color: #143960;
+  background: #fff9e6;
+}
+.pet-controls button[data-mode="wait"] { background: #b7ffe0; }
+.pet-controls button[data-gate="true"] { background: #ffe483; }
+.pet-controls button:enabled:active { transform: scale(.93); }
+.pet-controls button:disabled { cursor: default; }
+.pet-command { display: flex; align-items: center; gap: 3px; }
+.pet-command kbd {
+  font: 800 12px/1 system-ui, sans-serif;
+  background: #193868;
+  color: white;
+  padding: 3px 4px;
+  border-radius: 6px;
+}
+@media (max-width: 650px), (max-height: 500px) {
+  .pet-controls { grid-template-columns: repeat(2, max-content); }
+  .pet-controls button { font-size: 12px; min-width: 48px; }
+  .pet-command svg { width: 16px; height: 16px; }
+  .pet-command kbd { font-size: 10px; }
+}

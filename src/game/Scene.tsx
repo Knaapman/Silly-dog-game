@@ -15,6 +15,8 @@ import {hiddenKids} from './play/hidden';
 import {Reactions} from './play/Reactions';
 import {Gardens} from './play/Gardens';
 import { Clubhouse } from './play/Clubhouse';
+import { Daycare } from './play/Daycare';
+import { CompanionActions } from './play/CompanionActions';
 import {WorldItems,type Pockets} from './play/WorldItems';
 import { ParkSecrets } from './lands/ParkSecrets';
 import { WhisperPass } from './lands/WhisperPass';
@@ -737,7 +739,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
     <DistrictModels x={area.x} z={area.z} name={'World '+b.name}>
       <Contained>
         {b.id===VILLAGE ? <>
-          <Clubhouse/><Gardens/><Streets /><House /><Market /><Playtime /><Talents />
+          <Clubhouse/><Daycare/><Gardens/><Streets /><House /><Market /><Playtime /><Talents />
           <Station /><Surprises/><Friends/><FireTruck/><Festival/><PortraitGarden/><PostCat /><WishGate /><Souvenir />
         </> : theme&&Toy ? <><LandFrame/><Toy/></> :
           b.id===-9 ? <Wildwood/> : b.id===YARD ? <><Yard/><LandFrame/></> : <Dreamland/>}
@@ -751,7 +753,7 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
 function WorldPark({anchor,family,pockets}:{anchor:number;family:Family;pockets:Pockets}){
  // Keep a single family across streamed districts, including when siblings play far apart.
  return <>
-   <Stunts/><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/>
+   <CompanionActions/><Stunts/><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/>
    <Contained><DrawingFriends anchor={anchor}/></Contained>
    <WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/>
    <Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/>

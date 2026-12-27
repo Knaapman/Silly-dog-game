@@ -13,10 +13,14 @@ import { useGame } from '../store';
 import { hintLayer } from '../views';
 import { makeCue } from '../noiseCue';
 import type { Sprite } from 'three';
+import { inPlaySession, racing } from '../play/busy';
+import { club } from '../play/club-rewards';
+import { atGate } from '../play/daycare-layout';
+import { carried } from '../play/items';
 import { meals } from './dino-care';
 
 export function saddle() {
-  return { rider: null as PlayerRuntime | null, waiting: 0, rest: 0, leap: 0, speed: new Vector3(), seat: new Vector3(), cue: makeCue() };
+  return { rider: null as PlayerRuntime | null, parked: false, waiting: 0, rest: 0, leap: 0, speed: new Vector3(), seat: new Vector3(), cue: makeCue() };
 }
 type Ride = ReturnType<typeof saddle>;
 export function release(s: Ride) {
@@ -36,8 +40,7 @@ export function ride(s: Ride, entry: PropEntry, owner: PlayerRuntime | undefined
 // feeding or grab registries, but use the same saddle physics and soft leash.
 export function rideCompanion(
   s: Ride, entry: Pick<PropEntry, 'getBody' | 'heldBy' | 'enabled'>, owner: PlayerRuntime | undefined,
-  ready: boolean, sign: Sprite, dt: number, angle: number, sound: (at: Vector3) => void,
-  freshCall = false
+  ready: boolean, sign: Sprite, dt: number, angle: number, sound: (at: Vector3) => void
 ) {
   const rb = entry.getBody()!;
   const pos = rb.translation(),
@@ -62,13 +65,19 @@ export function rideCompanion(
     return;
   }
   const pad = getInput(owner.source as SourceId);
+  const here = location(useJourney.getState().island, owner.position);
   if (!s.rider) {
+    // At a play station a call or jump belongs to the station. A new
+    // boarding attempt must begin with a fresh, unclaimed call.
+    const atClub = here.id === -1 && ((Math.abs(here.x - club.x) < 7.6 && Math.abs(here.z - club.z) < 5) || atGate(here.x, here.z));
     const close =
+      !atClub &&
       canBoard(owner) &&
       entry.heldBy == null &&
       t >= s.rest &&
       Math.abs(pos.y - owner.position.y) < 2.45 &&
-      Math.hypot(pos.x - owner.position.x, pos.z - owner.position.z) < 4.3;
+      Math.hypot(pos.x - owner.position.x, pos.z - owner.position.z) < 4.3 &&
+      !inPlaySession.has(owner) && !racing.has(owner) && !carried(owner);
     // A landing on the saddle works too. Running alongside a pet or
     // using an action on a nearby toy must not take over the player.
     const onSaddle =
@@ -78,10 +87,10 @@ export function rideCompanion(
       owner.velocity.y < 0 &&
       owner.position.y - pos.y > 0.85 &&
       Math.hypot(pos.x - owner.position.x, pos.z - owner.position.z) < 1.36;
-    const called = pad.held.noise && (!freshCall || !!s.waiting || pad.pressed.noise);
+    const called = pad.held.noise && (!!s.waiting || pad.pressed.noise);
     s.waiting = close && owner.grounded && called && Math.hypot(pad.x, pad.z) < 0.32 ? s.waiting + dt : 0;
     if (!close) return;
-    sign.visible = owner.grounded;
+    sign.visible = owner.grounded && Math.hypot(pad.x, pad.z) < 0.32;
     sign.layers.set(hintLayer(owner.slot));
     s.cue.paint(owner.source as SourceId, owner.slot, false, Math.min(1, s.waiting / 0.48));
     sign.scale.setScalar(0.52 + s.waiting * 0.32);
@@ -100,7 +109,6 @@ export function rideCompanion(
     return;
   }
   const prefs = settings();
-  const here = location(useJourney.getState().island, owner.position);
   const piece = here.id === -3 ? groundPiece(here.x, here.z) : -1;
   const speed = (piece === 6 ? 17 : 11.4) * SPEED_FACTOR[prefs.speed];
   let x = pad.x * speed,

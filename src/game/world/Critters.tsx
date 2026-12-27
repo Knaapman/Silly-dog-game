@@ -1,9 +1,11 @@
 import {home,adopt,care} from '../play/Companions';
-import { meals, pets, type Companion, type Family } from './dino-care';
+import { petMode, useCompanions } from '../play/companion-state';
+import { meals, pets, type Companion, type Family, type Pet } from './dino-care';
+import { companionGroups, parkCompanion } from './dino-motion';
 import { release, ride, saddle } from './dino-ride';
 import { activeDrawing } from '../drawing/gallery';
 import { PLAYER_COLORS } from '../config';
-import { BallCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
+import { BallCollider, interactionGroups, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { playCheep, playMoo, playPoof } from '../audio';
@@ -254,8 +256,15 @@ export function Cows() {
 
 const DINO_COLORS = ['#7ed957', '#5ec8f2', '#ff9ecb', '#ffb020', '#b388ff'];
 const DINO_RADIUS = 0.32;
+const hatchlingGroups = interactionGroups(0);
 
 type DinoInfo = { id: number; joined?: number; owner: number; color: string; start: Vec3; order: number; friend?: Companion };
+
+function standUpright(rb: RapierRigidBody) {
+  rb.setEnabledRotations(false, false, false, true);
+  rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+  rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
+}
 
 function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => void }) {
   const body = useRef<RapierRigidBody>(null);
@@ -278,6 +287,7 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
   const entryRef = useRef<PropEntry | null>(null);
   const target = useMemo(() => new THREE.Vector3(), []);
   const newborn = useRef(true);
+  const companion = useRef<Pet | null>(null);
   const sign = useRef<THREE.Sprite>(null);
   const seat = useRef<THREE.Mesh>(null);
   const hat = useRef<THREE.Group>(null);
@@ -291,27 +301,23 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
       radius: 0.4,
       launch: 12,
       heavy: false,
-      grabbable: true,
-      enabled: true,
+      // A resident must not steal a lick meant for a toy or another
+      // player. Wild hatchlings still enjoy being picked up and thrown.
+      grabbable: !info.friend,
+      enabled: !info.friend || petMode(info.owner) === 'follow',
       heldBy: null,
       onBonk: () => {
         s.current.tumble = 1.2;
         body.current?.setEnabledRotations(true, true, true, true);
         playCheep(body.current?.translation());
       },
-      onGrab: (slot) => {
-        playCheep(body.current?.translation());
-        if(info.friend&&slot===info.owner&&body.current){
-          const q=body.current.translation();
-          emit('heart',[q.x,q.y+1,q.z],{count:7,up:2});
-          return false;
-        }
-      }
+      onGrab: () => { playCheep(body.current?.translation()); }
     };
     entryRef.current = entry;
     const remove = registerProp(entry);
     const pet = info.friend ? { friend: info.friend, entry, slot: info.owner, eating: 0 } : null;
-    if (pet) pets.add(pet);
+    companion.current = pet;
+    if (pet && entry.enabled) pets.add(pet);
     return () => {
       if (pet) pets.delete(pet);
       if (harness) {
@@ -327,11 +333,8 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
     const entry = entryRef.current;
     const c = s.current;
     if (!rb || !entry || c.gone) return;
-    if (entry.heldBy == null) liftIfUnder(rb, entry.radius);
     const dt = Math.min(delta, 0.05);
     const now = gameNow();
-    const t = rb.translation();
-    const v = rb.linvel();
     const owner = players.get(info.owner);
     if (
       owner &&
@@ -342,12 +345,6 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
       onGone(info.id);
       return;
     }
-    if (newborn.current) {
-      newborn.current = false;
-      rb.setLinvel({ x: 0, y: 6, z: 0 }, true);
-      return;
-    }
-
     const fed = info.friend?.fed ?? 0;
     if (yaw.current && harness && sign.current && seat.current) {
       const size = THREE.MathUtils.damp(yaw.current.scale.x, 1 + fed * 0.39, 6, dt);
@@ -362,18 +359,49 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
         hat.current?.children.forEach((m,j)=>m.visible=resident?.hat===j+1);
       }
       yaw.current.userData.owner = info.owner;
-      if (c.tumble <= 0 && dt > 0) {
+      const pet = companion.current, wasParked = harness.parked;
+      const parked = parkCompanion(harness, rb, info.owner, yaw.current, sign.current, DINO_RADIUS, c.facing);
+      if (parked) {
+        if (!wasParked) {
+          // Gardens, feeding and ride stunts only apply to a present pet.
+          if (pet) pets.delete(pet);
+          entry.enabled = false;
+          if (c.tumble > 0) standUpright(rb);
+          c.tumble = c.hopAt = c.cheepAt = c.lostFor = 0;
+          newborn.current = false;
+        }
+        c.facing = parked.yaw;
+        c.lastJump = owner?.jumpedAt ?? 0;
+        c.lastNoise = owner?.noiseAt ?? 0;
+        seat.current.visible = false;
+        yaw.current.scale.setScalar((1 + fed * .39) * parked.scale);
+        yaw.current.scale.y *= 1 + .025 * Math.sin(gameClock.time * 3 + info.id);
+        if (tail.current) tail.current.rotation.y = Math.sin(gameClock.time * (parked.play ? 13 : 5) + info.id) * .5;
+        legs.current.forEach((leg, i) => {
+          if (leg) leg.rotation.x = parked.walk || parked.play ? Math.sin(gameClock.time * 9 + i * Math.PI) * .65 : 0;
+        });
+        return;
+      }
+      if (wasParked) {
+        if (pet) pets.add(pet);
+        entry.enabled = true;
+      }
+      if (!newborn.current && c.tumble <= 0 && dt > 0) {
         const angle = ride(harness, entry, owner, fed, sign.current, dt, c.facing);
         if (angle !== undefined) c.facing = angle;
       }
     }
+    if (entry.heldBy == null) liftIfUnder(rb, entry.radius);
+    if (newborn.current) {
+      newborn.current = false;
+      rb.setLinvel({ x: 0, y: 6, z: 0 }, true);
+      return;
+    }
+    const t = rb.translation();
+    const v = rb.linvel();
     if (c.tumble > 0) {
       c.tumble -= dt;
-      if (c.tumble <= 0) {
-        rb.setEnabledRotations(false, false, false, true);
-        rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
-        rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
-      }
+      if (c.tumble <= 0) standUpright(rb);
     } else if (entry.heldBy == null && !harness?.rider) {
       let vx = 0;
       let vz = 0;
@@ -444,11 +472,11 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
 
     const hs = Math.hypot(v.x, v.z);
     c.walk += hs * dt * 4;
-    if (yaw.current && c.tumble <= 0){
- yaw.current.rotation.y=c.facing;
- const roll=info.friend?Array.from(pets).find(p=>p.friend===info.friend)?.roll:0;
- yaw.current.rotation.z=roll&&roll>gameClock.time?(roll-gameClock.time)*Math.PI*2/.75:0;
- }
+    if (yaw.current && c.tumble <= 0) {
+      yaw.current.rotation.y = c.facing;
+      const roll = companion.current?.roll;
+      yaw.current.rotation.z = roll && roll > gameClock.time ? (roll - gameClock.time) * Math.PI * 2 / .75 : 0;
+    }
     if (tail.current) tail.current.rotation.y = Math.sin(gameClock.time * 8 + info.id) * 0.5;
     legs.current.forEach((l, i) => {
       if (l) l.rotation.x = hs > 0.3 ? Math.sin(c.walk + i * Math.PI) * 0.8 : 0;
@@ -465,7 +493,7 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
       linearDamping={0.2}
       angularDamping={0.6}
     >
-      <BallCollider args={[DINO_RADIUS]} density={0.6} friction={0.4} restitution={0.2} />
+      <BallCollider args={[DINO_RADIUS]} collisionGroups={harness ? companionGroups : hatchlingGroups} density={0.6} friction={0.4} restitution={0.2} />
       <group ref={yaw} name="Babydino" position={[0, -DINO_RADIUS, 0]}>
         {harness&&<group ref={hat} position={[0,1.05,.21]}>
          <mesh visible={false}><coneGeometry args={[.21,.38,8]}/><meshLambertMaterial color="#ff6699"/></mesh>
@@ -535,6 +563,20 @@ const MAX_PER_OWNER = 4; // One complete nest per child.
 export function BabyDinos({ family }: { family?: Family }) {
   const [dinos, setDinos] = useState<DinoInfo[]>([]);
   const nextId = useRef(1);
+  const kids = useGame(s => s.players);
+  const modes = useCompanions(s => s.modes);
+  // Show the saved resident even if only a sibling is visiting. Use the same
+  // actor, without spawning an egg, changing the family or taking a saddle.
+  const guests = useMemo(() => modes.map((mode, slot): DinoInfo | null => {
+    if (!family || !kids.length || mode !== 'daycare' || activeDrawing(slot) ||
+        kids.some(k => k.slot === slot && !k.bot && !k.asleep && !k.picking)) return null;
+    const h = home(slot), saved = h.residents[h.active];
+    if (!saved) return null;
+    return {
+      id: -1 - slot, owner: slot, color: saved.color, start: [0, 40, 0], order: 0,
+      friend: { ...saved, joined: -1, resident: h.active }
+    };
+  }), [family, kids, modes]);
 
   // Slots persist across visits. Rebind a resident to the current player
   // only after they have finished choosing their colour and animal.
@@ -578,10 +620,17 @@ export function BabyDinos({ family }: { family?: Family }) {
       const color = DINO_COLORS[id % DINO_COLORS.length];
       if(family&&!restoring.current&&joined!==undefined)adopt(owner,color);
       let lead = family?.get(owner);
-      if (family && joined !== undefined && lead?.joined !== joined) {
-        const h=home(owner);
-        lead={joined,color,fed:0,...h.residents[h.active],resident:h.active};
-        family.set(owner, lead);
+      if (family && joined !== undefined) {
+        const h = home(owner), saved = h.residents[h.active];
+        // A full nest with all residents put away has no selected dinosaur.
+        // Another egg can still hatch, but cannot take over a different pet.
+        if (!saved) {
+          lead = undefined;
+          family.delete(owner);
+        } else if (lead?.joined !== joined || lead.resident !== h.active) {
+          lead = { joined, ...saved, resident: h.active };
+          family.set(owner, lead);
+        }
       }
       const restored=restoring.current;
       setDinos((list) => {
@@ -594,7 +643,7 @@ export function BabyDinos({ family }: { family?: Family }) {
         }
         // Keep order zero available for the returning resident if the child
         // hatches a new egg while their drawing is out for a walk.
-        let order = family && activeDrawing(owner) ? 1 : 0;
+        let order = family && (!lead || activeDrawing(owner)) ? 1 : 0;
         while (next.some((d) => d.owner === owner && d.order === order)) order++;
         const friend = order === 0 ? lead : undefined;
         return [...next, { id, joined, owner, color: friend?.color ?? color, start, order, friend }];
@@ -609,9 +658,12 @@ export function BabyDinos({ family }: { family?: Family }) {
 
   return (
     <>
-      {dinos.map((d) => (
+      {/* Pause the little siblings alongside the lead. Their birth records
+          stay in the nest and can rejoin the train on the next walk. */}
+      {dinos.map((d) => guests[d.owner] || (family && !d.friend && modes[d.owner] !== 'follow') ? null : (
         <BabyDino key={d.id} info={d} onGone={gone} />
       ))}
+      {guests.map(d => d && <BabyDino key={d.id} info={d} onGone={gone} />)}
     </>
   );
 }

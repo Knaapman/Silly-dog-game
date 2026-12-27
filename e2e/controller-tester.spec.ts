@@ -13,6 +13,8 @@ test('controller tester: shows what a HORIPAD sends and what the game makes of i
   await expect(tester).toBeVisible();
   const pad = tester.locator('[data-pad="0"]');
   await expect(pad).toContainText('HORI / Switch');
+  await expect(pad.locator('[data-button="4"]')).toHaveAttribute('title', /L: Maatje/);
+  await expect(pad.locator('[data-button="6"]')).toHaveAttribute('title', /ZL: .*kaart.*vriendje/);
 
   const press = (b: number, down: boolean) => page.evaluate(([b, down]) => (window as any).__press(0, b, down), [b, down] as const);
   // DirectInput button 1 is the bottom button (B / back)
@@ -56,7 +58,7 @@ test('Switch A is on the right in the picker and atlas, Xbox A stays at the bott
   await expect(page.getByTestId('animal-picker-go-0')).toHaveText('A');
   await g.pad(0, 2);
   await g.seconds(0.5);
-  await g.pad(0, 11);
+  await g.pad(0, 6);
   await expect(page.locator('[data-confirm]')).toHaveAttribute('data-confirm', 'A');
   await expect(page.locator('.atlas-close')).toHaveText('B');
   await g.pad(0, 1);
@@ -117,7 +119,7 @@ test('two HORI pads behind the same Xbox adapter learn the physical buttons, inc
   const y = (await g.player()).y;
   await g.pad(0, 2, 0.1);
   expect(await g.maxY(0, 0.6)).toBeGreaterThan(y + 1);
-  await g.pad(0, 11);
+  await g.pad(0, 6);
   await expect(page.locator('[data-confirm]')).toHaveAttribute('data-confirm', 'A');
   await g.pad(0, 0);
   await expect(page.getByTestId('atlas')).toBeHidden();
@@ -161,7 +163,7 @@ test('Stadia learns its physical buttons while the HORI keeps A on the right', a
   await g.pad(0, 2);
   await g.seconds(1);
   await expect(picker).toBeHidden();
-  await g.pad(0, 11);
+  await g.pad(0, 6);
   await expect(page.getByTestId('atlas')).toBeVisible();
   await g.pad(0, 0);
   await expect(page.getByTestId('atlas')).toBeHidden();

@@ -22,9 +22,9 @@ test('Two controllers choose colours, own their photos independently and can eac
  await game.seconds(.75);
  const books=await page.evaluate(()=>(window as any).__silly.useBook.getState().personal);
  expect(books[0]).toContain('ducks');expect(books[1]).toContain('ducks');
- await game.pad(1,11);await game.pad(1,15);await game.pad(1,0);await game.seconds(.85);
+ await game.pad(1,6);await game.pad(1,15);await game.pad(1,0);await game.seconds(.85);
  expect(await page.evaluate(()=>(window as any).__silly.useJourney.getState().island)).toBe(-3);
- await game.pad(0,11);await game.pad(0,2);await game.seconds(.6);
+ await game.pad(0,6);await game.pad(0,2);await game.seconds(.6);
  expect(await page.evaluate(()=>(window as any).__silly.useJourney.getState().island)).toBe(-1);
  game.expectNoErrors();
 });

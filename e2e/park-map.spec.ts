@@ -18,7 +18,7 @@ test('a picture on both maps leads back to the pump using just a controller, the
     const e = api.runtime.debugInfo.parkEvents.balloons;
     return { area: api.useJourney.getState().island, step: e.step, phase: e.phase, trail: e.trailFor };
   });
-  await game.pad(0, 11);
+  await game.pad(0, 6);
   await expect(atlas).toBeVisible();
   await expect(resume).toHaveCount(0);
   await game.pad(0, 1);
@@ -27,11 +27,11 @@ test('a picture on both maps leads back to the pump using just a controller, the
   await game.pad(0, 0);
   await game.seconds(1.2);
   expect(await pump()).toMatchObject({ step: 1, phase: 'active' });
-  await game.pad(0, 11);
+  await game.pad(0, 6);
   await game.pad(0, 0);
   await game.seconds(1);
   expect((await pump()).area).toBe(-1);
-  await game.pad(0, 11);
+  await game.pad(0, 6);
   await expect(resume).toBeVisible();
   await expect(resume).toHaveAccessibleName(/Ballonnenfeest.*Kermis/);
   await game.pad(0, 15);
@@ -60,7 +60,7 @@ test('a picture on both maps leads back to the pump using just a controller, the
     await game.seconds(1.12);
   }
   expect((await pump()).phase, JSON.stringify(await game.player())).toBe('celebrating');
-  await game.pad(0, 11);
+  await game.pad(0, 6);
   await expect(atlas).toBeVisible();
   await expect(resume).toHaveCount(0);
   game.expectNoErrors();

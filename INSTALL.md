@@ -20,8 +20,13 @@ Druk op elke extra controller op een knop om mee te doen. Er is plek voor vier s
 | Kiezen en springen | Spatie | Enter | A rechts |
 | Geluid maken | R | / | X boven |
 | Vastpakken | Q | Rechter Ctrl | Y links |
+| Vriendje laten wachten of roepen | Z | Puntkomma of Num 6 | L |
+| Kaart openen | V | V | ZL kort indrukken |
+| Naar een andere speler | H | N | ZL vasthouden |
+| Omrollen | F | Punt | R |
+| Poepen | G | Apostrof of Num 5 | ZR |
 
-Met **V** open je de kaart. Lopen jullie ver uit elkaar, dan splitst het scherm vanzelf. Met **H** of **N** kom je weer bij elkaar. In het [oudermenu](#het-ouder-menu) kun je de besturing per speler vereenvoudigen.
+Op Xbox en Stadia heten **L** en **ZL** respectievelijk **LB** en **LT**. De rechterknoppen heten **RB** en **RT**. Het indrukken van de sticks heeft geen functie. Lopen jullie ver uit elkaar, dan splitst het scherm vanzelf. In het [oudermenu](#het-ouder-menu) kun je de besturing per speler vereenvoudigen.
 
 ## Bijwerken naar de nieuwste versie
 
@@ -42,7 +47,7 @@ Met **V** open je de kaart. Lopen jullie ver uit elkaar, dan splitst het scherm 
 
 ## Samen op avontuur
 
-Open de kaart met **V** of druk de rechterstick in. Kies **Avonturen**. Iedereen kan een stap doen, ook als iemand anders het verhaal begon. Je kunt beide verhalen ook alleen spelen.
+Open de kaart met **V** of tik op **ZL** of **LT**. Kies **Avonturen**. Iedereen kan een stap doen, ook als iemand anders het verhaal begon. Je kunt beide verhalen ook alleen spelen.
 
 - **Feest voor Beer** · Roep bij de uitnodiging in De buurt. Spring op de boerderij naar de drie aardbeien. Ga terug naar Beer en blaas de kaarsjes uit door bij de taart te roepen.
 - **De vlieger** · Pak de klos op de bouwplaats. Verzamel drie strikken in het Springbos. Ren in Spetterbaai door de poorten die oplichten en spring bij de laatste poort.
@@ -61,6 +66,14 @@ Op de kaart brengt **Avonturen → Ons clubhuis** iedereen naar het huis met de 
 | Feestje geven | Roep met **R** bij de verf voor een nieuwe kleur of bij de radio voor muziek. Zet een trommel neer en loop erop. |
 
 De vijf bekers op de plank verdien je met de twee verhalen, een gekke combinatie, een wandeling door de regenboog en een van de elf spontane verrassingen. Op de kaart staat hoeveel bekers jullie hebben. De inrichting en de verhaalstappen blijven in dezelfde browser bewaard. Iedereen deelt het clubhuis en houdt daarnaast een eigen tuin.
+
+## Wacht, kom mee en de opvang
+
+**Even alleen spelen?** Druk tijdens het lopen één keer op de linkerschouderknop **L** of **LB**. Je tekenvriendje of dino wacht op die plek. Druk nog eens om het terug te roepen, ook vanuit een ander gebied. In De buurt werkt dit ook met het maatje uit de hartjesmand. Op het scherm kun je op **Wacht** of **Kom mee** onder je dier tikken.
+
+**Langer achterlaten?** Ga naar **Avonturen → Ons clubhuis**. Links naast het clubhuis staat een omheinde speeltuin met een hondenhok. Ga met lege poten op de pootafdruk bij het hek staan. Druk op **A** om je vriendje te brengen. Het loopt er rond, eet, drinkt en speelt. Om het op te halen ga je terug naar dezelfde pootafdruk en druk je nog eens op **A**. Op het toetsenbord gebruik je **Spatie** of **Enter**.
+
+Iedere spelerskleur heeft plek voor één gekozen vriendje. De opvang blijft bewaard als je het spel afsluit. **Wacht** geldt alleen tijdens het spelen. Kies je een ander dier in je tekenboek of tuin, dan gaat het nieuwe vriendje mee.
 
 ## Teken een vriendje
 
@@ -128,7 +141,7 @@ Houd tijdens het spelen de omgeving in de gaten. Na een halve minuut kan er iets
 
 Een uitnodiging verdwijnt na 45 seconden. Zodra je begint, heb je alle tijd. Ook als je via de kaart ergens anders heen gaat, kun je in dezelfde speelsessie terugkomen. Je kunt samen helpen of in verschillende gebieden spelen. In het oudermenu zet je **Surprises** uit om de verrassingen te stoppen. Je kunt dan via het boek nog steeds de ijswagen en de pinguïn opzoeken.
 
-**Verder spelen** · Open de kaart met **V** of druk de rechterstick in. Onder de bestemmingen staat bij **Ga verder** een plaatje voor elke begonnen verrassing. Kies het plaatje om de weg terug te zien. Op de wandelkaart zie je hetzelfde plaatje bij het gebied. Ben je er al, dan kan de ander op zijn eigen plek blijven. Reis je naar een ander gebied, dan gaat iedereen mee. Na afloop verdwijnt het plaatje. Teruggaan naar het titelscherm of de verrassingen uitzetten beëindigt de lopende rondes.
+**Verder spelen** · Open de kaart met **V** of tik op **ZL** of **LT**. Onder de bestemmingen staat bij **Ga verder** een plaatje voor elke begonnen verrassing. Kies het plaatje om de weg terug te zien. Op de wandelkaart zie je hetzelfde plaatje bij het gebied. Ben je er al, dan kan de ander op zijn eigen plek blijven. Reis je naar een ander gebied, dan gaat iedereen mee. Na afloop verdwijnt het plaatje. Teruggaan naar het titelscherm of de verrassingen uitzetten beëindigt de lopende rondes.
 
 ## Wandelen door het Wereldpark
 
@@ -138,7 +151,7 @@ Op de wandelpaden kun je samen de sterren pakken. Spring naar de sterren en stuu
 
 Vanaf huis loop je via de wandelpaden naar links voor Dinovallei, rechts voor Spetterbaai, omhoog voor de Sneeuwberg en omlaag voor de Boerderij. Via de buitenste paden kom je ook bij de Bouwplaats, de Kermis en Dromenland. Voor Dromenland heb je samen zes verschillende ontdekkingen nodig.
 
-Open **V** of druk de rechterstick in en kies **Wandelkaart** om te zien waar iedereen is. Loop gerust ieder een andere kant op. Kies je een bestemming op de gewone kaart, dan reist iedereen mee. Je kunt ook door het gras steken of door het beekje waden.
+Open **V** of tik op **ZL** of **LT** en kies **Wandelkaart** om te zien waar iedereen is. Loop gerust ieder een andere kant op. Kies je een bestemming op de gewone kaart, dan reist iedereen mee. Je kunt ook door het gras steken of door het beekje waden.
 
 ## Door de poorten
 
@@ -159,7 +172,7 @@ Loop bij de finish naar rechts voor het volgende level of naar links voor Wolken
 
 In Wolkenhaven brengt het plateau achter de kompasroos je terug naar **De buurt**. De gewone paden in het park blijven open. Dromenland gaat open na zes verschillende ontdekkingen.
 
-Met splitscreen aan kan de een door een poort terwijl de ander gewoon verder speelt. Via **V** of de rechterstick kun je op de kaart ook een bestemming voor iedereen kiezen. Staat splitscreen uit, dan reis je samen. Stap eerst allebei uit een voertuig.
+Met splitscreen aan kan de een door een poort terwijl de ander gewoon verder speelt. Via **V**, **ZL** of **LT** kun je op de kaart ook een bestemming voor iedereen kiezen. Staat splitscreen uit, dan reis je samen. Stap eerst allebei uit een voertuig.
 
 ## Samen iets proberen
 
@@ -215,8 +228,8 @@ maak je geluid. Op een controller gebruik je de linker stick, de springknop en d
 Op een tablet sleep je links om te lopen. De groene knop is springen, de gele knop is geluid maken.
 
 Probeer eens te blaffen bij de slapende opa. Of klim in de wasmachine. Speel je samen, ga dan met
-z’n tweeën op de trampoline staan. Als jullie elkaar kwijt zijn, druk je de linker stick in of gebruik
-je **H** voor speler 1 en **N** voor speler 2. Zo kom je weer bij een vriendje op vaste grond.
+z’n tweeën op de trampoline staan. Als jullie elkaar kwijt zijn, houd je **ZL** of **LT** even vast. Gebruik op het toetsenbord
+**H** voor speler 1 en **N** voor speler 2. Zo kom je weer bij een vriendje op vaste grond.
 
 **Houd de gele knop vast** (R op het toetsenbord) om je dier zijn eigen truc te laten doen.
 Tik kort om te roepen. Een schaap kan zweven, een kat klimt tegen een muur en een eenhoorn
@@ -238,7 +251,7 @@ Als er een Nederlandse stem op het apparaat staat, kan het spel de hint voorleze
 te ontdekken. Na zes verschillende vondsten gaat **Dromenland** open. Je kunt daar samen op de walvis en het vliegende konijn vliegen.
 De browser bewaart je vondsten en foto’s. Gebruik de volgende keer dezelfde browser en hetzelfde adres.
 
-Open de kaart met **V** of druk de rechter stick in. Je kunt ook bij de bus gaan staan en geluid maken.
+Open de kaart met **V** of tik op **ZL** of **LT**. Je kunt ook bij de bus gaan staan en geluid maken.
 Kies **Avonturen** om het kuiken thuis te brengen of de drie lichten aan te steken. Een tocht begint waar je staat. Wissel gerust van tocht, de voortgang blijft bewaard.
 In het Springbos ten oosten van de boerderij kun je de helling naar de boomhut nemen. Voor de gouden eikel raak je eerst alle vijf muzikale paddenstoelen en ga je daarna naar de bel. Je mag de sprongen samen verdelen.
 De speler die de kaart opent, kiest met de controller de bestemming. Via het boek kun je ook bij de camera en stickers.

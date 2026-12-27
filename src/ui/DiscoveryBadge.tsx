@@ -1,4 +1,4 @@
-import {labels} from './padLabels';
+import {labels, layout} from './padLabels';
 import {padIdOf} from '../game/input';
 import {location} from '../game/worldspace';
 import { canCatchPail } from '../game/lands/partners';
@@ -350,8 +350,9 @@ function Rejoin({ slot, source }: { slot: number; source: SourceId }) {
     const timer = window.setInterval(() => setTarget(regroupTarget(slot)), 140);
     return () => window.clearInterval(timer);
   }, [slot]);
-  const key = source === 'kb1' ? 'H' : source === 'kb2' ? 'N' : source === 'touch' ? '' : 'L';
-  const title = key === 'L' ? 'Druk de linker stick in' : key ? 'Naar een vriendje (' + key + ')' : 'Naar een vriendje';
+  const pad = source.startsWith('pad');
+  const key = pad ? (layout(padIdOf(source)) === 'switch' ? 'ZL' : 'LT') : source === 'kb1' ? 'H' : source === 'kb2' ? 'N' : '';
+  const title = pad ? 'Houd ' + key + ' ingedrukt om naar een vriendje te gaan' : key ? 'Naar een vriendje (' + key + ')' : 'Naar een vriendje';
   return (
     <button
       data-testid={'rejoin-' + slot}
@@ -362,15 +363,7 @@ function Rejoin({ slot, source }: { slot: number; source: SourceId }) {
       style={{ borderColor: PLAYER_COLORS[slot] }}
     >
       <PlayerShapeIcon color={PLAYER_COLORS[slot]} shape={PLAYER_SHAPES[slot]} size={23} />
-      {key === 'L' ? (
-        <svg width="22" height="28" viewBox="0 0 24 31" aria-hidden>
-          <path d="M12 1V9M8 5L12 9L16 5" stroke="#1b425f" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-          <circle cx="12" cy="21" r="10" fill="#214361" />
-          <path d="M10 16V25H16" stroke="white" fill="none" strokeWidth="2.7" strokeLinejoin="round" />
-        </svg>
-      ) : (
-        <span>{key}</span>
-      )}
+      <span>{key}{pad && ' ⏱'}</span>
       <span>›</span>
       {target != null ? <PlayerShapeIcon color={PLAYER_COLORS[target]} shape={PLAYER_SHAPES[target]} size={21} /> : <span>…</span>}
     </button>

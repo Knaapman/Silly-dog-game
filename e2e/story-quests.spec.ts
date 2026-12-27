@@ -119,7 +119,7 @@ test('controller reaches a story and can pause it without touching the map', asy
   await g.state("g=>g.start('pad0',false,-1)");
   await g.seconds(1.2);
   const cards = async () => {
-    await g.pad(0, 11);
+    await g.pad(0, 6);
     await g.pad(0, 14);
     await expect(page.locator('[data-place=quests]')).toHaveAttribute('data-focus', 'true');
     await g.pad(0, 0);

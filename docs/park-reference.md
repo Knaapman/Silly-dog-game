@@ -13,7 +13,7 @@ wake up Grandpa or try to get a friend onto the trampoline with you. There is no
 - Discover any **six** of the **48** surprises to open **Dromenland**. Try the low gravity and take
   everyone for a ride on the flying whale. Every three discoveries add one star towards hats.
   The cat, duck, cow and unicorn can also be earned through discoveries.
-- Open the map with **V**, press the right stick, or honk by the bus. Open **Wandelkaart** for a route overview.
+- Open the map with **V**, tap **ZL** / **LT**, or honk by the bus. Open **Wandelkaart** for a route overview.
   Explore nine regions on foot, including Springbos. Follow the marked paths or wade across the stream.
   At either end of the village street, approach an arch to see the other side. Walk through to travel
   independently in split-screen, or take everyone together via the map.
@@ -24,7 +24,7 @@ wake up Grandpa or try to get a friend onto the trampoline with you. There is no
   The original park and island code remain in the repository for compatibility and regression testing.
   Select the house on the map to go home. Near a return sign, hold yellow at the exit
   for 0.6 seconds instead. Release early to stay. The camera and stickers are chapters in the book.
-- When the screen splits, click the left stick or press **H** / **N** to join a friend on solid ground.
+- When the screen splits, hold **ZL** / **LT** or press **H** / **N** to join a friend on solid ground.
   Progress and small gameplay photos stay in the current browser. Use the same address for the next visit.
 
 ## Life in the neighbourhood
@@ -303,7 +303,9 @@ losing, no game over.
 
 ## Playing
 
-**Park map and team trails.** Open the map with **V** or the right stick. Choose the park, then the trail. The game waits while you choose. Pick any of
+**Daycare.** Step onto the paw print immediately left of the clubhouse. Press **A** to drop off your selected drawing or pet dinosaur and press **A** there again to pick it up. Each colour has one spot. The yard stays open between sessions. A quick wait out in the park lasts until you call your companion back or close the game. Both stick clicks are unused.
+
+**Park map and team trails.** Open the map with **V** or a tap on **ZL** / **LT**. Choose the park, then the trail. The game waits while you choose. Pick any of
 nine starting points to follow three pictures together. Move with the stick or arrows and confirm with
 the confirm button or Enter. Follow the yellow arrow and light. Any awake human player can reach the next
 stop, even in split screen. There is no timer. Finish all three for a party. Tap the strip of pictures to
@@ -351,13 +353,14 @@ Grown-ups can switch it off.
 | 💥 Headbutt | **B** (bottom on Switch, right on Xbox) / ◯ | `E` or `L` | `Right Shift` / `Num 2` | Red button |
 | 👅 Lick & grab (or eat, or grab a friend, or fish in the water), press again to throw (a block: onto the tower) | **Y** on Switch, **X** on Xbox / ▢ (left) | `Q` or `J` | `Right Ctrl` / `Num 1` | Blue button |
 | 📣 Animal noise | **X** on Switch, **Y** on Xbox / △ (top) | `R` or `I` | `/` / `Num 3` | Yellow button |
-| 🌀 Flop (ragdoll, steer by rolling) | Bumpers **LB** / **RB** | `F`, `U` or `O` | `.` | Purple button |
-| 💩 Poop (or toot, on an empty tummy) | Triggers **LT** / **RT** | `G` or `P` | `'` / `Num 5` | Brown button |
+| 🌀 Flop (ragdoll, steer by rolling) | Right bumper **R** / **RB** | `F`, `U` or `O` | `.` | Purple button |
+| 💩 Poop (or toot, on an empty tummy) | Right trigger **ZR** / **RT** | `G` or `P` | `'` / `Num 5` | Brown button |
 | 🔄 Choose your animal (again: next animal) | Tap Back / Select / View | `1` or `C` | `,` | Tap your badge (top left) |
 | 🎩 Change hat | Tap Start / Menu / Options | `2` or `X` | `M` | Pink button |
 | 📷 Take a photo (for everyone) | **Capture** (Switch-style pads) | `T` | `Num 8` / `\` | Pink camera button (top right) |
-| Travel map | Right stick click | `V` | `V` | Map button |
-| Rejoin a friend | Left stick click | `H` | `N` | Animal arrow in split screen in the neighbourhood |
+| Ask your drawing or dinosaur to wait / come | **L** / **LB** | `Z` | `;` / `Num 6` | Hand or paw under your animal |
+| Travel map | Tap **ZL** / **LT** | `V` | `V` | Map button |
+| Rejoin a friend | Hold **ZL** / **LT** for 0.65 s | `H` | `N` | Animal arrow in split screen in the neighbourhood |
 | Photo book in De buurt and Dromenland, sticker album in the park | Home | `B` | `Num 4` | Book button |
 | ⚙️ Grown-ups menu | Hold Start (1 s) | `Esc` | `Esc` | ⚙️ button |
 | 👋 Leave the game | Hold Select (1.5 s) | — | — | — |

@@ -20,7 +20,7 @@ export function useStoryCards() {
   return [
     card('story1', 'Feest voor Beer', 'Buurt → Boerderij → Buurt'),
     card('story2', 'De vlieger', 'Bouwplaats → Bos → Baai'),
-    { id: 'club', title: 'Ons clubhuis', hint: 'Teken een vriendje of kijk je eigen film.', route: 'De buurt · ' + earned + '/' + cups.length + ' bekers', done: false } as const,
+    { id: 'club', title: 'Ons clubhuis', hint: 'Tekenen, film kijken of links naar de opvang.', route: 'De buurt · ' + earned + '/' + cups.length + ' bekers', done: false } as const,
     ...(active && !finishedStory(active, progress[active]) ? [pause] : [])
   ];
 }

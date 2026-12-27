@@ -56,7 +56,7 @@ test('two HORIPAD players choose the wheel, walk straight on and ride to the top
   await g.state("g=>g.start('pad0',false,-1)");
   await g.seconds(0.7);
   await g.join('pad1');
-  await g.pad(0, 11);
+  await g.pad(0, 6);
   for (let i = 0; i < 2; i++) {
     await page.evaluate(() => {
       (window as any).__pads[0].axes[9] = 0.714;

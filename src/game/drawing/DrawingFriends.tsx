@@ -6,13 +6,13 @@ import { gameClock, useGameFrame } from '../clock';
 import { PLAYER_COLORS } from '../config';
 import { burstConfetti, emit, poof } from '../fx';
 import { nightLight } from '../night/daylight';
-import { inPlaySession, racing } from '../play/busy';
 import { club } from '../play/club-rewards';
-import { carried } from '../play/items';
+import { useCompanions } from '../play/companion-state';
 import { markMoment } from '../play/moments';
 import { players } from '../runtime';
 import { useGame } from '../store';
 import { liftIfUnder } from '../world/ground';
+import { companionGroups, parkCompanion } from '../world/dino-motion';
 import { release, rideCompanion, saddle } from '../world/dino-ride';
 import { district } from '../worldspace';
 import { takeBirth, useGallery } from './gallery';
@@ -27,11 +27,13 @@ const giggle = (p: T.Vector3) => playGiggle(p, 1.37);
 export function DrawingFriends({ anchor }: { anchor: number }) {
   const kids = useGame(s => s.players);
   const albums = useGallery(s => s.albums);
-  return <>{kids.map(({ slot, joinedAt, bot, picking, asleep }) => {
-    const book = albums[slot];
+  const modes = useCompanions(s => s.modes);
+  if (!kids.length) return null;
+  return <>{albums.map((book, slot) => {
+    const child = kids.find(k => k.slot === slot && !k.bot && !k.picking && !k.asleep);
     const sketch = book?.drawings[book.active];
-    if (!sketch || bot || picking || asleep) return null;
-    return <Friend key={slot + ':' + joinedAt + ':' + book.active} slot={slot} anchor={anchor} sketch={sketch} />;
+    if (!sketch || (!child && modes[slot] !== 'daycare')) return null;
+    return <Friend key={slot + ':' + child?.joinedAt + ':' + book.active} slot={slot} anchor={anchor} sketch={sketch} />;
   })}</>;
 }
 
@@ -52,17 +54,17 @@ function Friend({ slot, anchor, sketch }: { slot: number; anchor: number; sketch
 
   useGameFrame((_, dt) => {
     const p = players.get(slot), rb = body.current;
-    if (!dt || !p || !rb || !sign.current) return;
+    if (!dt || !rb || !sign.current) return;
     const t = gameClock.time, rig = state.harness;
-    const at = p.position;
-    const inside = Math.abs(at.x - offset.x - club.x) < 7.6 && Math.abs(at.z - offset.z - club.z) < 5;
-    if (!state.placed) {
+    const at = p?.position;
+    const inside = at && Math.abs(at.x - offset.x - club.x) < 7.6 && Math.abs(at.z - offset.z - club.z) < 5;
+    if (p && !state.placed) {
       state.placed = true;
       state.lastSound = p.noiseAt;
       state.lastJump = p.jumpedAt;
       const start = inside
         ? { x: offset.x + club.x - 3 + slot * 1.85, y: 1, z: offset.z + club.z }
-        : { x: at.x - 1.8, y: at.y + .7, z: at.z + 1.25 };
+        : { x: at.x, y: at.y + .7, z: at.z + 2.2 };
       rb.setTranslation(start, true);
       rb.setLinvel({ x: 0, y: 3, z: 0 }, true);
       if (takeBirth(slot, sketch)) {
@@ -73,11 +75,24 @@ function Friend({ slot, anchor, sketch }: { slot: number; anchor: number; sketch
       }
     }
     state.age += dt;
+    const group = model.group;
+    const parked = parkCompanion(rig, rb, slot, group, sign.current, radius, state.yaw);
+    if (parked) {
+      state.yaw = parked.yaw;
+      state.lag = state.echoAt = state.dance = 0;
+      state.lastSound = p?.noiseAt ?? 0;
+      state.lastJump = p?.jumpedAt ?? 0;
+      group.scale.setScalar(parked.scale);
+      group.userData.riding = false;
+      group.userData.glow = nightLight.level;
+      model.animate(t + slot * .5, parked.walk ? .85 : 0, nightLight.level, parked.play);
+      return;
+    }
+    if (!p) return;
     state.dance = Math.max(0, state.dance - dt);
     liftIfUnder(rb, radius);
     const q = rb.translation(), v = rb.linvel();
-    const free = !inside && !carried(p) && !inPlaySession.has(p) && !racing.has(p);
-    const facing = rideCompanion(rig, state.entry, p, free || !!rig.rider, sign.current, dt, state.yaw, giggle, true);
+    const facing = rideCompanion(rig, state.entry, p, true, sign.current, dt, state.yaw, giggle);
     if (facing !== undefined) state.yaw = facing;
     if (!rig.rider) {
       if (p.noiseAt > state.lastSound) {
@@ -116,7 +131,6 @@ function Friend({ slot, anchor, sketch }: { slot: number; anchor: number; sketch
       const turn = goal - state.yaw;
       state.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-8 * dt));
     }
-    const group = model.group;
     group.rotation.y = state.yaw;
     group.position.y = -radius;
     const grow = Math.min(1, state.age / .6);
@@ -128,7 +142,7 @@ function Friend({ slot, anchor, sketch }: { slot: number; anchor: number; sketch
   return (
     <RigidBody ref={body} position={[0, 40, 0]} colliders={false} enabledRotations={[false, false, false]}
       angularDamping={.6} linearDamping={.2}>
-      <BallCollider args={[radius]} density={.5} friction={.32} restitution={.08} />
+      <BallCollider args={[radius]} collisionGroups={companionGroups} density={.5} friction={.32} restitution={.08} />
       <primitive object={model.group} name={'Tekenvriend ' + slot} dispose={null} />
       <sprite ref={sign} position-y={2.25} visible={false}>
         <spriteMaterial map={state.harness.cue.map} depthTest={false} depthWrite={false} />

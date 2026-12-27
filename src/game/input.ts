@@ -19,9 +19,11 @@ export type InputFrame = {
   anyPressed: boolean;
   /** The camera button (Capture on Switch-style pads): take a photo. */
   photo?: boolean;
-  /** Press the right stick for the travel map, left to rejoin a friend. */
+  /** Tap the left trigger for the travel map, hold it to rejoin a friend. */
   travel?: boolean;
   regroup?: boolean;
+  /** Tap the left bumper to ask your companion to wait or follow. */
+  companion?: boolean;
   /** Open the sticker album (the Home button on a controller). */
   album?: boolean;
   /** Controller only: Start held long enough to open the grown-ups menu. */
@@ -38,7 +40,7 @@ export type InputFrame = {
 /** Directional / confirm / back events for navigating menus with a controller. */
 export type UiNav = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'map';
 
-type KeyMap = { up: string[]; down: string[]; left: string[]; right: string[]; actions: Record<ActionName, string[]>; photo: string[]; album: string[] };
+type KeyMap = { up: string[]; down: string[]; left: string[]; right: string[]; actions: Record<ActionName, string[]>; photo: string[]; album: string[]; companion: string[] };
 
 export const KEYMAPS: Record<'kb1' | 'kb2', KeyMap> = {
   kb1: {
@@ -58,7 +60,8 @@ export const KEYMAPS: Record<'kb1' | 'kb2', KeyMap> = {
       hat: ['Digit2', 'KeyX']
     },
     photo: ['KeyT'],
-    album: ['KeyB']
+    album: ['KeyB'],
+    companion: ['KeyZ']
   },
   kb2: {
     up: ['ArrowUp'],
@@ -76,7 +79,8 @@ export const KEYMAPS: Record<'kb1' | 'kb2', KeyMap> = {
       hat: ['KeyM', 'Numpad9']
     },
     photo: ['Numpad8', 'Backslash'],
-    album: ['Numpad4']
+    album: ['Numpad4'],
+    companion: ['Semicolon', 'Numpad6']
   }
 };
 
@@ -86,17 +90,17 @@ const PAD_BUTTONS: Record<ActionName, number[]> = {
   bonk: [1],
   lick: [2],
   noise: [3],
-  // bumpers flop, triggers poop (big, easy buttons for small hands)
-  flop: [4, 5],
-  poop: [6, 7],
+  flop: [5],
+  poop: [7],
   species: [8],
   hat: [9]
 };
+const PICKER_BUMPERS = [4, 5];
 /** L, R, ZL and ZR: all four held together is the "I'm stuck" chord. */
 const PAD_RESCUE = [4, 5, 6, 7];
 /** Capture (the camera button on Switch-style pads; Chrome puts it after Home). */
 const PAD_CAPTURE = 17;
-/** Home opens the current album. The travel map uses the right stick. */
+/** Home opens the current album. */
 const PAD_ALBUM = [16];
 
 const STICK_DEADZONE = 0.22;
@@ -125,6 +129,7 @@ export const NO_INPUT: InputFrame = { x: 0, z: 0, held: emptyActions(), pressed:
 const TAP_MS = 550;
 const MENU_HOLD_MS = 900;
 const LEAVE_HOLD_MS = 1500;
+const REGROUP_HOLD_MS = 650;
 const holdStart = new Map<string, number>();
 /** When the sampler first saw each button go down (per pad), so holds are timed from the real press. */
 const pressedAt = new Map<number, number[]>();
@@ -201,11 +206,54 @@ function padButtons(gp:Gamepad){
   return buttons;
 }
 
+// Measure at the sampler's cadence. A quick tap between two slow frames must
+// still open the map, never teleport a child. A second shoulder cancels the
+// gesture until a fresh press, even if the rescue chord is released in stages.
+type Shortcut = 'travel' | 'regroup' | 'companion';
+const shoulderDown = new Map<number, { button: 4 | 6; at: number }>();
+const shortcuts = new Map<number, Shortcut>();
+
+function canUseShortcut(source: SourceId) {
+  const game = context?.();
+  if (!game) return true;
+  if (game.mapOpen || game.albumOpen || game.menuOpen) return false;
+  return game.players.some(p => p.source === source && !p.picking && !p.asleep);
+}
+
+function sampleShoulders(index: number, cur: boolean[], last: boolean[]) {
+  let down = shoulderDown.get(index);
+  const fresh = cur[4] && !last[4] ? 4 : cur[6] && !last[6] ? 6 : null;
+  if (!down && !fresh) return;
+  if (cur[5] || cur[7] || (cur[4] && cur[6]) || !canUseShortcut(`pad${index}`)) {
+    shoulderDown.delete(index);
+    shortcuts.delete(index);
+    return;
+  }
+  if (fresh) {
+    down = { button: fresh, at: inputNow() };
+    shoulderDown.set(index, down);
+  }
+  if (!down) return;
+  if (down.button === 6 && inputNow() - down.at >= REGROUP_HOLD_MS) shortcuts.set(index, 'regroup');
+  else if (!cur[down.button]) shortcuts.set(index, down.button === 4 ? 'companion' : 'travel');
+  else return;
+  shoulderDown.delete(index);
+}
+
 function samplePads() {
-  for (const gp of getConnectedPads()) {
+  const pads = getConnectedPads();
+  for (const index of sampledPad.keys()) {
+    if (pads.some(p => p.index === index)) continue;
+    sampledPad.delete(index);
+    pressEdges.delete(index);
+    shoulderDown.delete(index);
+    shortcuts.delete(index);
+  }
+  for (const gp of pads) {
     const last = sampledPad.get(gp.index) ?? [];
     const downs = pressEdges.get(gp.index) ?? [];
     const cur = padButtons(gp);
+    sampleShoulders(gp.index, cur, last);
     const times = pressedAt.get(gp.index) ?? [];
     cur.forEach((d, i) => {
       if (d && !last[i]) {
@@ -239,7 +287,11 @@ export function installInput() {
     keysHeld.add(e.code);
   });
   window.addEventListener('keyup', (e) => keysHeld.delete(e.code));
-  window.addEventListener('blur', () => keysHeld.clear());
+  window.addEventListener('blur', () => {
+    keysHeld.clear();
+    shoulderDown.clear();
+    shortcuts.clear();
+  });
 }
 
 /** Forget key presses that were already handled outside the game loop (e.g. the title screen). */
@@ -253,6 +305,8 @@ export function discardPendingPresses() {
   touch.presses.clear();
   pressEdges.clear();
   navEdges.clear();
+  shoulderDown.clear();
+  shortcuts.clear();
   navigationCancelled = true;
 }
 
@@ -264,7 +318,7 @@ export function onAnyKey(listener: ((code: string) => void) | null) {
 export function keyboardSourceForKey(code: string): 'kb1' | 'kb2' | null {
   for (const source of ['kb1', 'kb2'] as const) {
     const map = KEYMAPS[source];
-    const all = [...map.up, ...map.down, ...map.left, ...map.right, ...map.album, ...map.photo, ...Object.values(map.actions).flat()];
+    const all = [...map.up, ...map.down, ...map.left, ...map.right, ...map.album, ...map.photo, ...map.companion, ...Object.values(map.actions).flat()];
     if (all.includes(code)) return source;
   }
   return null;
@@ -302,7 +356,12 @@ function readKeyboard(source: 'kb1' | 'kb2'): InputFrame {
     pressed[action] = presses[action] > 0;
     anyPressed ||= pressed[action];
   }
-  return { x, z, held, pressed, presses, anyPressed, regroup:tapped([map===KEYMAPS.kb1?"KeyH":"KeyN"]), photo: tapped(map.photo), album: tapped(map.album), rescue: held.flop && held.poop };
+  return {
+    x, z, held, pressed, presses, anyPressed,
+    regroup: tapped([source === 'kb1' ? 'KeyH' : 'KeyN']),
+    companion: tapped(map.companion) && canUseShortcut(source),
+    photo: tapped(map.photo), album: tapped(map.album), rescue: held.flop && held.poop
+  };
 }
 
 function readTouch(): InputFrame {
@@ -370,11 +429,14 @@ function readPad(gp: Gamepad): InputFrame {
   const held = emptyActions();
   const pressed = emptyActions();
   const presses = noPresses();
-  let anyPressed = false;
+  const picking = context?.().players.some(p => p.source === `pad${gp.index}` && p.picking);
+  let anyPressed = tapped(4) || tapped(6);
   for (const action of ACTIONS) {
     if (action === 'species' || action === 'hat') continue;
-    held[action] = PAD_BUTTONS[action].some((i) => now[i]);
-    presses[action] = PAD_BUTTONS[action].reduce((n, i) => n + (downs[i] ?? 0), 0);
+    // Both bumpers still cycle colour profiles while choosing an animal.
+    const slots = action === 'flop' && picking ? PICKER_BUMPERS : PAD_BUTTONS[action];
+    held[action] = slots.some((i) => now[i]);
+    presses[action] = slots.reduce((n, i) => n + (downs[i] ?? 0), 0);
     pressed[action] = presses[action] > 0;
     anyPressed ||= pressed[action];
   }
@@ -410,7 +472,13 @@ function readPad(gp: Gamepad): InputFrame {
     held[action] = now[button];
   }
   navEdges.set(gp.index, downs);
-  return { x, z, held, pressed, presses, anyPressed, menu, leave, travel:tapped(11), regroup:tapped(10), photo: tapped(PAD_CAPTURE), album: PAD_ALBUM.some(tapped), rescue: PAD_RESCUE.every((i) => now[i]) };
+  const shortcut = shortcuts.get(gp.index);
+  shortcuts.delete(gp.index);
+  return {
+    x, z, held, pressed, presses, anyPressed, menu, leave,
+    travel: shortcut === 'travel', regroup: shortcut === 'regroup', companion: shortcut === 'companion',
+    photo: tapped(PAD_CAPTURE), album: PAD_ALBUM.some(tapped), rescue: PAD_RESCUE.every((i) => now[i])
+  };
 }
 
 const navEdges = new Map<number, number[]>();
@@ -422,7 +490,8 @@ type NavigationContext = {
   mapSource: SourceId | null;
   mapOpen: boolean;
   albumOpen: boolean;
-  players: readonly { source: SourceId }[];
+  menuOpen?: boolean;
+  players: readonly { source: SourceId; picking?: boolean; asleep?: boolean }[];
   claimMap: (source: SourceId) => void;
 };
 let context: (() => NavigationContext) | undefined;

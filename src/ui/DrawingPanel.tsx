@@ -5,6 +5,7 @@ import { Desk } from '../game/drawing/desk';
 import { album, bringToLife, chooseDrawing, places, saveDraft, useGallery } from '../game/drawing/gallery';
 import { hasPaint, paints, paper, size, widthOf, type Sketch } from '../game/drawing/sketch';
 import { leaveStudio, studioLabels, useStudioControls } from '../game/play/studio';
+import { setPetMode } from '../game/play/companion-state';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
 import { DrawingIcon, menu, titles } from './DrawingIcons';
 import './Drawing.css';
@@ -121,6 +122,7 @@ export function DrawingPanel({ slot }: { slot: number }) {
       if (s.mode === 'confirm') return index === 0 ? startBirth(s.selected) : show('paper');
       if (index === 0) {
         chooseDrawing(slot, s.selected);
+        setPetMode(slot, 'follow');
         return close();
       }
       desk.replace(book.drawings[s.selected]);

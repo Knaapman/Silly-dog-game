@@ -34,9 +34,9 @@ const MEANING: Record<number, { action?: ActionName; label: string }> = {
   1: { action: 'bonk', label: 'right' },
   2: { action: 'lick', label: 'left' },
   3: { action: 'noise', label: 'top' },
-  4: { action: 'flop', label: 'LB' },
+  4: { label: 'LB' },
   5: { action: 'flop', label: 'RB' },
-  6: { action: 'poop', label: 'LT' },
+  6: { label: 'LT' },
   7: { action: 'poop', label: 'RT' },
   8: { action: 'species', label: 'Select' },
   9: { action: 'hat', label: 'Start' },
@@ -74,11 +74,14 @@ function Btn({
   const letter = (teaching ? faces[teaching] : labels(pad.id))[i];
   const m = MEANING[i < 2 ? (teaching ? (teaching === 'switch' ? 1 - i : i) : actionSlots(pad.id)[i]) : i];
   const ui = m?.action ? ACTION_UI[m.action] : undefined;
+  const switchPad = (teaching ?? layout(pad.id)) === 'switch';
+  const name = i < 4 ? letter : (switchPad && ['L', 'R', 'ZL', 'ZR'][i - 4]) || m?.label || i;
+  const hint = i === 4 ? 'Maatje wacht of komt mee' : i === 6 ? 'Tik voor de kaart, houd vast om naar een vriendje te gaan' : ui?.label;
   return (
     <div
       data-button={i}
       data-lit={lit}
-      title={`${i < 4 ? letter : (m?.label ?? i)}${ui ? `: ${ui.label}` : ''}`}
+      title={hint ? `${name}: ${hint}` : String(name)}
       className={`absolute flex items-center justify-center border-2 text-[13px] text-white transition-transform ${round ? 'rounded-full' : 'rounded-md'} ${lit ? 'scale-125 border-amber-300 shadow-lg shadow-amber-300/60' : 'border-white/40 opacity-60'}`}
       style={{ left: x, top: y, width: w, height: h, background: ui?.color ?? '#64748b' }}
     >
@@ -100,7 +103,8 @@ function Btn({
           {letter}
         </b>
       )}
-      {i === 17 ? <CameraIcon size={14} /> : ui ? <span className="scale-[0.55]">{ui.icon}</span> : null}
+      {i === 17 ? <CameraIcon size={14} /> : ui ? <span className="scale-[0.55]">{ui.icon}</span>
+        : i === 4 || i === 6 ? <span className="text-[10px]">{name} {i === 4 ? '🐾' : '🗺️'}</span> : null}
     </div>
   );
 }
@@ -300,6 +304,8 @@ export function ControllerTester({ onDone }: { onDone: () => void }) {
                     <p>
                       {keys[1]} terug · {keys[2]} boek · {keys[3]} geluid
                     </p>
+                    <p>{isSwitch ? 'L' : 'LB'} maatje laten wachten of roepen</p>
+                    <p>{isSwitch ? 'ZL' : 'LT'} kaart · vasthouden om naar een vriendje te gaan</p>
                   </div>
                   <button
                     type="button"

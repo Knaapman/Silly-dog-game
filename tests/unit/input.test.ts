@@ -39,9 +39,7 @@ describe('standard gamepad', () => {
       [1, 'bonk'],
       [2, 'lick'],
       [3, 'noise'],
-      [4, 'flop'],
       [5, 'flop'],
-      [6, 'poop'],
       [7, 'poop']
     ];
     t.frame();
@@ -59,10 +57,10 @@ describe('standard gamepad', () => {
     const pad = standardPad();
     const t = await loadInput([pad]);
     t.frame();
-    press(pad, 6, true, 0.3);
+    press(pad, 7, true, 0.3);
     t.tick(40);
     expect(t.frame().pressed.poop).toBe(false);
-    press(pad, 6, true, 0.8);
+    press(pad, 7, true, 0.8);
     t.tick(40);
     expect(t.frame().pressed.poop).toBe(true);
   });
@@ -132,8 +130,7 @@ describe('Switch-style pad in DirectInput order (HORIPAD)', () => {
     [1, 'bonk'], // B, bottom
     [0, 'lick'], // Y, left
     [3, 'noise'], // X, top
-    [4, 'flop'], // L
-    [6, 'poop'], // ZL
+    [5, 'flop'], // R
     [7, 'poop'] // ZR
   ];
   it.each(cases)('raw button %i -> %s', async (raw, action) => {
@@ -195,11 +192,117 @@ describe('Switch-style pad in DirectInput order (HORIPAD)', () => {
   });
 });
 
+describe('companion, map and regroup', () => {
+  it.each(['Xbox', 'HORIPAD S', 'Stadia USB'])('uses only the left shoulders on %s and ignores stick clicks', async model => {
+    const raw = model === 'Stadia USB';
+    const pad = model === 'Xbox' ? standardPad() : horiPad();
+    pad.id = model;
+    const trigger = (down: boolean) => {
+      if (raw) pad.axes[4] = down ? 1 : -1;
+      else press(pad, 6, down);
+    };
+    const t = await loadInput([pad]);
+    t.frame();
+    for (const i of raw ? [13, 14] : [10, 11]) {
+      press(pad, i, true);
+      expect(t.frame()).toMatchObject({ anyPressed: false, travel: false, companion: false, regroup: false });
+      press(pad, i, false);
+      t.frame();
+    }
+
+    press(pad, raw ? 6 : 4, true);
+    expect(t.frame()).toMatchObject({ companion: false, pressed: { flop: false } });
+    press(pad, raw ? 6 : 4, false);
+    expect(t.frame()).toMatchObject({ companion: true, travel: false, regroup: false });
+    expect(t.frame().companion).toBe(false);
+
+    // Both edges are sampled before the next rendered frame.
+    trigger(true);
+    t.tick(80);
+    trigger(false);
+    t.tick(800);
+    expect(t.frame()).toMatchObject({ travel: true, regroup: false, pressed: { poop: false } });
+    expect(t.frame().travel).toBe(false);
+    trigger(true);
+    t.tick(640);
+    expect(t.frame()).toMatchObject({ travel: false, regroup: false, pressed: { poop: false } });
+    t.tick(32);
+    expect(t.frame()).toMatchObject({ travel: false, regroup: true });
+    t.tick(1000);
+    expect(t.frame().regroup).toBe(false);
+    trigger(false);
+    expect(t.frame()).toMatchObject({ travel: false, regroup: false });
+  });
+
+  it('cancels a shortcut when gathering or releasing the rescue chord in stages', async () => {
+    const pad = standardPad();
+    const t = await loadInput([pad]);
+    t.frame();
+    const idle = { travel: false, regroup: false, companion: false };
+    // A very slow rendered frame can straddle the tap and the whole chord.
+    press(pad, 4, true);
+    t.tick(32);
+    press(pad, 4, false);
+    t.tick(32);
+    for (const i of [4, 5, 6, 7]) press(pad, i, true);
+    expect(t.frame()).toMatchObject({ ...idle, rescue: true });
+    for (const i of [4, 5, 6, 7]) press(pad, i, false);
+    t.frame();
+    for (const down of [true, false]) {
+      for (const i of [6, 4, 5, 7]) {
+        press(pad, i, down);
+        t.tick(i === 4 ? 800 : 80);
+        expect(t.frame()).toMatchObject({ ...idle, rescue: down && i === 7 });
+      }
+    }
+  });
+
+  it('does not carry a press from menus, the picker or an unplugged pad into play', async () => {
+    const pad = standardPad();
+    const t = await loadInput([pad]);
+    const player = { source: 'pad0' as const, picking: true };
+    const game = { menuOpen: false, albumOpen: false, mapOpen: false, mapSource: null, players: [player], claimMap: vi.fn() };
+    t.input.bindNavigation(() => game);
+    t.frame();
+    press(pad, 4, true);
+    expect(t.frame().pressed.flop).toBe(true);
+    player.picking = false;
+    press(pad, 4, false);
+    expect(t.frame().companion).toBe(false);
+    for (const menu of ['menuOpen', 'albumOpen', 'mapOpen'] as const) {
+      game[menu] = true;
+      press(pad, 6, true);
+      t.frame();
+      game[menu] = false;
+      press(pad, 6, false);
+      expect(t.frame().travel).toBe(false);
+    }
+    press(pad, 6, true);
+    t.frame();
+    pad.connected = false;
+    t.tick(1000);
+    pad.connected = true;
+    press(pad, 6, false);
+    expect(t.frame()).toMatchObject({ travel: false, regroup: false });
+  });
+
+  it('uses separate companion keys for the two keyboard players', async () => {
+    const t = await loadInput([]);
+    for (const [key, owner] of [['KeyZ', 'kb1'], ['Semicolon', 'kb2'], ['Numpad6', 'kb2']]) {
+      t.key(key, true);
+      t.key(key, false);
+      expect(t.frame(owner).companion).toBe(true);
+      expect(t.input.getInput(owner === 'kb1' ? 'kb2' : 'kb1').companion).toBe(false);
+      expect(t.frame(owner).companion).toBe(false);
+    }
+  });
+});
+
 describe('keyboard maps', () => {
   it('never binds the same key twice', async () => {
     const t = await loadInput([]);
     const all: string[] = [];
-    for (const map of Object.values(t.input.KEYMAPS)) all.push(...map.up, ...map.down, ...map.left, ...map.right, ...Object.values(map.actions).flat());
+    for (const map of Object.values(t.input.KEYMAPS)) all.push(...map.up, ...map.down, ...map.left, ...map.right, ...map.photo, ...map.album, ...map.companion, ...Object.values(map.actions).flat());
     expect(new Set(all).size).toBe(all.length);
   });
 });

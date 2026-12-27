@@ -86,7 +86,7 @@ test('mouse start, two pads and a shared atlas controlled by the opener', async 
   await game.pad(0, 2);
   await game.pad(1, 0);
   await game.seconds(0.3);
-  await game.pad(0, 11);
+  await game.pad(0, 6);
   const atlas = page.getByTestId('atlas');
   await expect(atlas).toBeVisible();
   const focus = atlas.locator('[data-place][data-focus=true]');
@@ -99,5 +99,32 @@ test('mouse start, two pads and a shared atlas controlled by the opener', async 
   await expect(focus).not.toHaveAttribute('data-place', initial!);
   await game.pad(0, 1);
   await expect(atlas).toBeHidden();
+  game.expectNoErrors();
+});
+
+test('only a deliberate trigger hold rejoins a friend, and releasing it leaves the map closed', async ({ page }) => {
+  const game = new Game(page);
+  await game.withPads();
+  await game.open();
+  await page.evaluate(() => (window as any).__addPad(0, '', 'HORIPAD S'));
+  await game.start('pad0');
+  await game.join('kb2');
+  await game.teleport(0, -16, 1, 4);
+  await game.teleport(1, 2, 1, 20);
+  await game.seconds(0.9);
+  const distance = async () => {
+    const [a, b] = [await game.player(0), await game.player(1)];
+    return Math.hypot(a.x - b.x, a.z - b.z);
+  };
+  await game.pad(0, 10);
+  await game.pad(0, 11);
+  expect(await distance()).toBeGreaterThan(10);
+  expect(await game.state('g => g.mapOpen')).toBe(false);
+  await game.pad(0, 6, 0.8);
+  await game.seconds(0.5);
+  expect(await distance()).toBeLessThan(5);
+  expect(await game.state('g => g.mapOpen')).toBe(false);
+  await game.pad(0, 6);
+  expect(await game.state('g => g.mapOpen')).toBe(true);
   game.expectNoErrors();
 });

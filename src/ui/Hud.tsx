@@ -23,6 +23,7 @@ import { EVENT_ICON, RAINBOW_TIME, useEvents } from '../game/world/Events';
 import { AlbumIcon, GuideBadge, StickerPop } from './Stickers';
 import { MapIcon, TrailBadge } from './ParkMap';
 import { AnimalPickers } from './AnimalPicker';
+import { CompanionButtons } from './CompanionButtons';
 
 const HAT_EMOJI: Partial<Record<HatId, string>> = {
   party: '🥳',
@@ -225,7 +226,7 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
   },[local]);
   return (
     <>
-      <div className={`park-hud pointer-events-none absolute inset-x-0 top-0 z-20 ${adventure ? "adventure" : ""}`}
+      <div className={`park-hud pointer-events-none absolute inset-x-0 top-0 z-[21] ${adventure ? "adventure" : ""}`}
         style={pane === null ? { display: 'none' } : pane ? {
           left: pane.x * 100 + '%', top: pane.y * 100 + '%', width: pane.w * 100 + '%',
           display: 'flex', justifyContent: 'flex-end'
@@ -233,6 +234,7 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
         {!pane && <>
         <div className="pointer-events-auto order-1">
           <PlayerBadges />
+          {local && <CompanionButtons />}
         </div>
         {local ? <DiscoveryBadge /> : adventure ? <Objective /> : <div className="park-score flex flex-col items-center gap-1">
           <PartyMeter />

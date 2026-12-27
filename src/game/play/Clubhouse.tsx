@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Vector3, type Mesh, type Group, type Sprite, type MeshLambertMaterial } from 'three';
 import { simpleControls } from '../assist';
 import { playGiggle, playXylo } from '../audio';
-import { gameClock, useGameFrame } from '../clock';
+import { gameClock, useGameFrame, useSafeFrame } from '../clock';
 import { PLAYER_COLORS } from '../config';
 import { burstConfetti, emit, ring } from '../fx';
 import type { SourceId } from '../input';
@@ -34,10 +34,12 @@ const tune = [0, 2, 4, 5, 4, 2, 0, 0, 3, 5, 6, 5, 4, 2, 1, 0];
 export function Clubhouse() {
   const [near, setNear] = useState(false);
   const mounted = useRef(false);
-  useGameFrame(() => {
+  const offset = useWorldOffset();
+  // Keep the club visible to children approaching from Dinovallei too.
+  useSafeFrame(() => {
     let visible = false;
     for (const p of players.values()) {
-      if (Math.hypot(p.position.x - club.x, p.position.z - club.z) < (mounted.current ? 48 : 40)) visible = true;
+      if (Math.hypot(p.position.x - offset.x - club.x, p.position.z - offset.z - club.z) < (mounted.current ? 48 : 40)) visible = true;
     }
     if (visible !== mounted.current) {
       mounted.current = visible;
