@@ -69,7 +69,7 @@ export function sprintStats(course: Course) {
     if (score.gold) recordPlay(key, 'goal');
   }
   function start() {
-    end(); // Crossing the start again ends the previous attempt.
+    end(); // Only an explicit start can open a new attempt.
     if (!playStatsEnabled()) return;
     active = playStatsGeneration();
     recordPlay(key, 'start');

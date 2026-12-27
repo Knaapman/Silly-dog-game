@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { gameClock, useGameFrame } from '../clock';
 import { players, canBoard } from '../runtime';
+import { racing } from '../play/busy';
 import { playXylo, playCheer, playCheep } from '../audio';
 import { burstConfetti, ring } from '../fx';
 import { actionLabels as labels } from '../../ui/padLabels';
@@ -80,7 +81,7 @@ export function ChickQuest({ anchor }: { anchor: number }) {
     for (const a of arrows.current.children) a.visible = false;
     if (done && !stage) return;
     for (const p of players.values()) {
-      if (!active(p.slot)) continue;
+      if (!active(p.slot) || racing.has(p)) continue;
       const pos = p.position;
       const dx = goal.x - pos.x,
         dz = goal.z - pos.z,
@@ -213,6 +214,7 @@ function Button({ slot, goal, stage }: { slot: number; goal: T.Vector3; stage: n
     icon.visible =
       !!p &&
       !p.asleep &&
+      !racing.has(p) &&
       Math.hypot(p.position.x - goal.x, p.position.z - goal.z) < (stage === 4 ? 3.5 : 1.75) &&
       Math.abs(p.position.y - goal.y) < 4;
     if (!icon.visible || !p) return;

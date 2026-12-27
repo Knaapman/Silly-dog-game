@@ -28,6 +28,32 @@ async function stand(g: Game, x: number, z: number, slot = 0) {
   await g.seconds(.7);
 }
 
+test('the farm star never steals a berry jump, even when returning to Bear after joining the flock', async ({ page }) => {
+  const g = new Game(page);
+  const read = await play(g);
+  await choose(g, 'story1');
+  await stand(g, -8.5, 21);
+  await g.tap('KeyR');
+  await travel(g, -5);
+  const race = () => page.evaluate(() => (window as any).__silly.scene.getObjectByName('Hooibaalsprint').getObjectByName('Sprint 0').userData);
+  await stand(g, -7.5, .5);
+  expect(await race()).toMatchObject({ invited: true, next: 0 });
+  await g.tap('Space');
+  await stand(g, -9, 14);
+  await g.tap('Space');
+  await g.seconds(.25);
+  expect(await read()).toMatchObject({ stage: 1, mask: 1 });
+  await stand(g, -7.5, .5);
+  await g.tap('KeyR');
+  expect(await race()).toMatchObject({ invited: false, next: 1 });
+  await stand(g, -5, 17);
+  await g.tap('Space');
+  await g.seconds(.25);
+  expect(await read()).toMatchObject({ stage: 1, mask: 3 });
+  expect((await race()).next).toBe(0);
+  g.expectNoErrors();
+});
+
 test('a solo birthday party keeps picked berries through pauses, celebrates and replays', async ({ page }) => {
   const g = new Game(page);
   const read = await play(g);

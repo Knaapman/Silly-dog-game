@@ -27,7 +27,11 @@ test('Sneeuwberg: launch the snowball before reaching the first snowman', async 
   await g.open();
   await g.state("g=>g.start('kb1',false,-6)");
   await g.seconds(1);
-  await g.hold('KeyW', 1.22);
+  await page.keyboard.down('KeyW');
+  await g.seconds(.85);
+  await g.tap('KeyR');
+  await g.seconds(.34);
+  await page.keyboard.up('KeyW');
   await g.tap('Space');
   await g.seconds(0.5);
   const p = await g.player();

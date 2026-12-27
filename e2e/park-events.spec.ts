@@ -86,6 +86,7 @@ test('a sprint or playground game only excludes its own participants', async ({ 
   await g.join('kb2');
   await g.teleport(0, 9, 1, 3);
   await g.seconds(0.7);
+  await g.tap('KeyR');
   await g.teleport(0, 2, 1, 10);
   await g.teleport(1, 4, 1, 10);
   await g.seconds(0.6);

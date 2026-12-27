@@ -1,128 +1,85 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { gameClock, useGameFrame } from '../clock';
-import { players, canBoard, type PlayerRuntime } from '../runtime';
+import { players, canBoard, vehicleOf, type PlayerRuntime } from '../runtime';
 import { playBell, playCheer } from '../audio';
 import { burstConfetti, emit, ring } from '../fx';
 import { PLAYER_COLORS } from '../config';
-import { hintLayer } from '../views';
-import { makeToys, type Toys } from './sprint-toys';
-import { aimIndex, comet, craneX, duet, hatchAt, newRound, playLeg, showCollection, swell } from './sprint-play';
+import { hintLayer, viewFor } from '../views';
+import { collectionToy, makeToys, type Toys } from './sprint-toys';
+import { aimIndex, choirOffset, comet, craneX, duet, finaleSeconds, hatchAt, newRound, playLeg, showCollection, swell } from './sprint-play';
 import { bestTime, courses, finish, inside, sprintStats } from './courses';
-import { useGame } from '../store';
-import { racing } from '../play/busy';
-import { Model } from '../village/market-models';
+import { inPlaySession, racing, sprintInvitation } from '../play/busy';
+import { controls, playing, take } from '../play/Interactions';
+import { useSky } from '../sky/state';
+import { rumble, type SourceId } from '../input';
+import { callKey } from '../noiseCue';
+import { cheers, sprintCue } from './sprint-cue';
+import { SprintHost, stageOffset } from './SprintHost';
+import { SprintFinale } from './SprintFinale';
 
-function startFlag() {
-  const m = new Model();
-  const pole = '#393354';
-  m.rod(pole, [-1.42, 0, 0], [-1.42, 2.95, 0], 0.083);
-  for (let i = 0; i < 5; i++)
-    for (let j = 0; j < 3; j++) m.box((i + j) % 2 ? pole : '#fff8d8', [-1.27 + 0.29 * i, 2.82 - j * 0.29, 0], [0.293, 0.294, 0.096]);
-  for (const r of [1.64, 1.3])
-    m.add(r > 1.5 ? '#ffb920' : '#324280', new T.CylinderGeometry(r, r, 0.06, 28), [0, r > 1.5 ? 0.046 : 0.086, 0], [0, 0, 0]);
-  m.box('#fff7d9', [0, 0.139, 0.24], [0.24, 0.04, 0.84]);
-  for (const side of [-1, 1]) m.box('#fff7d9', [side * 0.3, 0.139, -0.29], [0.92, 0.045, 0.24], 0, [0, -side * 0.75, 0]);
-  return m.finish();
-}
-function badge() {
-  const c = document.createElement('canvas');
-  c.width = 448;
-  c.height = 100;
-  const ctx = c.getContext('2d')!,
-    map = new T.CanvasTexture(c);
-  map.colorSpace = T.SRGBColorSpace;
-  let prev = '';
-  function paint(text: string, border: string) {
-    if (text + border === prev) return;
-    prev = text + border;
-    ctx.clearRect(0, 0, 448, 100);
-    ctx.fillStyle = '#192d51';
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 9;
-    ctx.beginPath();
-    ctx.roundRect(6, 7, 436, 86, 42);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = 'white';
-    ctx.font = 'bold 45px system-ui';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 224, 51, 394);
-    map.needsUpdate = true;
-  }
-  return { map, paint };
-}
 const format = (v: number) => v.toFixed(1).replace('.', ',');
-
 type Props = { id: number; toys: Toys; running: Set<number> };
 
-// Alternate paths in the demonstration. A child who approaches the eggs
-// from the far side can play with them even without starting a timed run.
-function Invitation({ id, toys, running }: Props) {
-  const root = useRef<T.Group>(null);
+// Start with an unbroken visual link between the demonstration and the
+// first real targets. The pads stay put, even if a quick player sets off.
+function leapFromStage(actor: T.Object3D, x: number, z: number, offset: number, age: number) {
+  const u = T.MathUtils.smoothstep(age, 0, .78);
+  actor.position.set(
+    T.MathUtils.lerp(x + stageOffset(x) + offset, actor.position.x, u),
+    T.MathUtils.lerp(.62, actor.position.y, u) + 1.52 * Math.sin(Math.PI * u),
+    T.MathUtils.lerp(z, actor.position.z, u)
+  );
+}
+
+// On a shared camera two children can stand shoulder to shoulder on
+// the same star. Give each action badge its own space and player colour.
+function placeCue(sign: T.Sprite, p: PlayerRuntime, height: number, pulse: number) {
+  const { x, y, z } = p.position;
+  let shift = 0, scale = 1;
+  for (const other of players.values()) {
+    if (p === other || viewFor(p.slot) !== viewFor(other.slot) ||
+      (!racing.has(other) && !sprintInvitation.has(other))) continue;
+    const dx = x - other.position.x;
+    const overlap = Math.min(3.9 - Math.abs(dx), 3.2 - Math.abs(z - other.position.z));
+    if (overlap <= 0) continue;
+    shift += (dx === 0 ? Math.sign(p.slot - other.slot) : Math.sign(dx)) * Math.min(3.9 - Math.abs(dx), 2 * overlap) / 2;
+    scale = .84;
+  }
+  scale *= 1 + .13 * Math.sin(Math.PI * pulse);
+  sign.position.set(x + shift, y + height, z);
+  sign.scale.set(4.4 * scale, 1.34 * scale, 1);
+}
+
+// Keep the two eggs playable from the other side of the valley, even
+// for a sibling who didn't join. Never hatch a second copy for a runner.
+function LooseEggs({ id, toys, running }: Props) {
+  const root = useRef<T.Group>(null!);
+  const gates = useMemo(() => [courses[id].points[1], courses[id].forks![1]], [id]);
   const ready = useRef([0, 0]);
-  const c = courses[id],
-    [x, y, z] = c.points[0],
-    [a, b, d] = c.points[1];
-  const fork = c.forks?.[1];
-  const pair = duet(c);
   useGameFrame((_, dt) => {
-    const g = root.current!;
-    const t = gameClock.time;
-    const phase = t * 0.36;
-    const u = phase % 1;
-    const other = Math.floor(phase) % 2 === 1;
-    const [ball, first, second] = g.children;
-    first.visible = t >= ready.current[0];
-    if (fork) second.visible = t >= ready.current[1];
-    if (c.game === 'robot') second.position.x = a + craneX(t);
-    const aim = (fork || pair) && second.visible && (other || !first.visible) ? second : first;
-    ball.visible = aim.visible;
-    ball.position.set(
-      x + (aim.position.x - x) * u,
-      y + (aim.position.y + 0.36 - y) * u + Math.abs(Math.sin(u * Math.PI * 3)) * 1.5,
-      z + (aim.position.z - z) * u
-    );
-    first.rotation.z = 0.18 * Math.sin(t * 5);
-    first.scale.setScalar(aim === first && u > 0.87 ? 0.72 : 1);
-    if (fork || pair) second.scale.setScalar(aim === second && u > 0.87 ? 0.72 : 1);
-    g.visible = false;
-    for (const p of players.values()) {
-      if (p.bot || p.asleep || running.has(p.slot) || Math.hypot(p.position.x - x, p.position.z - z) >= 18) continue;
-      g.visible = true;
-      if (!dt || !fork || !canBoard(p) || useGame.getState().players.some((child) => child.slot === p.slot && child.picking)) continue;
-      const twin = inside(fork, p.position);
-      const shell = twin ? second : first;
-      if (!shell.visible || (!twin && !inside(c.points[1], p.position))) continue;
-      hatchAt(p, twin ? fork : c.points[1], twin);
-      ready.current[Number(twin)] = t + 6;
-      shell.visible = false;
+    const now = gameClock.time;
+    for (const [i, shell] of root.current.children.entries()) {
+      shell.layers.disableAll();
+      shell.rotation.z = .14 * Math.sin(now * 4 + i);
+      shell.visible = now >= ready.current[i];
+      if (!shell.visible) continue;
+      for (const p of players.values()) {
+        if (!playing(p) || running.has(p.slot)) continue;
+        shell.layers.enable(hintLayer(p.slot));
+        if (!dt || !canBoard(p) || !inside(gates[i], p.position)) continue;
+        hatchAt(p, gates[i], i === 1);
+        ready.current[i] = now + 6;
+        shell.visible = false;
+        break;
+      }
     }
   });
   return (
     <group ref={root}>
-      <mesh>
-        <sphereGeometry args={[0.38, 10, 8]} />
-        <meshBasicMaterial color="#fff881" />
-      </mesh>
-      <mesh position={[a - (c.game === 'choir' ? 0.68 : 0), b - 0.36, d]} geometry={toys.target}>
-        <meshLambertMaterial vertexColors />
-      </mesh>
-      {pair && (
-        <mesh position={[a + 0.68, b + (c.game === 'robot' ? 0.81 : -0.36), d]} geometry={toys.extra}>
+      {gates.map(([x, y, z], i) => (
+        <mesh key={i} position={[x, y - .36, z]} geometry={i ? toys.extra : toys.target}>
           <meshLambertMaterial vertexColors />
-        </mesh>
-      )}
-      {fork && (
-        <mesh position={[fork[0], fork[1] - 0.36, fork[2]]} geometry={toys.extra}>
-          <meshLambertMaterial vertexColors />
-        </mesh>
-      )}
-      {[0.22, 0.39, 0.56, 0.73].map((k) => (
-        <mesh key={k} position={[x + (a - x) * k, y + (b - y) * k - 0.25, z + (d - z) * k]}>
-          <sphereGeometry args={[0.17, 8, 6]} />
-          <meshBasicMaterial color="#fff6bd" />
         </mesh>
       ))}
     </group>
@@ -142,74 +99,120 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
     preview = useRef<T.Mesh>(null);
   const collection = useRef<T.Group>(null),
     field = useRef<T.Group>(null);
-  const label = useMemo(badge, []);
-  const stats = useMemo(() => sprintStats(course), [course]);
-  useEffect(
-    () => () => {
-      stats.end();
-      label.map.dispose();
-    },
-    [stats, label]
-  );
-  const run = useRef({
-    index: 0,
-    start: 0,
-    finish: 0,
-    message: '',
-    armed: true,
-    owner: undefined as PlayerRuntime | undefined,
-    round: newRound(),
-    closest: Infinity,
-    away: 0
-  });
+  const voices = useRef<T.Group>(null);
+  const lights = useRef<T.Group>(null!);
   const color = PLAYER_COLORS[slot];
+  const cue = useMemo(() => sprintCue(color), [color]);
+  const stats = useMemo(() => sprintStats(course), [course]);
+  const run = useRef({
+    index: 0, start: 0, finish: 0, message: '', won: false,
+    owner: undefined as PlayerRuntime | undefined,
+    round: newRound(), closest: Infinity, away: 0, stop: 0, pulse: 0
+  });
+  const showFinale = useCallback(() => {
+    const s = run.current;
+    if (!s.won || s.finish <= gameClock.time) return null;
+    return { round: s.round, elapsed: gameClock.time - s.finish + finaleSeconds };
+  }, []);
   useEffect(() => {
     const state = run.current;
-    return () => { if (state.owner) racing.delete(state.owner); };
-  }, []);
+    return () => {
+      if (state.index && state.owner) racing.delete(state.owner);
+      if (state.owner) sprintInvitation.delete(state.owner);
+      running.delete(slot);
+      stats.end();
+      cue.map.dispose();
+    };
+  }, [stats, cue, running, slot]);
+
+  // Claim the call after other activities, before ordinary player actions.
+  // This also keeps a held start button from immediately cancelling the run.
+  useGameFrame((_, dt) => {
+    const p = players.get(slot), s = run.current;
+    if (!dt || !p || !playing(p) || p !== s.owner) return;
+    if (s.index) {
+      if (take(p, 'noise')) s.stop = dt;
+      else if (s.stop) s.stop = controls(p).held.noise ? s.stop + dt : 0;
+      return;
+    }
+    if (!sprintInvitation.has(p) || !canStart(p) || !take(p, 'noise')) return;
+    stats.start();
+    racing.add(p);
+    running.add(slot);
+    Object.assign(s, { message: '', start: gameClock.time, pulse: gameClock.time, index: 1, finish: 0,
+      won: false, stop: 0, round: newRound(), closest: Infinity, away: 0 });
+    ring(p.position, { color, radius: 3.2, duration: .65 });
+    ring(p.position, { color: '#ffda54', radius: 2.4 });
+    emit('star', p.position, { color: ['#ffda54', '#fff9e5', color], count: 16, up: 6, speed: 3 });
+    playBell(p.position);
+    rumble(p.source as SourceId, .12, .36, 110);
+  }, -.5);
+
+  function canStart(p: PlayerRuntime) {
+    return Math.hypot(p.position.x - sx, p.position.z - sz) <= 2.8 && Math.abs(p.position.y - points[0][1]) < 1.2 &&
+      canBoard(p) && !vehicleOf.has(p) && !inPlaySession.has(p) && !racing.has(p) && !useSky.getState().slots[slot];
+  }
+
   useGameFrame((_, dt) => {
     if (!dt || !group.current) return;
     const p = players.get(slot),
       s = run.current,
       now = gameClock.time;
     const root = group.current;
-    running.delete(slot);
     root.visible = false;
     root.userData.next = 0;
+    root.userData.invited = false;
+    root.userData.won = false;
     if (!p || p.bot || p.asleep || s.owner !== p) {
-      if (s.owner) racing.delete(s.owner);
+      if (s.index && s.owner) racing.delete(s.owner);
+      if (s.owner) sprintInvitation.delete(s.owner);
       if (s.index) stats.end();
+      running.delete(slot);
       s.index = s.finish = 0;
-      s.armed = true;
+      s.won = false;
       s.owner = p;
       return;
     }
-    const pos = p.position;
-    if (Math.hypot(pos.x - sx, pos.z - sz) > 3) s.armed = true;
-    const free = canBoard(p) && !useGame.getState().players.some((child) => child.slot === slot && child.picking);
-    if (s.armed && free && inside(points[0], pos)) {
-      stats.start();
-      racing.add(p);
-      Object.assign(s, { message: '', start: now, index: 1, finish: 0, armed: false, round: newRound(), closest: Infinity, away: 0 });
-      ring(pos, { color, radius: 3 });
-      playBell(pos);
+    const pos = p.position, source = p.source as SourceId;
+    const invitation = !s.index && playing(p) && canStart(p);
+    if (invitation) sprintInvitation.add(p);
+    else sprintInvitation.delete(p);
+    if (!s.index && (invitation || now >= s.finish) && (s.won || s.message)) {
+      s.won = false;
+      s.finish = 0;
+      s.message = '';
+      s.round = newRound();
     }
-    if (!s.index && now >= s.finish) return;
+    if (!s.index && now >= s.finish && !invitation) return;
     const round = s.round;
-    const advance = s.index && free ? playLeg(course, round, s.index, p, now, dt) : 0;
+    if (s.index && (s.stop >= .7 || !racing.has(p) || inPlaySession.has(p) || vehicleOf.has(p) || useSky.getState().slots[slot])) {
+      stats.end();
+      racing.delete(p);
+      running.delete(slot);
+      s.index = s.finish = 0;
+      s.round = newRound();
+      ring(pos, { color, radius: 1.7 });
+      return;
+    }
+    const advance = s.index && playing(p) && canBoard(p) ? playLeg(course, round, s.index, p, now, dt) : 0;
     if (advance) {
       emit('chunk', pos, { color: [color, '#fff6b8'], count: 12, up: 5 });
       s.closest = Infinity;
+      s.pulse = now;
       s.index = advance;
+      rumble(source, .12, .24, 70);
       if (s.index === points.length) {
         const score = finish(id, slot, now - s.start);
         stats.end(score);
         racing.delete(p);
+        running.delete(slot);
         s.index = 0;
-        s.finish = now + 5;
-        s.message = (score.gold ? '★ ' : '⚑ ') + format(score.time) + ' s   ' + (score.best ? 'Nieuw!' : '↑ ' + format(bestTime(id, slot)));
-        burstConfetti(pos, score.gold ? 64 : 30, 4);
+        s.won = true;
+        s.finish = now + finaleSeconds;
+        s.message = (score.gold ? '★ ' : '') + format(score.time) + ' s   ' + (score.best ? 'Nieuw!' : '↑ ' + format(bestTime(id, slot)));
+        burstConfetti(pos, score.gold ? 64 : 36, 4);
         playCheer();
+        rumble(source, .36, .55, 240);
       }
     }
     const aim = aimIndex(course, round, s.index);
@@ -219,27 +222,35 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
     if (s.index) s.away = distance > 31 ? s.away + dt : 0;
     if (s.index && s.away > 3) {
       racing.delete(p);
+      running.delete(slot);
       stats.end();
       s.index = 0;
       s.round = newRound();
-      s.message = '↶  Terug naar ⚑';
-      s.finish = now + 4;
+      s.message = '↶  Terug naar de ster';
+      s.finish = now + 2;
     }
-    if (s.index) running.add(slot);
     root.visible = true;
+    root.userData.invited = invitation;
+    root.userData.won = s.won;
     root.userData.next = s.index;
     root.userData.bonus = s.round.bonus;
     root.userData.picks = s.round.picks;
     root.userData.message = s.message;
     const parts = collection.current!.children;
-    showCollection(course, s.round, p, parts, now, s.finish);
+    collection.current!.visible = !!s.index || s.won;
+    if (collection.current!.visible) showCollection(course, s.round, p, parts, now, s.finish);
     for (const obj of parts) {
       obj.layers.set(hintLayer(slot));
-      (obj as T.Mesh).geometry = obj.userData.right ? toys.extra : toys.target;
+      (obj as T.Mesh).geometry = collectionToy(toys, obj);
     }
     field.current!.children.forEach((obj, i) => {
       obj.layers.set(hintLayer(slot));
       obj.visible = s.index > 0 && s.index <= 3 && i + 1 !== aim && !round.picks.includes(i + 1);
+      if (obj.visible) {
+        const [fx, fy, fz] = points[i + 1];
+        obj.position.set(fx, fy - .35, fz);
+        if (s.index === 1 && now - s.start < 1.1) leapFromStage(obj, sx, sz, (i - 1) * .77, now - s.start - i * .12);
+      }
     });
     const sign = timer.current!,
       arrow = pointer.current!,
@@ -249,21 +260,22 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
       next = preview.current!;
     for (const obj of root.children) obj.layers.set(hintLayer(slot));
     const lost = distance > s.closest + 5 || distance > 23;
-    sign.visible = !s.index || lost;
-    sign.position.set(pos.x, pos.y + (course.game === 'choir' ? 3.35 : 2.55), pos.z);
+    const pulse = Math.max(0, 1 - (now - s.pulse) / .38);
+    placeCue(sign, p, invitation ? 2.04 : s.won ? 4.5 : course.game === 'choir' ? 3.48 : 2.62, pulse);
+    lights.current.visible = !!s.index;
     arrow.visible = toy.visible = base.visible = !!s.index;
     alt.visible = next.visible = false;
+    if (voices.current) voices.current.visible = !!s.index;
     if (!s.index) {
-      if (s.away > 3) {
-        const back = Math.atan2(sx - pos.x, sz - pos.z);
-        arrow.visible = true;
-        arrow.position.set(pos.x + Math.sin(back) * 1.8, pos.y + 0.72, pos.z + Math.cos(back) * 1.8);
-        arrow.rotation.set(Math.PI / 2, back, 0, 'YXZ');
-      }
-      label.paint(s.message, color);
+      if (invitation) cue.paint('Speel mee!', callKey(source));
+      else if (s.won) cue.paint(cheers[course.game], '', 0, 0, undefined, s.message);
+      else cue.paint(s.message);
       return;
     }
-    if (lost) label.paint(s.away ? '↶  ' + Math.ceil(3 - s.away) : '↶  ' + s.index + ' / ' + (points.length - 1), color);
+    if (s.stop > 0) cue.paint('Stoppen', callKey(source), Math.ceil(s.stop * 10), 7);
+    else if (lost) cue.paint('Vasthouden = stop', callKey(source));
+    else if (now - s.start < .65) cue.paint('Daar gaan we!');
+    else cue.task(course, s.index, round, source, distance < 6.5 && y > pos.y + .46);
     // If the child falls off a climb, point back to a reachable step
     // without erasing any of the collected toys.
     let step = aim;
@@ -273,6 +285,18 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
     const ramp = course.game === 'choir' && aim === points.length - 1 && pos.y > 2.7 && pos.x > -31.6;
     const [tx, ty, tz] = ramp ? [-33, 3.7, 18] : points[step];
     const a = Math.atan2(tx - pos.x, tz - pos.z);
+    // A ripple leads out of the picture when the next toy is behind
+    // the camera. Stop short of the target so both choices stay clear.
+    const gap = Math.hypot(tx - pos.x, tz - pos.z);
+    lights.current.children.forEach((light, i) => {
+      const d = 2.63 + i * .82;
+      light.visible = d + 1.3 < gap;
+      if (!light.visible) return;
+      light.layers.set(hintLayer(slot));
+      const wave = .5 + .5 * Math.cos(i * 1.34 - now * 7);
+      light.position.set(pos.x + d * Math.sin(a), pos.y + .32 + .23 * wave + (ty - pos.y) * d / gap, pos.z + d * Math.cos(a));
+      light.scale.setScalar(.095 + .12 * wave);
+    });
     if (step !== aim) {
       alt.visible = true;
       alt.position.set(tx, ty - 0.36, tz);
@@ -292,6 +316,7 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
     if (course.game === 'flock') {
       toy.geometry = s.index <= 3 ? toys.target : toys.extra;
       next.geometry = toys.extra;
+      if (s.index === 1 && now - s.start < .78) leapFromStage(toy, sx, sz, -.77, now - s.start);
     }
     if (course.game === 'robot') {
       alt.visible = true;
@@ -303,11 +328,23 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
       next.position.set(tx, ty, tz);
     }
     if (course.game === 'choir') {
-      toy.position.x -= 0.68;
+      const [dx, dz] = choirOffset(course, aim);
+      base.visible = false;
       alt.visible = true;
-      alt.position.copy(toy.position);
-      alt.position.x += 1.36;
+      toy.position.x -= dx;
+      toy.position.z -= dz;
+      alt.position.set(x + dx, toy.position.y + .18, z + dz);
+      voices.current!.children.forEach((circle, side) => {
+        const spot = side ? alt : toy;
+        circle.layers.set(hintLayer(slot));
+        circle.position.set(spot.position.x, y - .43 + slot * .018, spot.position.z);
+        circle.scale.setScalar(.85 + .07 * Math.sin(now * 5 + side * Math.PI));
+      });
       alt.rotation.z = -toy.rotation.z;
+      if (s.index === 1 && now - s.start < .88) {
+        leapFromStage(toy, sx, sz, -.62, now - s.start);
+        leapFromStage(alt, sx, sz, .62, now - s.start - .1);
+      }
     }
     if (course.game === 'bowling' && s.index <= 4) {
       alt.visible = true;
@@ -334,74 +371,77 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
     }
   });
   return (
-    <group name={'Sprint ' + slot} ref={group} visible={false}>
-      <group ref={collection}>
-        {(duet(course) || course.game === 'flock' || course.game === 'comets') &&
-          Array.from({ length: course.game === 'flock' ? 3 : points.length - 1 }, (_, i) => (
-            <mesh key={i} geometry={toys.target}>
-              <meshLambertMaterial vertexColors />
+    <>
+      <SprintFinale course={course} slot={slot} toys={toys} show={showFinale} />
+      <group name={'Sprint ' + slot} ref={group} visible={false}>
+        <group ref={collection}>
+          {(duet(course) || course.game === 'flock' || course.game === 'comets') &&
+            Array.from({ length: course.game === 'flock' ? 3 : points.length - 1 }, (_, i) => (
+              <mesh key={i} geometry={toys.target}>
+                <meshLambertMaterial vertexColors />
+              </mesh>
+            ))}
+        </group>
+        <group ref={field}>
+          {course.game === 'flock' &&
+            points.slice(1, 4).map(([x, y, z], i) => (
+              <mesh key={i} geometry={toys.target} position={[x, y - 0.35, z]}>
+                <meshLambertMaterial vertexColors />
+              </mesh>
+            ))}
+        </group>
+        {course.game === 'choir' && (
+          <group ref={voices}>
+            {['#26cef4', '#ff5887'].map(tint => (
+              <mesh key={tint} rotation-x={-Math.PI / 2}>
+                <ringGeometry args={[.70, 1, 24]} />
+                <meshBasicMaterial color={tint} side={T.DoubleSide} />
+              </mesh>
+            ))}
+          </group>
+        )}
+        <sprite ref={timer} renderOrder={30}>
+          <spriteMaterial map={cue.map} depthTest={false} depthWrite={false} toneMapped={false} />
+        </sprite>
+        <mesh ref={pointer} renderOrder={20}>
+          <coneGeometry args={[0.39, 1, 5]} />
+          <meshBasicMaterial color={color} depthTest={false} transparent />
+        </mesh>
+        <group ref={lights}>
+          {[0, 1, 2, 3, 4].map(i => (
+            <mesh key={i} renderOrder={19}>
+              <sphereGeometry args={[1, 7, 5]} />
+              <meshBasicMaterial color={i % 2 ? color : '#fff18b'} transparent depthTest={false} depthWrite={false} />
             </mesh>
           ))}
+        </group>
+        <mesh ref={pad} rotation-x={-Math.PI / 2}>
+          <ringGeometry args={[0.72, 1, 24]} />
+          <meshBasicMaterial color={color} side={T.DoubleSide} />
+        </mesh>
+        <mesh ref={target} geometry={toys.target}>
+          <meshLambertMaterial vertexColors />
+        </mesh>
+        <mesh ref={extra} geometry={toys.extra}>
+          <meshLambertMaterial vertexColors />
+        </mesh>
+        <mesh ref={preview} geometry={toys.target} scale={0.48}>
+          <meshLambertMaterial vertexColors />
+        </mesh>
       </group>
-      <group ref={field}>
-        {course.game === 'flock' &&
-          points.slice(1, 4).map(([x, y, z], i) => (
-            <mesh key={i} geometry={toys.target} position={[x, y - 0.35, z]}>
-              <meshLambertMaterial vertexColors />
-            </mesh>
-          ))}
-      </group>
-      <sprite ref={timer} scale={[3.8, 0.85, 1]} renderOrder={30}>
-        <spriteMaterial map={label.map} depthTest={false} depthWrite={false} toneMapped={false} />
-      </sprite>
-      <mesh ref={pointer} renderOrder={20}>
-        <coneGeometry args={[0.32, 0.81, 5]} />
-        <meshBasicMaterial color={color} depthTest={false} transparent />
-      </mesh>
-      <mesh ref={pad} rotation-x={-Math.PI / 2}>
-        <ringGeometry args={[0.72, 1, 24]} />
-        <meshBasicMaterial color={color} side={T.DoubleSide} />
-      </mesh>
-      <mesh ref={target} geometry={toys.target}>
-        <meshLambertMaterial vertexColors />
-      </mesh>
-      <mesh ref={extra} geometry={toys.extra}>
-        <meshLambertMaterial vertexColors />
-      </mesh>
-      <mesh ref={preview} geometry={toys.target} scale={0.48}>
-        <meshLambertMaterial vertexColors />
-      </mesh>
-    </group>
+    </>
   );
 }
 
 export function Sprint({ id }: { id: number }) {
   const running = useMemo(() => new Set<number>(), [id]);
-  const flag = useMemo(startFlag, []);
-  const banner = useMemo(badge, []);
-  const toys = useMemo(() => makeToys(courses[id].game), [id]);
-  useEffect(
-    () => () => {
-      banner.map.dispose();
-      flag.dispose();
-      toys.target.dispose();
-      toys.extra.dispose();
-    },
-    [flag, banner, toys]
-  );
-  const course = courses[id],
-    [x, , z] = course.points[0],
-    [a, , b] = course.points[1];
-  banner.paint(course.name, '#ffb329');
+  const course = courses[id];
+  const toys = useMemo(() => makeToys(course.game), [course]);
+  useEffect(() => () => Object.values(toys).forEach(toy => toy.dispose()), [toys]);
   return (
     <group name={course.name}>
-      <mesh position={[x, 0, z]} rotation-y={Math.atan2(x - a, z - b)} geometry={flag}>
-        <meshLambertMaterial vertexColors />
-      </mesh>
-      <sprite position={[x, 3.55, z]} scale={[4.45, 1, 1]}>
-        <spriteMaterial map={banner.map} toneMapped={false} />
-      </sprite>
-      <Invitation id={id} toys={toys} running={running} />
+      <SprintHost course={course} toys={toys} running={running} />
+      {course.game === 'hatch' && <LooseEggs id={id} toys={toys} running={running} />}
       {[0, 1, 2, 3].map((slot) => (
         <Racer key={slot} slot={slot} id={id} toys={toys} running={running} />
       ))}

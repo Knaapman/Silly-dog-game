@@ -2,9 +2,9 @@
 
 ## Rondje voor Mike
 
-Zet het geluid uit. Begin in Dinovallei. Ga eerst schuin links naar het nest, daarna naar de vlag rechts van het aankomstpunt. Laat de kinderen de weg kiezen. Kijk of ze vanzelf omdraaien als ze iets missen.
+Zet het geluid uit. Begin in Dinovallei. Ga eerst schuin links naar het nest, daarna naar de ster rechts van het aankomstpunt. Laat de kinderen de weg kiezen. Kijk of ze zelf ontdekken hoe ze meedoen en of ze omdraaien als ze iets missen.
 
-Kies daarna Dromenland. De walvis ligt recht vooruit, het grote konijn links achter je. Vraag alleen of ze samen bij het kasteel kunnen komen. Laat bij het tweede dier het andere kind voorgaan. Eindig bij de vlag op de Sneeuwberg en laat ze zelf kiezen waar ze nog eens heen gaan.
+Kies daarna Dromenland. De walvis ligt recht vooruit, het grote konijn links achter je. Vraag alleen of ze samen bij het kasteel kunnen komen. Laat bij het tweede dier het andere kind voorgaan. Eindig bij de ster op de Sneeuwberg en laat ze zelf kiezen waar ze nog eens heen gaan.
 
 Een nieuw spel opent Dromenland na zes verschillende ontdekkingen. Een losse download kan eigen browseropslag krijgen. Bewaar de bestaande installatie en het oude bestand.
 
@@ -29,7 +29,7 @@ Op de walvis en het grote konijn bepaalt de eerste opstapper de richting. De kro
 
 Bij de eerste proef in Dinovallei landde ik op de cirkel. Er stonden aanwijzingen over elkaar en de route bleef dicht tot de volgende druk. Daarna kon ik de eerste ring voorbijlopen. In het eerste nieuwe parcours wees een springend licht de weg. Het eerste ei stond nog te ver tussen de bomen. Het staat nu dichterbij en de eerste eieren reageren ook op een kind dat ze vanaf de andere kant vindt.
 
-Alle zeven starten bij binnenlopen of landen. Je kiest per speler of je meedoet. De tijd verschijnt pas na afloop. Bij een misser blijft het doel staan. Een pijl wijst waar nodig naar een lagere opstap. Ver weg krijg je drie tellen om om te keren, daarna wijst de pijl terug naar de vlag. Terug door de start geeft een nieuwe poging.
+Bij alle zeven avonturen kies je per speler of je meedoet. Kijk naar het voorbeeld bij de ster en druk bij **Speel mee!** op de roepknop. Loop je door of spring je op de ster, dan kun je gewoon verder met je eigen opdracht. Tijdens het avontuur wijzen een pijl en lichtjes de weg. Bij een misser blijft het doel staan. Een pijl wijst waar nodig naar een lagere opstap. De tijd verschijnt pas na afloop. Voor vroegtijdig stoppen houd je de roepknop opnieuw even vast of loop je ver weg.
 
 | Gebied | Wat je kunt proberen | Idee voor een volgende keer |
 | --- | --- | --- |

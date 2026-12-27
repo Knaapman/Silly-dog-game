@@ -103,7 +103,7 @@ function Adventure({ anchor, id }: { anchor: number; id: Story }) {
     if (done) return;
     for (const p of players.values()) {
       const { slot, position } = p;
-      if (!playing(p) || p.isLaunched() || useSky.getState().slots[slot] || racing.has(p) || inPlaySession.has(p)) continue;
+      if (!playing(p) || p.isLaunched() || useSky.getState().slots[slot] || inPlaySession.has(p)) continue;
       let nearest = -1, distance = Infinity;
       for (let i = 0; i < targets.length; i++) {
         if (!available(i)) continue;
@@ -119,6 +119,9 @@ function Adventure({ anchor, id }: { anchor: number; id: Story }) {
       const guide = guides.current.children[slot];
       const [pointer, button] = guide.children;
       const near = distance < (action === 'run' ? 1.75 : 2.45) && position.y < 1.75 && canBoard(p);
+      // Only show one route. If a child goes back to the selected story
+      // and does its action, that action still counts and ends their run.
+      if (racing.has(p) && !near) continue;
       guide.visible = true;
       guide.position.copy(position);
       button.visible = near && action !== 'run';
@@ -141,6 +144,7 @@ function Adventure({ anchor, id }: { anchor: number; id: Story }) {
         if (action === 'jump' && (!p.jumpedAt || gameNow() - p.jumpedAt > 70)) continue;
       }
       guide.visible = false;
+      racing.delete(p);
       collectStorySpot(id, nearest);
       const next = useStories.getState()[id];
       mask = next.mask;

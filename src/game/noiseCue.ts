@@ -3,6 +3,14 @@ import { padIdOf, type SourceId } from './input';
 import { actionLabels } from './padProfile';
 import { PLAYER_COLORS } from './config';
 
+export function callKey(source: SourceId) {
+  return source === 'kb1' ? 'R' : source === 'kb2' ? '/' : source === 'touch' ? '📢' : actionLabels(padIdOf(source))[3];
+}
+
+export function jumpKey(source: SourceId) {
+  return source === 'kb1' ? 'Spatie' : source === 'kb2' ? 'Enter' : source === 'touch' ? '↑' : actionLabels(padIdOf(source))[0];
+}
+
 export function makeCue() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -20,13 +28,7 @@ export function makeCue() {
             : source === 'touch'
               ? '✋'
               : actionLabels(padIdOf(source))[2]
-        : source === 'kb1'
-          ? 'R'
-          : source === 'kb2'
-            ? '/'
-            : source === 'touch'
-              ? '📢'
-              : actionLabels(padIdOf(source))[3];
+        : callKey(source);
       if (previous === text + slot + Math.floor(progress * 24)) return;
       previous = text + slot + Math.floor(progress * 24);
       const ctx = c.getContext('2d')!;
@@ -68,7 +70,7 @@ export function makeJumpCue() {
   const ctx = c.getContext('2d')!;
   let last = '';
   function paint(source: SourceId, slot: number) {
-    const key = source === 'kb1' ? 'Spatie' : source === 'kb2' ? 'Enter' : source === 'touch' ? '↑' : actionLabels(padIdOf(source))[0];
+    const key = jumpKey(source);
     if (key === last) return;
     last = key;
     ctx.clearRect(0, 0, 224, 112);

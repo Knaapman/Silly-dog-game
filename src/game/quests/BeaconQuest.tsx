@@ -6,6 +6,7 @@ import { gameClock, useGameFrame } from '../clock';
 import { makeCompass } from '../lands/park-guide';
 import { zone, type Point } from '../worldspace';
 import { players, canBoard, type PlayerRuntime } from '../runtime';
+import { racing } from '../play/busy';
 import { useGame } from '../store';
 import { playBell, playCheer, playXylo } from '../audio';
 import { emit, burstConfetti, ring } from '../fx';
@@ -39,8 +40,8 @@ function Guide({ slot, target, anchor }: { slot: number; target: Point; anchor: 
   useEffect(() => () => icon.dispose(), [icon]);
   useGameFrame(() => {
     const p = players.get(slot);
-    ref.current.visible = !!p && !p.asleep;
-    if (!p || p.asleep) return;
+    ref.current.visible = !!p && !p.asleep && !racing.has(p);
+    if (!ref.current.visible || !p) return;
     ref.current.position.copy(p.position);
     const close = ready(p, target);
     arrow.current.visible = !close;
@@ -155,7 +156,7 @@ export function BeaconQuest({ anchor }: { anchor: number }) {
     if (stage !== useBeacon.getState().stage || useBeacon.getState().paused) return;
     for (const child of roster) {
       const p = players.get(child.slot);
-      if (!p || child.bot || child.picking || p.asleep || !ready(p, target) || !getInput(p.source as SourceId).pressed.noise) continue;
+      if (!p || child.bot || child.picking || p.asleep || racing.has(p) || !ready(p, target) || !getInput(p.source as SourceId).pressed.noise) continue;
       ring(target, { color: target.color, radius: 4 });
       playBell(p.position);
       for (const friend of players.values()) if (!friend.asleep) burstConfetti(friend.position, stage === 3 ? 36 : 14, 4);

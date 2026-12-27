@@ -15,6 +15,7 @@ import { inPond } from '../village/talent-ground';
 import { hungryNear } from '../world/dino-care';
 import { groundPiece, lotTarget, changeLot, plots, useLot } from '../yard/lot';
 import { hiddenKids } from './hidden';
+import { racing, sprintInvitation } from './busy';
 import { controls, playing, grab } from './Interactions';
 import {
   toys,
@@ -72,8 +73,8 @@ const places: [number, number, number, Kind][] = [
   [-6, -10, 5, 'snow'],
   [-7, 5, -4, 'bucket'],
   [-7, 9, -3, 'ball'],
-  [-8, -5, 7, 'balloon'],
-  [-8, -9, 7, 'bear'],
+  [-8, -2, 11, 'balloon'],
+  [-8, -11, 3, 'bear'],
   [-9, 7, 5, 'balloon'],
   // Pockets restore by index. The patient's slot stays fixed between invitations.
   [parkPlaces.bear.id, parkPlaces.bear.x, parkPlaces.bear.z, 'rescue']
@@ -231,6 +232,9 @@ function interact(p: PlayerRuntime, anchor: number, t: number, mark: T.Group, cu
   }
   const f = controls(p),
     aim = forward(p);
+  // Keep the grab key available but don't offer a second button or
+  // intercept the shared call key at a star or during its activity.
+  if ((racing.has(p) || sprintInvitation.has(p)) && !f.pressed.lick) return;
   if (w) {
     const control = w.unit.riders?.[1] ?? w.unit.driver ?? w.unit.riders?.[0];
     if (p !== control) return;

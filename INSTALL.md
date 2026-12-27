@@ -192,11 +192,11 @@ Luister onderweg naar de Sneeuwberg eens achter de waterval. Doe om de beurt het
 
 ## Een sprint proberen
 
-Zoek de geblokte vlag. Het lichtje doet het eerste stukje voor. Loop over de cirkel of land erop. Volg de kleur van je eigen pijl. Iedereen kan op zijn eigen moment starten, omkeren of opnieuw over de cirkel lopen.
+Zoek de **gele ster op de blauwe cirkel**. De figuurtjes ernaast doen voor wat je kunt spelen. Zie je **Speel mee!**? Druk één keer op de roepknop. Op Stadia en Xbox is dat **Y**, op HORI en Switch **X**. Op het toetsenbord gebruik je **R** of **/** en op een aanraakscherm de megafoon. Iedereen kiest zelf of en wanneer die meedoet.
 
-Probeer bij de vulkaan de gouden eitjes of maak op de kermis een liedje met de gekleurde spoken. Op de Sneeuwberg kun je de sneeuwbal wegschieten door te springen. [Bekijk de zeven routes en de speelproef](docs/speelproef.md).
+Volg je eigen pijl en de lichtjes. De stippen boven je dier lopen vol terwijl je speelt. Kies op de Kermis steeds een blauw of roze spookje en luister aan het einde naar je eigen liedje. Op de Sneeuwberg schiet je de sneeuwbal weg door te springen. [Bekijk alle zeven routes](docs/speelproef.md).
 
-De tijd komt pas bij de finish in beeld. Een ster betekent goud. Je kunt altijd op je eigen tempo finishen. Als je ver wegloopt, krijg je eerst een paar tellen om terug te keren. Elke kleur houdt per parcours een eigen snelste tijd bij.
+Je mag er zo lang over doen als je wilt. Pas aan de finish zie je je tijd en eventueel een gouden ster. Elke kleur houdt per parcours een eigen snelste tijd bij. **Eerder stoppen?** Laat de roepknop los en houd hem daarna even ingedrukt. Als je ver wegloopt stopt het spelletje vanzelf. Terug over de ster lopen tijdens het spelen kost je geen voortgang.
 
 ## Stadia instellen
 

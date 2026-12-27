@@ -1034,6 +1034,17 @@ export function playSnore(position?: AudioPosition) {
 /** The giant xylophone's notes: a C major scale, low to high. */
 export const XYLO_NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5];
 
+/** A ghost singing "oo": scoop into the note, then let its voice wobble gently. */
+export function playGhost(note: number, position: AudioPosition) {
+  const v = voice('world', { position, gain: 1.15 });
+  if (!v) return;
+  const f = XYLO_NOTES[note] / 2;
+  v.tone({ from: f * 0.81, to: f, attack: 0.065, dur: 0.12, gain: 0.115 });
+  v.tone({ from: f, at: 0.045, attack: 0.083, dur: 0.69, gain: 0.22, vibrato: [6, f * 0.016] });
+  v.tone({ from: 2 * f, at: 0.06, attack: 0.085, dur: 0.47, gain: 0.072, vibrato: [6, f * 0.032] });
+  v.finish();
+}
+
 /** A key of the giant xylophone: a woody "tock" with a ringing bar. */
 export function playXylo(note: number, position?: AudioPosition, loud = 1) {
   const f = XYLO_NOTES[Math.max(0, Math.min(XYLO_NOTES.length - 1, note))];

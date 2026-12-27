@@ -344,14 +344,16 @@ function Mountain() {
       }
     if (next.current > t) return;
     next.current = t + 0.18;
-    emit('puff', art.summit, {
+    // Let the family see the hatchlings at the summit through the steam.
+    const visiting = local(30, -31, 10);
+    emit('puff', visiting ? [30, 7, -33.2] : art.summit, {
       count: 2,
       color: ['#fee4e9', '#fff1bb', '#f2ffc6'],
       up: 3,
       speed: 1.22,
-      size: 0.86,
+      size: visiting ? .19 : .86,
       spread: 1.27,
-      life: 2.46
+      life: visiting ? .92 : 2.46
     });
   });
   const angle = -Math.atan2(7.1, 16),

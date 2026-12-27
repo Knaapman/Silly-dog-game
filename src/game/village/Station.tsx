@@ -1,5 +1,6 @@
 import {personalTrip} from '../lands/Portals';
 import { useLocalRounds } from '../play/ParkEvents';
+import { racing } from '../play/busy';
 import {active} from '../worldspace';
 import { makeFish } from './friends-art';
 import { fishGame } from './friends-cat';
@@ -319,7 +320,7 @@ function Trail({ slot }: { slot: number }) {
     const p=players.get(slot), region=active?.id??useJourney.getState().island;
     const s=idle.current, now=gameNow();
     group.visible=false;
-    if(!p||p.asleep||p.bot||useGame.getState().players.find(a=>a.slot===slot)?.picking){s.since=now;return;}
+    if(!p||p.asleep||p.bot||racing.has(p)||useGame.getState().players.find(a=>a.slot===slot)?.picking){s.since=now;return;}
     if(target||region!==s.region||Math.hypot(p.position.x-s.x,p.position.z-s.z)>.85||p.isLaunched()||now-p.noiseAt<1200||now-p.jumpedAt<900){
       s.since=now;s.region=region;s.x=p.position.x;s.z=p.position.z;s.idea=null;
     }
