@@ -144,7 +144,7 @@ export function DrawingPanel({ slot }: { slot: number }) {
       case 'blank': desk.replace(paper()); s.dirty = true; break;
       case 'exit': return close();
       case 'magic':
-        desk.surprise();
+        desk.surprise(book.drawings);
         desk.move(39, 6);
         s.dirty = true;
         playTwinkle();

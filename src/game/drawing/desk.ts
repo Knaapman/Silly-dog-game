@@ -37,8 +37,18 @@ export class Desk {
     this.remember();
     this.sheet = cloneSketch(next);
   }
-  surprise() {
-    this.replace(magic(this.seed++));
+  surprise(kept: readonly Sketch[] = []) {
+    // Each child gets a fresh starting point. Skip any starter already in
+    // this book, including a draft reopened at the easel.
+    const avoid = [this.sheet, ...kept];
+    const start = this.seed + Math.floor(Math.random() * 12);
+    for (let i = 0; i < 12; i++) {
+      const next = magic(start + i);
+      if (avoid.some(s => s.pixels.every((p, n) => p === next.pixels[n]))) continue;
+      this.seed = start + i + 1;
+      this.replace(next);
+      return;
+    }
   }
   setTool(tool: Tool) {
     this.brush.tool = tool;

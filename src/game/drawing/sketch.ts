@@ -109,12 +109,14 @@ export function draw(s: Sketch, brush: Brush, to: Point, from: Point = to) {
 
 export function magic(seed: number) {
   const s = paper();
-  const main = seed % 6 + 1, accent = (seed + 2) % 6 + 1;
+  const alternate = seed % 12 >= 6;
+  const main = seed % 6 + 1, accent = (seed + (alternate ? 4 : 2)) % 6 + 1;
   const stamp = (tool: Stamp, x: number, y: number, color: number, mirror = false) =>
     draw(s, { tool, color, width: 1, mirror }, { x, y });
   stamp('leg', 17, 36, accent, true);
-  stamp(seed % 2 ? 'wing' : 'tail', 8, 25, accent, seed % 2 === 1);
-  if (seed % 3) stamp('ear', 16, 11, main, true);
+  const wings = (seed % 2 === 1) !== alternate;
+  stamp(wings ? 'wing' : 'tail', 8, 25, accent, wings);
+  if (seed % 3) stamp('ear', alternate ? 14 : 16, 11, main, true);
   else stamp('heart', 23, 12, accent);
   stamp('body', 23, 24, main);
   stamp('eye', 23, 21, 7);

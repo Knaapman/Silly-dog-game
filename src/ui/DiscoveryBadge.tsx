@@ -19,6 +19,7 @@ import { reservedCall } from '../game/village/talent-actions';
 import { lands } from '../game/lands/themes';
 import { canBoard, players, debugInfo, type PlayerRuntime } from '../game/runtime';
 import { callFriend, regroupTarget } from '../game/player/rescue';
+import { useStudio } from '../game/play/studio';
 import { useViews, views, viewFor } from '../game/views';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
 import { FindArt } from './FindArt';
@@ -220,7 +221,8 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v,
  * Only crossing a trigger boundary causes React to update. */
 export function IndividualCues() {
   const roster = useGame((s) => s.players);
-  const kids = roster.filter((k) => !k.bot && !k.asleep && !k.picking);
+  const { editing, watching } = useStudio();
+  const kids = roster.filter((k) => !k.bot && !k.asleep && !k.picking && !editing.includes(k.slot) && !watching.includes(k.slot));
   const box = useRef<HTMLDivElement>(null);
   const [icons, setIcons] = useState<(Cue | null)[]>([]);
   const split = useViews((s) => s.split);
@@ -312,7 +314,7 @@ export function IndividualCues() {
     }
     layout();
     return () => cancelAnimationFrame(raf);
-  }, [roster, paused]);
+  }, [roster, paused, editing, watching]);
   if (paused) return null;
   return (
     <div ref={box} className="personal-cues">
@@ -331,7 +333,7 @@ export function IndividualCues() {
           </div>
         );
       })}
-      {split && (
+      {split && !editing.length && !watching.length && (
         <div className="cue-rejoins">
           {kids.map((k) => (
             <Rejoin key={k.slot} slot={k.slot} source={k.source} />

@@ -8,6 +8,23 @@ import { draw, hasPaint, isSketch, magic, paper, size, stamps } from '../../src/
 afterEach(clearDrawings);
 
 describe('drawing desk', () => {
+  it('offers different animals on successive visits even with a full book and a draft', () => {
+    const saved = [];
+    for (let i = 0; i < 6; i++) {
+      const desk = new Desk(null, 0);
+      desk.surprise(saved);
+      saved.push(desk.sheet);
+    }
+    const desk = new Desk(saved[0], 0);
+    desk.surprise(saved);
+    const draft = desk.sheet;
+    const reopened = new Desk(draft, 0);
+    reopened.surprise(saved);
+    const unique = new Set([...saved, draft, reopened.sheet].map(s => s.pixels.join('')));
+    expect(unique.size).toBe(8);
+    reopened.undo();
+    expect(reopened.sheet).toEqual(draft);
+  });
   it('uses one undo step per stroke even for long, mirrored swipes', () => {
     const d = new Desk(null, 0);
     d.brush.mirror = true;
