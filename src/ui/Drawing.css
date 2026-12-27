@@ -1,0 +1,171 @@
+.drawing-panel {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  pointer-events: auto;
+  user-select: none;
+  background:
+    radial-gradient(#ffffff23 1.8px, transparent 2px) center / 21px 21px,
+    linear-gradient(140deg, #5bc7de, #4081c1 70%, #556bbf);
+  color: #223b61;
+  font-family: 'Lilita One', ui-rounded, system-ui, sans-serif;
+}
+.drawing-desk {
+  position: absolute;
+  inset: 1.8cqmin;
+  border: .65cqmin solid white;
+  box-shadow: inset 0 0 0 .58cqmin var(--kid), 0 .65cqmin 0 #1e417a88;
+  border-radius: 4cqmin;
+  padding: 1.6cqmin 2.4cqmin;
+  display: grid;
+  grid-template-rows: 12% minmax(0, 1fr) 11%;
+  background:
+    radial-gradient(#ffdfb6 1.25px, transparent 1.6px) center / 17px 17px,
+    #fff4d9;
+  justify-items: center;
+  align-items: center;
+  font-size: min(4cqmin, 32px);
+}
+.drawing-desk header, .drawing-desk footer, .drawing-desk footer span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .38em;
+}
+.drawing-desk header {
+  width: 100%;
+  justify-content: space-between;
+  font-size: 1.33em;
+  line-height: 1;
+  text-shadow: 0 .065em #ffd48b;
+}
+.drawing-desk header > svg, .drawing-desk header button {
+  width: 1.56em;
+  height: 1.56em;
+}
+.drawing-desk button {
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  min-width: 0;
+  min-height: 0;
+  background: #fff;
+  box-shadow: 0 .36cqmin #aac8d5, 0 .64cqmin .62cqmin #33366626;
+  border-radius: 1.74cqmin;
+  border: .36cqmin solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color .13s;
+}
+.drawing-desk header button {
+  border-radius: 50%;
+  background-color: #fa5c59;
+  box-shadow: 0 .5cqmin #b43e53;
+  color: white;
+  line-height: 1;
+}
+.drawing-work {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 5cqmin;
+}
+.drawing-sheet {
+  position: relative;
+  width: min(65cqh, 49cqw);
+  aspect-ratio: 1;
+  background: radial-gradient(#c9e6f4 1px, transparent 1.5px) center / 6.25% 6.25%, #fff;
+  box-shadow: 0 0 0 .86cqmin #ffbf5b, 0 0 0 1.46cqmin #d38243, 0 1.1cqmin 0 1.43cqmin #a25936;
+  border-radius: .45cqmin;
+}
+.drawing-desk canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  touch-action: none;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+.drawing-nib {
+  position: absolute;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 .42cqmin white, 0 0 0 .87cqmin #27345f;
+  opacity: .8;
+}
+.drawing-nib[data-down=true] { box-shadow: 0 0 0 .35cqmin white, 0 0 0 .82cqmin #16c88f }
+.drawing-panel:not([data-mode=paper]) .drawing-nib { visibility: hidden }
+.drawing-tools {
+  --cols: 4;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 1.14cqmin 1.39cqmin;
+  width: min(48cqh, 33cqw);
+  height: min(67cqh, 62cqw);
+}
+.drawing-tools svg { width: 95%; height: 95% }
+.drawing-tools [data-tool=life] { background: #ffba26; box-shadow: 0 .56cqmin #dc782a }
+.drawing-tools [data-tool=magic] { background-color: #e4d7ff }
+.drawing-tools [data-tool=gallery] { background-color: #c4f6fd }
+.drawing-tools [data-tool=exit] { background-color: #ffd9ca }
+.drawing-desk button[data-picked=true] {
+  background-color: #b6fce7;
+  border-color: #04a389;
+}
+.drawing-desk button[data-cursor=true], .drawing-desk button:focus-visible {
+  outline: .65cqmin solid #ff8a0d;
+  outline-offset: .15cqmin;
+  transform: scale(1.055);
+  z-index: 1;
+}
+.drawing-desk button:active { transform: scale(.93) }
+.drawing-desk footer { font-size: .79em; gap: .97em }
+.drawing-desk footer kbd {
+  display: inline-block;
+  font: inherit;
+  text-align: center;
+  padding: .11em .38em;
+  min-width: 1.7em;
+  color: white;
+  border-radius: .65em;
+  background: #28436e;
+}
+.drawing-book {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: 1fr 1fr .46fr;
+  gap: 2cqmin;
+  height: 95%;
+  width: min(92%, 94cqh);
+  font-size: .82em;
+}
+.drawing-book button { gap: .3em }
+.drawing-book svg { width: 1.7em; max-height: 90% }
+.drawing-book canvas { cursor: pointer; max-height: 96%; max-width: 96% }
+.drawing-detail { grid-area: 1 / 1 / 3 / 4; min-height: 0 }
+.drawing-panel[data-mode=birth] .drawing-sheet { animation: paper-lift .6s ease-in-out forwards }
+@keyframes paper-lift {
+  32% { transform: rotate(-5deg) scale(1.05); box-shadow: 0 0 6cqmin 1.2cqmin #ffc445 }
+  70% { transform: rotate(4deg) scale(.93) }
+  to { transform: translateY(-13%) scale(.6); opacity: .28 }
+}
+@container (aspect-ratio < 1.14) {
+  .drawing-desk { grid-template-rows: 9% minmax(0, 1fr) 8%; font-size: min(3.88cqw, 3.38cqh) }
+  .drawing-work { flex-direction: column; gap: 4cqmin }
+  .drawing-sheet { width: min(83cqw, 42cqh) }
+  .drawing-tools { --cols: 7; height: min(31cqh, 57cqw); width: min(87cqw, 83cqh) }
+  .drawing-desk footer { gap: .5em }
+  .drawing-book { height: min(126cqw, 77cqh) }
+  .drawing-book button { flex-direction: column; line-height: 1.1 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawing-panel[data-mode=birth] .drawing-sheet { animation: none }
+}

@@ -42,11 +42,16 @@ for (const [dir, pkg] of Object.entries(JSON.parse(read('package-lock.json')).pa
   notices.push(name + ' ' + pkg.version + '\n' + read(file));
 }
 const credits = notices.join('\n\n').replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+// Optional per-installation setting. Published updates always keep progress.
+const restart = process.env.SILLY_PARK_RESTART;
+if (restart && !/^[0-9]{8}$/.test(restart)) throw Error('Expected YYYYMMDD for SILLY_PARK_RESTART');
 const html = read(join(source, 'index.html'))
+  .replace('<html ', restart ? `<html data-start-over="${restart}" ` : '<html ')
   .replace(/^\s*<(?:link\b[^>]*>|script\b[^>]*><\/script>)/gm, '')
   .replace('</head>', () => '<link rel="icon" href="' + data('image/svg+xml', 'icons/icon.svg') + '">\n<style>' + css + '</style></head>')
   .replace('</body>', () => '<pre hidden id="licenses">' + credits + '</pre>\n<script type="module">' + js + '</script></body>');
 if (!html.includes('<div id="root">') || html.includes('src="./assets/')) throw Error('Unexpected Vite entry page');
+if (restart && !html.includes('data-start-over="' + restart + '"')) throw Error('Missing start setting');
 mkdirSync(dirname(target), { recursive: true });
 writeFileSync(target, html);
 console.log('Portable game: ' + target + ' (' + Buffer.byteLength(html) + ' bytes)');

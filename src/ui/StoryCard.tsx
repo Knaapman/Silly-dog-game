@@ -20,7 +20,7 @@ export function useStoryCards() {
   return [
     card('story1', 'Feest voor Beer', 'Buurt → Boerderij → Buurt'),
     card('story2', 'De vlieger', 'Bouwplaats → Bos → Baai'),
-    { id: 'club', title: 'Ons clubhuis', hint: 'Breng je vondsten en geef de bekers een plek.', route: 'De buurt · ' + earned + '/' + cups.length + ' bekers', done: false } as const,
+    { id: 'club', title: 'Ons clubhuis', hint: 'Teken een vriendje of kijk je eigen film.', route: 'De buurt · ' + earned + '/' + cups.length + ' bekers', done: false } as const,
     ...(active && !finishedStory(active, progress[active]) ? [pause] : [])
   ];
 }
@@ -32,6 +32,14 @@ export function StoryCard({ id }: { id: Story | 'club' | 'pause' }) {
       <path d="M0 78V67Q90 37 180 64V78" fill="#89d96b" />
       {id === 'club' ? (
         <g strokeLinejoin="round">
+          <path d="M10 69L25 20L40 69" fill="none" stroke="#985036" strokeWidth="5" strokeLinecap="round" />
+          <rect x="5" y="27" width="40" height="31" rx="4" fill="#fffdf3" stroke="#db8e48" strokeWidth="3" />
+          <path d="M14 37Q8 23 22 35H29Q43 23 36 38Q42 55 25 54Q8 55 14 37" fill="#12bda3" />
+          {[20, 30].map(x => <circle key={x} cx={x} cy="43" r="2.6" fill="#342547" />)}
+          <path d="M141 69L155 50L169 69" stroke="#342547" strokeWidth="5" fill="none" strokeLinecap="round" />
+          {[147, 164].map(x => <circle key={x} cx={x} cy="29" r="8" fill="#f25758" stroke="#342547" strokeWidth="3" />)}
+          <rect x="136" y="36" width="39" height="23" rx="5" fill="#087e89" />
+          <path d="M151 40L164 47L151 54Z" fill="#fffdf2" />
           <path d="M52 67V34L90 10L128 34V67Z" fill="#ffd46a" stroke="#985036" strokeWidth="4" />
           <path d="M43 39L90 8L137 39" stroke="#eb5247" strokeWidth="10" strokeLinecap="round" fill="none" />
           <path d="M76 69V51a14 14 0 0 1 28 0V69" fill="#047f87" />

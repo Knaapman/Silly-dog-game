@@ -33,6 +33,8 @@ export type Settings = {
   zoom: number;
   /** Play timer (minutes; 0 = off): after this long the bedtime show ends the game nicely. */
   bedtime: Bedtime;
+  /** Lighting while playing, independent of the goodnight show. */
+  night: 'auto' | 'day' | 'night';
 };
 
 export const BEDTIMES = [0, 15, 30, 45, 60] as const;
@@ -47,7 +49,7 @@ export const MAGIC_FACTOR = [0.5, 1, 2] as const;
 export const SPROUT_SECONDS = [15, 35, 90] as const;
 export const LEASH_RADIUS = [20, 30, 42] as const;
 
-export const DEFAULT_SETTINGS: Settings = { speed: 1, magic: 1, sprout: 1, together: 1, split: true, rumble: true, surprises: true, buddy: true, buddyHelp: 2, chase: 'auto', quality: 'auto', zoom: 1, bedtime: 0 };
+export const DEFAULT_SETTINGS: Settings = { speed: 1, magic: 1, sprout: 1, together: 1, split: true, rumble: true, surprises: true, buddy: true, buddyHelp: 2, chase: 'auto', quality: 'auto', zoom: 1, bedtime: 0, night: 'auto' };
 
 const KEY = 'settings:v1';
 
@@ -67,7 +69,8 @@ function sanitize(raw: Partial<Settings> | undefined): Settings {
     chase: raw?.chase === 'auto' ? 'auto' : level(raw?.chase, 1) === raw?.chase ? (raw.chase as Level) : DEFAULT_SETTINGS.chase,
     quality: quality === 'low' || quality === 'high' || quality === 'ultra' || quality === 'auto' ? quality : DEFAULT_SETTINGS.quality,
     zoom: typeof raw?.zoom === 'number' && Number.isFinite(raw.zoom) ? Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, raw.zoom)) : DEFAULT_SETTINGS.zoom,
-    bedtime: (BEDTIMES as readonly unknown[]).includes(raw?.bedtime) ? (raw!.bedtime as Bedtime) : DEFAULT_SETTINGS.bedtime
+    bedtime: (BEDTIMES as readonly unknown[]).includes(raw?.bedtime) ? (raw!.bedtime as Bedtime) : DEFAULT_SETTINGS.bedtime,
+    night: raw?.night === 'day' || raw?.night === 'night' ? raw.night : DEFAULT_SETTINGS.night
   };
 }
 
@@ -88,8 +91,8 @@ export const useSettings = create<SettingsStore>((set, get) => ({
   autoLevel: 'high',
   set: (patch) => {
     set(sanitize({ ...get(), ...patch }));
-    const { speed, magic, sprout, together, split, rumble, surprises, buddy, buddyHelp, chase, quality, zoom, bedtime } = get();
-    saveJson(KEY, { speed, magic, sprout, together, split, rumble, surprises, buddy, buddyHelp, chase, quality, zoom, bedtime });
+    const { speed, magic, sprout, together, split, rumble, surprises, buddy, buddyHelp, chase, quality, zoom, bedtime, night } = get();
+    saveJson(KEY, { speed, magic, sprout, together, split, rumble, surprises, buddy, buddyHelp, chase, quality, zoom, bedtime, night });
   },
   setDetected: (detected, gpu) => set({ detected, gpu, autoLevel: detected })
 }));

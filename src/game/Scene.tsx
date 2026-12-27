@@ -2,6 +2,13 @@ import {MarketSquare} from './play/MarketSquare';
 import { ParkEventDirector } from './play/ParkEvents';
 import { StoryQuests } from './quests/StoryQuests';
 import { ParkWeather, parkSun } from './weather/ParkWeather';
+import { NightPark } from './night/NightPark';
+import { DrawingFriends } from './drawing/DrawingFriends';
+import { closeStudio, routeStudioInput, useStudio } from './play/studio';
+import { faceScreen, studioGroups } from './play/studio-views';
+import { endCinemaSession } from './cinema/library';
+import { nightLight } from './night/daylight';
+import { skyFragment } from './night/sky';
 import {Stunts} from './play/Stunts';
 import {PlaySessions} from './play/PlaySessions';
 import {hiddenKids} from './play/hidden';
@@ -115,12 +122,6 @@ import { randomStream } from './rng';
 
 const random = randomStream('scene');
 
-// A twelve minute cycle with a long, bright morning. No dark period.
-function evening(){
-  if((useJourney.getState().island??0)>=0)return 0;
-  return THREE.MathUtils.smoothstep(.5-.5*Math.cos(gameClock.time*Math.PI/360),.34,1);
-}
-
 function SkyDome() {
   const material = useMemo(
     () =>
@@ -129,19 +130,25 @@ function SkyDome() {
         depthWrite: false,
         uniforms: {
           top: { value: new THREE.Color('#4aa8ff') },
-          bottom: { value: new THREE.Color('#d6f1ff') }
+          bottom: { value: new THREE.Color('#d6f1ff') },
+          darkness: { value: 0 },
+          moon: { value: 0 },
+          age: { value: 0 }
         },
         vertexShader: `varying vec3 vPos; void main(){ vPos = normalize(position); gl_Position = projectionMatrix * vec4(mat3(viewMatrix)*position,1.0); gl_Position.z=gl_Position.w; }`,
-        fragmentShader: `uniform vec3 top; uniform vec3 bottom; varying vec3 vPos; void main(){ float h = clamp(vPos.y * 1.6 + 0.1, 0.0, 1.0); gl_FragColor = vec4(mix(bottom, top, h), 1.0); }`
+        fragmentShader: skyFragment
       }),
     []
   );
-  const sky=useMemo(()=>['#4aa8ff','#d6f1ff','#8484f8','#ffceb2','#c2eaff','#ffd7c5'].map(x=>new THREE.Color(x)),[]);
+  const sky=useMemo(()=>['#4aa8ff','#d6f1ff','#8484f8','#ffceb2','#c2eaff','#ffd7c5','#47478f','#a587d6','#695d9c'].map(x=>new THREE.Color(x)),[]);
   useSafeFrame(({scene}) => {
-    const dusk=evening();
-    material.uniforms.top.value.copy(sky[0]).lerp(sky[2],dusk);
-    material.uniforms.bottom.value.copy(sky[1]).lerp(sky[3],dusk);
-    if(scene.fog && (useJourney.getState().island??0)<0)scene.fog.color.copy(sky[4]).lerp(sky[5],dusk);
+    const { dusk, level, moon } = nightLight;
+    material.uniforms.top.value.copy(sky[0]).lerp(sky[2],dusk).lerp(sky[6],level);
+    material.uniforms.bottom.value.copy(sky[1]).lerp(sky[3],dusk).lerp(sky[7],level);
+    material.uniforms.darkness.value = level;
+    material.uniforms.moon.value = moon;
+    material.uniforms.age.value = gameClock.time;
+    if(scene.fog && (useJourney.getState().island??0)<0)scene.fog.color.copy(sky[4]).lerp(sky[5],dusk).lerp(sky[8],level);
   });
   return (
     <mesh material={material} renderOrder={-1} frustumCulled={false}>
@@ -155,7 +162,7 @@ function Lighting() {
   const hemi = useRef<THREE.HemisphereLight>(null);
   const { scene } = useThree();
   const partyColor = useMemo(() => new THREE.Color(), []);
-  const daylight = useMemo(()=>['#fff4dc','#ffbf86','#c9bcff'].map(x=>new THREE.Color(x)),[]);
+  const daylight = useMemo(()=>['#fff4dc','#ffbf86','#c9bcff','#c6d9ff','#a9b5ff','#b599cf'].map(x=>new THREE.Color(x)),[]);
   const baseSky = useMemo(() => new THREE.Color('#e8f6ff'), []);
 
   useEffect(() => {
@@ -186,9 +193,9 @@ function Lighting() {
   }, [quality]);
 
   useSafeFrame(() => {
-    const dusk=evening();
-    baseSky.set('#e8f6ff').lerp(daylight[2],dusk*.68);
-    if(sun.current) sun.current.color.copy(daylight[0]).lerp(daylight[1],dusk*.8);
+    const { dusk, level } = nightLight;
+    baseSky.set('#e8f6ff').lerp(daylight[2],dusk*.68).lerp(daylight[4],level);
+    if(sun.current) sun.current.color.copy(daylight[0]).lerp(daylight[1],dusk*.8).lerp(daylight[3],level);
     const f = camState.focus;
     if (sun.current) {
       sun.current.position.set(f.x + 14, f.y + 28, f.z + 12);
@@ -196,10 +203,10 @@ function Lighting() {
       sun.current.target.updateMatrixWorld();
     }
     // a rain shower makes everything a bit greyer
-    if (sun.current) sun.current.intensity = inAdventure() ? 2.15 * parkSun.intensity : 2.3 * (1 - 0.5 * weather.rain);
+    if (sun.current) sun.current.intensity = inAdventure() ? Math.max(1.25, (2.15 - .76 * level) * parkSun.intensity) : 2.3 * (1 - 0.5 * weather.rain);
     if (hemi.current) {
-      hemi.current.intensity = inAdventure() ? 1.85 : 1.6 * (1 - 0.25 * weather.rain);
-      if (inAdventure()) hemi.current.groundColor.set('#ffddcf');
+      hemi.current.intensity = inAdventure() ? 1.85 - .24 * level : 1.6 * (1 - 0.25 * weather.rain);
+      if (inAdventure()) hemi.current.groundColor.set('#ffddcf').lerp(daylight[5],level);
       else hemi.current.groundColor.set('#6fae4f');
       if (isPartyTime()) {
         partyColor.setHSL((gameClock.time * 0.6) % 1, 0.8, 0.75);
@@ -316,8 +323,18 @@ function CameraRig() {
     const visit = useJourney.getState().visitId;
     const arrived = cameraVisit.current !== visit;
     cameraVisit.current = visit;
-    const groups = want && !arrived ? cameraGroups(kids, ui.groups, maxSpan) : [];
+    const studio = useStudio.getState();
+    const occupied = studio.editing.length || studio.watching.length;
+    const otherKids = occupied && kids.filter(k => !studio.editing.includes(k.slot) && !studio.watching.includes(k.slot));
+    const groups = otherKids
+      ? studioGroups(kids, studio, ui.groups, maxSpan, useSettings.getState().split && kidSpread(otherKids) > SPLIT_AT)
+      : want && !arrived ? cameraGroups(kids, ui.groups, maxSpan) : [];
     if (groups.length < 2) {
+      const anchor = useJourney.getState().island;
+      if (anchor !== null && anchor < 0 && groups.length && studio.watching.includes(groups[0][0].slot)) {
+        faceScreen(camera, anchor, width / Math.max(1, height));
+        setFieldOfView(camera, 45, true);
+      }
       if (views.split) {
         views.split = false;
         views.list = [];
@@ -344,6 +361,13 @@ function CameraRig() {
       for (const kid of group) v.cam.layers.enable(hintLayer(kid.slot));
       v.rect = rects[i];
       const aspect = (v.rect.w * width) / Math.max(1, v.rect.h * height);
+      if (local && studio.watching.includes(p.slot)) {
+        v.focus.copy(p.position);
+        v.look.copy(v.focus);
+        faceScreen(v.cam, region, aspect);
+        setFieldOfView(v.cam, 45, true);
+        return v;
+      }
       const portraitBoost = aspect < 1.3 ? Math.min(1.7, 1.3 / aspect) : 1;
       tmp.kid.set(0, 0, 0);
       let lead = 0;
@@ -358,7 +382,9 @@ function CameraRig() {
       const snap = local && (group.some(k=>cuts.has(k.slot)) || v.focus.distanceToSquared(tmp.kid)>30*30);
       if(snap){ v.focus.copy(tmp.kid); v.look.copy(tmp.kid); }
       v.focus.lerp(tmp.kid, 1 - Math.exp(-(5 + lead) * dt));
-      const dist = (((local ? 11 + 1.65*THREE.MathUtils.smoothstep(travelSpeed(p),4,11) : 13) + lead * 0.7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
+      const base = local ? 11 + 1.65 * THREE.MathUtils.smoothstep(travelSpeed(p),4,11) : 13;
+      const fit = occupied && group.length > 1 ? Math.max(base, kidSpread(group)) : base;
+      const dist = ((fit + lead * 0.7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
       tmp.pos.set(v.focus.x, v.focus.y + dist * (local ? 0.70 : 0.8), v.focus.z + dist * (local ? 0.93 : 0.78));
       if(snap) v.cam.position.copy(tmp.pos);
       v.cam.position.lerp(tmp.pos, 1 - Math.exp(-3.5 * dt));
@@ -467,6 +493,13 @@ function CameraRig() {
 /** Polls every controller/keyboard/touch source; any button press drops a new player in. */
 function InputSystem() {
   const missingSince = useRef(new Map<number, number>());
+  useGameFrame((_, dt) => routeStudioInput(dt), -9);
+  useEffect(() => useGame.subscribe((next, prev) => {
+    if (next.phase !== prev.phase && next.phase === 'title') {
+      closeStudio();
+      endCinemaSession();
+    }
+  }), []);
   useSafeFrame(() => {
     // A controller callback can close a menu during polling. Consume that press here.
     const wasPaused = isPaused();
@@ -717,7 +750,14 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
 }
 function WorldPark({anchor,family,pockets}:{anchor:number;family:Family;pockets:Pockets}){
  // Keep a single family across streamed districts, including when siblings play far apart.
- return <><Stunts/><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/><WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/><Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/><StoryQuests anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>{zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}</>
+ return <>
+   <Stunts/><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/>
+   <Contained><DrawingFriends anchor={anchor}/></Contained>
+   <WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/>
+   <Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/>
+   <StoryQuests anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>
+   {zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}
+ </>
 }
 
 export function Scene() {
@@ -756,6 +796,7 @@ export function Scene() {
         {island!==null&&island<0 ? (
           <ParkEventDirector key={reset} anchor={island} title={title}>
             <ParkWeather anchor={island}/>
+            <Contained><NightPark anchor={island}/></Contained>
             <WorldPark pockets={pockets} family={family} key={'map'+Math.max(1,visitId)+'-'+island+'-'+reset} anchor={island}/>
           </ParkEventDirector>
         ) : island !== null ? (

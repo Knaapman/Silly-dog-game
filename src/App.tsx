@@ -19,6 +19,7 @@ import { SplitFrames } from './ui/SplitFrames';
 import { FriendArrows } from './ui/FriendArrows';
 import { StickerAlbum } from './ui/Stickers';
 import { TouchControls } from './ui/TouchControls';
+import { Studio, useTouchInStudio } from './ui/Studio';
 
 const IGNORED_TITLE_KEYS = new Set([
   'Escape',
@@ -38,6 +39,7 @@ export default function App() {
   const mapOpen = useGame((s) => s.mapOpen);
   const albumOpen = useGame((s) => s.albumOpen);
   const touchUi = useGame((s) => s.touchUi);
+  const usingStudio = useTouchInStudio();
   const setMenuOpen = useGame((s) => s.setMenuOpen);
   const setTouchUi = useGame((s) => s.setTouchUi);
   const start = useGame((s) => s.start);
@@ -151,7 +153,8 @@ export default function App() {
           <FinaleOverlay />
         </Safe>
       )}
-      {phase === 'play' && touchUi && !menuOpen && !albumOpen && !mapOpen && (
+      {phase === 'play' && <Studio />}
+      {phase === 'play' && touchUi && !usingStudio && !menuOpen && !albumOpen && !mapOpen && (
         <Safe name="touch controls">
           <TouchControls />
         </Safe>

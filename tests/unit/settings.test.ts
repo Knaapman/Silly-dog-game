@@ -88,6 +88,14 @@ describe('settings', () => {
     expect(JSON.parse(saved.get('silly-park:settings:v1')!)).toMatchObject({ together: 2, quality: 'ultra' });
   });
 
+  it('remembers a fixed World Park sky independently from the bedtime show', async () => {
+    const first = await loadSettings('{"night":"broken","bedtime":15}');
+    expect(first.settings().night).toBe('auto');
+    first.useSettings.getState().set({ night: 'night' });
+    const again = await loadSettings(first.saved.get('silly-park:settings:v1'));
+    expect(again.settings()).toMatchObject({ night: 'night', bedtime: 15 });
+  });
+
   it('remembers what the buddy does and the play timer (the buddy setting used to be left out)', async () => {
     const first = await loadSettings();
     first.useSettings.getState().set({ buddyHelp: 0, bedtime: 30 });

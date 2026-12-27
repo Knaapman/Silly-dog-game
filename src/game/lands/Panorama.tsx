@@ -1,4 +1,6 @@
 import { effectiveQuality, parkView, useSettings } from '../settings';
+import { useGameFrame } from '../clock';
+import { nightLight } from '../night/daylight';
 import { useEffect, useMemo } from 'react';
 import * as T from 'three';
 import { towers, ramp, slope } from '../village/dream-gardens';
@@ -105,6 +107,7 @@ function landmarks() {
 // silhouettes as local scenery disappears into fog, even for distant siblings.
 const vertexShader = `
  uniform float horizon;
+ uniform float night;
  varying vec3 tint;
  varying float opacity;
  void main(){
@@ -121,6 +124,12 @@ const vertexShader = `
     float mist=.12+.44*smoothstep(80.,390.,d)+.24*(1.-smoothstep(0.,15.,position.y));
    #endif
    tint=mix(color*light,vec3(.69,.88,1.),mist);
+   tint=mix(tint,tint*vec3(.19,.16,.34),night);
+   #ifndef LANDMARK
+    // Let the moon appear above the far peaks. Keep nearer silhouettes
+    // registered with their full-size counterparts in every camera.
+    p.y-=.107*night*d*smoothstep(42.,105.,d);
+   #endif
    gl_Position=projectionMatrix*p;
    // These two silhouettes are the only landscape beyond local fog.
    // Preserve depth order behind the mist. A constant clamped depth
@@ -143,7 +152,8 @@ export function Panorama({ anchor }: { anchor: number }) {
   const scenery = useMemo(ridges, []);
   const sights = useMemo(landmarks, []);
   const horizon = parkView[useSettings(effectiveQuality)].horizon;
-  const uniforms = useMemo(() => ({ horizon: { value: horizon } }), [horizon]);
+  const uniforms = useMemo(() => ({ horizon: { value: horizon }, night: { value: 0 } }), [horizon]);
+  useGameFrame(() => { uniforms.night.value = nightLight.level; });
   useEffect(
     () => () => {
       scenery.dispose();
@@ -154,7 +164,7 @@ export function Panorama({ anchor }: { anchor: number }) {
   return (
     <group position={[-origin.x, 0, -origin.z]}>
       <mesh frustumCulled={false} geometry={scenery}>
-        <shaderMaterial vertexColors fog={false} vertexShader={vertexShader} fragmentShader={fragmentShader} />
+        <shaderMaterial uniforms={uniforms} vertexColors fog={false} vertexShader={vertexShader} fragmentShader={fragmentShader} />
       </mesh>
       <mesh frustumCulled={false} geometry={sights}>
         <shaderMaterial

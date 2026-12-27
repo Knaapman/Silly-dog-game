@@ -1,4 +1,5 @@
 import type { RapierCollider, RapierRigidBody } from '@react-three/rapier';
+import { markMoment } from '../play/moments';
 import * as THREE from 'three';
 import { playBoing, playFlop, playThrow } from '../audio';
 import type { HatId, Species } from '../config';
@@ -102,6 +103,7 @@ export function releaseFriend(f: FrameCtx) {
 }
 
 export function startFlop(f: FrameCtx) {
+  if (f.rt) markMoment('tumble', f.rt);
   const { s, rb, col, lv, t } = f;
   s.flopped = true;
   s.flopTime = MOVE.flopDuration;

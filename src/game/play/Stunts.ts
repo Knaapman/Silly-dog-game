@@ -1,4 +1,6 @@
 import { useRef } from 'react';
+import { markMoment } from './moments';
+import { useStudio } from './studio';
 import { gameClock, useGameFrame } from '../clock';
 import { emit, burstConfetti, ring } from '../fx';
 import { debugInfo, players, vehicleOf, type PlayerRuntime } from '../runtime';
@@ -29,6 +31,7 @@ export function stunt(p: PlayerRuntime, k: Trick) {
     t = gameClock.time;
   if (t - (s.events.get(k) ?? -10) < 1.1) return;
   s.events.set(k, t);
+  markMoment(k, p);
   s.chain = t - s.last < 3 ? Math.min(5, s.chain + 1) : 1;
   s.last = t;
   const color = ['#fddb46', '#fe9a5d', '#ee6386', '#90ffcd', '#9befff'][s.chain - 1];
@@ -43,8 +46,9 @@ export function Stunts() {
   useGameFrame((_, dt) => {
     if (!dt) return;
     const t = gameClock.time;
+    const { editing, watching } = useStudio.getState();
     for (const p of players.values()) {
-      if (!playing(p)) continue;
+      if (!playing(p) || editing.includes(p.slot) || watching.includes(p.slot)) continue;
       const s = status(p),
         { x, z, id } = location(useJourney.getState().island, p.position);
       const ride = vehicleOf.has(p);

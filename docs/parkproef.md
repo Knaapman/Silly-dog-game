@@ -1,5 +1,13 @@
 # Silly Park samen proberen
 
+## Een avond in het park
+
+1. Open **Avonturen → Ons clubhuis**. Vinden de kinderen de schildersezel en de projector zelf? Kan ieder kind op een eigen vel tekenen en met de gouden ster een vriendje maken?
+2. Loop naar buiten, laat de vriendjes dansen en stap op. Wissel van gebied en haal daarna een ander dier uit het boek. Is de eerdere tekening nog te kiezen?
+3. Kies **Altijd nacht**. Laat de kinderen bij de uil de vuurvliegjes zoeken en het spoor volgen. Schakel terug naar overdag terwijl ze lopen. Komen ze nog bij de egel?
+4. Laat twee kinderen de film kijken, een derde tekenen en een vierde buiten spelen. Herkennen ze hun eigen dieren? Laat de eerste kijker weggaan. Kan de volgende de film pauzeren en met het hartje bewaren?
+5. Open het spel opnieuw op hetzelfde apparaat. Zoek de bewaarde film, de tekeningen en de laatste stap van het avontuur terug.
+
 ## Vier dingen om samen te ontdekken
 
 1. Laat een kind in **Avonturen** een verhaal kiezen. Kan de ander een aardbei of strik verzamelen? Kies **Even pauze** en kijk of ze het verhaal zelf terugvinden.

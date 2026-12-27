@@ -1,4 +1,6 @@
 import { globalVector, worldPoint } from '../worldspace';
+import { NightCharm } from '../night/Decorations';
+import { capturePose } from '../cinema/capture';
 import { useJourney } from '../islands/journey';
 import { BallCollider, RigidBody, useRapier, type RapierCollider, type RapierRigidBody } from '@react-three/rapier';
 import { closeup, PORTRAIT_LAYER } from './closeup';
@@ -266,6 +268,9 @@ export function Player({ info }: { info: PlayerInfo }) {
       tongueTip: tongueTip.current,
       bornAt: bornAt.current
     });
+    if (delta && game.phase === 'play') {
+      capturePose(f.time, info, rb, rig.current, yawGroup.current, flipGroup.current, squashGroup.current, s.size);
+    }
     // "I'm stuck" held: a ring of dots fills up round the animal
     const ringGroup = rescueRing.current;
     if (ringGroup) {
@@ -300,6 +305,7 @@ export function Player({ info }: { info: PlayerInfo }) {
             <group ref={flipGroup} position={[0, 0.6, 0]}>
               <group position={[0, -0.6, 0]} scale={MODEL_SCALE}>
                 <AnimalModel key={species} species={species} coat={coatOf(species, coat)} hat={hat} color={color} rig={rig} />
+                <NightCharm slot={slot} species={species} />
               </group>
             </group>
           </group>

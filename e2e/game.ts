@@ -37,7 +37,7 @@ export class Game {
   }
 
   /** Open the park in test mode (off: parts of the park to leave out, when they'd only get in the way). */
-  async open(seed = 1, { off = [] as ('cats' | 'birds' | 'chickens')[], on = [] as ('secrets' | 'parkEvents' | 'weather')[], invite = '' } = {}) {
+  async open(seed = 1, { off = [] as ('cats' | 'birds' | 'chickens')[], on = [] as ('secrets' | 'parkEvents' | 'weather' | 'night')[], invite = '' } = {}) {
     const params = new URLSearchParams({ classic: '1', test: String(seed) });
     if (off.length) params.set('off', off.join(','));
     if (on.length) params.set('on', on.join(','));

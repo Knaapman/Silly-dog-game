@@ -29,6 +29,16 @@ export function release(s: Ride) {
 // The dinosaur keeps its own dynamic body. Slopes, the ground and walls still
 // matter. The player supplies direction, the camera follows the actual velocity.
 export function ride(s: Ride, entry: PropEntry, owner: PlayerRuntime | undefined, fed: number, sign: Sprite, dt: number, angle: number) {
+  return rideCompanion(s, entry, owner, fed >= meals, sign, dt, angle, playRoar);
+}
+
+// Drawings have their own bodies and voices. They never enter the dinosaur
+// feeding or grab registries, but use the same saddle physics and soft leash.
+export function rideCompanion(
+  s: Ride, entry: Pick<PropEntry, 'getBody' | 'heldBy' | 'enabled'>, owner: PlayerRuntime | undefined,
+  ready: boolean, sign: Sprite, dt: number, angle: number, sound: (at: Vector3) => void,
+  freshCall = false
+) {
   const rb = entry.getBody()!;
   const pos = rb.translation(),
     v = rb.linvel(),
@@ -47,7 +57,10 @@ export function ride(s: Ride, entry: PropEntry, owner: PlayerRuntime | undefined
     release(s);
     entry.enabled = true;
   }
-  if (!active || fed < meals) return;
+  if (!active || !ready) {
+    s.waiting = 0;
+    return;
+  }
   const pad = getInput(owner.source as SourceId);
   if (!s.rider) {
     const close =
@@ -65,7 +78,8 @@ export function ride(s: Ride, entry: PropEntry, owner: PlayerRuntime | undefined
       owner.velocity.y < 0 &&
       owner.position.y - pos.y > 0.85 &&
       Math.hypot(pos.x - owner.position.x, pos.z - owner.position.z) < 1.36;
-    s.waiting = close && owner.grounded && pad.held.noise && Math.hypot(pad.x, pad.z) < 0.32 ? s.waiting + dt : 0;
+    const called = pad.held.noise && (!freshCall || !!s.waiting || pad.pressed.noise);
+    s.waiting = close && owner.grounded && called && Math.hypot(pad.x, pad.z) < 0.32 ? s.waiting + dt : 0;
     if (!close) return;
     sign.visible = owner.grounded;
     sign.layers.set(hintLayer(owner.slot));
@@ -77,7 +91,7 @@ export function ride(s: Ride, entry: PropEntry, owner: PlayerRuntime | undefined
     s.waiting = 0;
     entry.enabled = false;
     vehicleMotion.set(s, s.speed);
-    playRoar(owner.position);
+    sound(owner.position);
     ring(owner.position, { color: PLAYER_COLORS[owner.slot], radius: 2.5 });
   } else if (pad.pressed.jump) {
     release(s);

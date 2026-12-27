@@ -6,7 +6,10 @@ import { gameClock, useGameFrame } from '../clock';
 import { PLAYER_COLORS } from '../config';
 import { burstConfetti, emit, ring } from '../fx';
 import type { SourceId } from '../input';
-import { makeCue } from '../noiseCue';
+import { makeCue, makeJumpCue } from '../noiseCue';
+import { Easel } from '../drawing/Easel';
+import { CinemaScreen } from '../cinema/CinemaScreen';
+import { enterStudio } from './studio';
 import { canBoard, players, vehicleOf, type PlayerRuntime } from '../runtime';
 import { hintLayer } from '../views';
 import { useSeeThrough } from '../world/seeThrough';
@@ -50,7 +53,7 @@ function Room() {
   const floor = useMemo(deck, []);
   const wall = useMemo(() => lodge(themes[theme]), [theme]);
   const art = useMemo(() => new Map([...furniture, ...treasures, ...cups].map(k => [k, clubPiece(k)])), []);
-  const cues = useMemo(() => PLAYER_COLORS.map(() => ({ call: makeCue(), move: makeCue() })), []);
+  const cues = useMemo(() => PLAYER_COLORS.map(() => ({ call: makeCue(), move: makeCue(), choose: makeJumpCue() })), []);
   const roof = useRef<Mesh>(null);
   useSeeThrough(roof, club.x, club.z - 3.09, 7.6, 0.14);
   const markers = useRef<Group>(null);
@@ -62,7 +65,7 @@ function Room() {
   useEffect(() => () => {
     floor.dispose();
     art.forEach(g => g.dispose());
-    cues.forEach(c => { c.call.map.dispose(); c.move.map.dispose(); });
+    cues.forEach(c => { c.call.map.dispose(); c.move.map.dispose(); c.choose.map.dispose(); });
   }, [floor, art, cues]);
 
   // WorldItems evaluates delivery targets outside the village's local frame.
@@ -125,8 +128,21 @@ function Room() {
       const items = useClub.getState().spots;
       const move = moves.current.get(p);
       const marker = markers.current.children[p.slot];
-      const [cue, grip, ghost, highlight] = marker.children as [Sprite, Sprite, Mesh, Mesh];
+      const [cue, grip, ghost, highlight, choose] = marker.children as [Sprite, Sprite, Mesh, Mesh, Sprite];
       marker.position.set(x, p.position.y, z);
+      choose.visible = false;
+      const studio = !move && Math.hypot(Math.abs(x) - 6.1, z + 2.95) < 1.47;
+      if (studio) {
+        marker.visible = choose.visible = true;
+        cue.visible = grip.visible = ghost.visible = highlight.visible = false;
+        choose.layers.set(hintLayer(p.slot));
+        cues[p.slot].choose.paint(p.source as SourceId, p.slot);
+        if (p.grounded && (take(p, 'jump') || take(p, 'noise'))) {
+          enterStudio(p, x < 0 ? 'editing' : 'watching');
+          playXylo(x < 0 ? 3 : 6, p.position);
+        }
+        continue;
+      }
       const control = !move && Math.abs(x) > 5.3 && Math.hypot(Math.abs(x) - 6.14, z - 2.6) < 1.3;
       if (move && items[move.from] !== move.piece) {
         moves.current.delete(p);
@@ -182,6 +198,8 @@ function Room() {
 
   return (
     <group name="Ons clubhuis" position={[club.x, 0, club.z]}>
+      <group position={[-6.1, 0, -3.3]}><Easel /></group>
+      <CinemaScreen />
       <mesh geometry={floor} receiveShadow><meshLambertMaterial vertexColors /></mesh>
       <mesh geometry={wall} ref={roof}><meshLambertMaterial vertexColors /></mesh>
       {cups.map((c, i) => cabinet.includes(c) && (
@@ -212,6 +230,9 @@ function Room() {
               <ringGeometry args={[1.03, 1.16, 36]} />
               <meshBasicMaterial color={PLAYER_COLORS[i]} />
             </mesh>
+            <sprite position-y={2.68} scale={[1.92, .96, 1]}>
+              <spriteMaterial map={cue.choose.map} depthTest={false} toneMapped={false} />
+            </sprite>
           </group>
         ))}
       </group>

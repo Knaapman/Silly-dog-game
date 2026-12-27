@@ -11,6 +11,7 @@ import { makeCue, makeJumpCue } from '../noiseCue';
 import { grab, playing, take } from '../play/Interactions';
 import { inPlaySession, racing } from '../play/busy';
 import { earnTrophy } from '../play/club-rewards';
+import { markMoment } from '../play/moments';
 import { canBoard, players } from '../runtime';
 import { useSky } from '../sky/state';
 import { hintLayer } from '../views';
@@ -151,6 +152,7 @@ function Adventure({ anchor, id }: { anchor: number; id: Story }) {
         finish.time = 0;
         finish.slot = slot;
         earnTrophy(id);
+        markMoment(id, p);
         burstConfetti([spot.x, 2.4, spot.z], 65, 5);
         playCheer();
         if (object === 'kite') playWhoosh(position);

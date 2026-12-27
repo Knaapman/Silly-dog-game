@@ -9,6 +9,31 @@ export const useSaveWarning = create<boolean>(() => false);
 
 const PREFIX = 'silly-park:';
 
+// A local installation can request a single restart. Run before the stores
+// hydrate, never from a link or a query string. Ordinary updates carry no
+// request. Keep controller bindings, family photos and parental preferences.
+export function restartOnce(store: Storage, request: string) {
+  const marker = PREFIX + 'last-restart';
+  if (!request || store.getItem(marker) === request) return false;
+  const keys = Object.keys(store).filter(k => k.startsWith(PREFIX));
+  for (const k of keys) {
+    const name = k.slice(PREFIX.length);
+    if (/^(settings:|simple-controls:|pad-labels:|switch-buttons:|stadia-buttons:|activity-counts:|playlog:|photos:)/.test(name)) continue;
+    store.removeItem(k);
+  }
+  store.setItem(marker, request);
+  return true;
+}
+
+export let startedOver = false;
+if (!TEST_MODE && typeof document !== 'undefined' && document.location?.protocol === 'file:') {
+  const request = document.documentElement.dataset.startOver;
+  if (request) {
+    try { startedOver = restartOnce(window.localStorage, request); }
+    catch { useSaveWarning.setState(true); }
+  }
+}
+
 export function loadJson<T>(key: string): T | undefined {
   if (TEST_MODE) return undefined;
   try {

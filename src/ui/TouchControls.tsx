@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { setTouchButton, setTouchStick, type ActionName } from '../game/input';
 import { useGame } from '../game/store';
 import { ACTION_UI } from './actions';
+import { usePlayPane } from './Studio';
 
 function capture(e: ReactPointerEvent) {
   try {
@@ -13,7 +14,7 @@ function capture(e: ReactPointerEvent) {
 }
 
 // Floating joystick: put a thumb down anywhere on the left half and drag.
-function Joystick() {
+function Joystick({ compact }: { compact: boolean }) {
   const [stick, setStick] = useState<{ ox: number; oy: number; dx: number; dy: number } | null>(null);
   const pointer = useRef<number | null>(null);
   const MAX = Math.min(60, window.innerWidth * 0.12, window.innerHeight * 0.12);
@@ -39,7 +40,7 @@ function Joystick() {
 
   return (
     <div
-      className="pointer-events-auto absolute bottom-0 left-0 top-24 w-1/2 touch-none"
+      className={`pointer-events-auto absolute bottom-0 left-0 w-1/2 touch-none ${compact ? 'top-10' : 'top-24'}`}
       onPointerDown={(e) => {
         if (pointer.current != null) return;
         pointer.current = e.pointerId;
@@ -105,22 +106,26 @@ function ActionButton({ action, size, className, style, dismount }: { dismount?:
 }
 
 export function TouchControls() {
+  const pane = usePlayPane();
   const flying = useTouchFlight() !== null;
   const simple=useGame(s=>simpleControls(s.players.find(p=>p.source==='touch')?.slot??-1));
   const picking = useGame((s) => s.players.some((p) => p.source === 'touch' && p.picking));
-  const measure = () => Math.max(50, Math.min(84, Math.floor(Math.min(innerWidth * 0.17, innerHeight * 0.16))));
-  const [big, setBig] = useState(measure);
+  const [viewport, setViewport] = useState(() => ({ w: innerWidth, h: innerHeight }));
   useEffect(() => {
-    const resize = () => setBig(measure());
+    const resize = () => setViewport({ w: innerWidth, h: innerHeight });
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
   }, []);
-  if (picking) return null;
+  if (picking || pane === null) return null;
+  const big = Math.max(pane ? 36 : 50, Math.min(84, Math.floor(Math.min(
+    viewport.w * (pane?.w ?? 1) * .17, viewport.h * (pane?.h ?? 1) * .16))));
   const gap = 8;
   const span = big * 2.6;
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 select-none">
-      <Joystick />
+    <div className="pointer-events-none absolute inset-0 z-20 select-none" style={pane ? {
+      left: pane.x * 100 + '%', top: pane.y * 100 + '%', width: pane.w * 100 + '%', height: pane.h * 100 + '%'
+    } : undefined}>
+      <Joystick compact={!!pane} />
       <div className="absolute bottom-6 right-6" style={{ width: span, height: span }}>
         <ActionButton action="noise" size={big} style={{ left: (span - big) / 2, top: -gap }} />
         {!simple && <ActionButton action="lick" size={big} style={{ left: -gap, top: (span - big) / 2 }} />}

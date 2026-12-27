@@ -12,6 +12,8 @@ Kies je dier, stap samen in het reuzenrad of race van de sneeuwberg. Ontdek nege
 
 Het spel werkt offline. Je hebt geen account of extra software nodig.
 
+**Teken een vriendje** op de schildersezel links in [Ons clubhuis](INSTALL.md#teken-een-vriendje). Laat het met de gouden ster van het papier springen en ga samen op zoek naar de vuurvliegjes. Rechts in het clubhuis speelt de projector jullie eigen avonturen terug. Terwijl twee kinderen kijken, kunnen de anderen verder tekenen of buiten spelen.
+
 **Nieuw in het Wereldpark** · Kies **V → Avonturen** voor **Feest voor Beer**, **De vlieger** en **Ons clubhuis**. Zet je vondsten neer en verzamel samen vijf bekers. Probeer ook eens te springen met een bal of door de regenboog te rennen. [Bekijk de zes trucs en de weertips](INSTALL.md#samen-op-avontuur).
 
 **Zie je een spoor van lichtjes?** Misschien waait opa’s hoed weg of spelen de krabben een liedje. Ontdek [elf spontane verrassingen](INSTALL.md#spontane-verrassingen) in alle negen gebieden. Help samen, in je eentje of loop gewoon door. Al begonnen? Kies op de kaart het plaatje bij **Ga verder**.

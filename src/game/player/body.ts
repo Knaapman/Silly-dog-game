@@ -1,4 +1,5 @@
 import {skyAt} from '../sky/state';
+import { markMoment } from '../play/moments';
 import {zone} from '../worldspace';
 import {location,onLand} from '../worldspace';
 import {farmMud} from '../lands/farm-fields';
@@ -189,6 +190,7 @@ export function flop(f: FrameCtx) {
 export function impulses(f: FrameCtx) {
   const { s, rb, t, tmp } = f;
   if (s.pendingBump) {
+    if (f.rt) markMoment('tumble', f.rt);
     if (s.flopped) endFlop(f);
     releaseHeld(f, false);
     f.v.x = s.pendingBump.x * 7;

@@ -1,4 +1,5 @@
 import { SkyHud } from './SkyHud';
+import { usePlayPane } from './Studio';
 import { DiscoveryBadge, Excursion, IndividualCues } from './DiscoveryBadge';
 import { Objective } from './Journey';
 import { useJourney } from '../game/islands/journey';
@@ -199,6 +200,7 @@ function TreasureSlots() {
 }
 
 export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
+  const pane = usePlayPane();
   const audio = useAudioState();
   const region = useJourney(s => s.island);
   const adventure = region !== null;
@@ -223,7 +225,12 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
   },[local]);
   return (
     <>
-      <div className={`park-hud pointer-events-none absolute inset-x-0 top-0 z-20 ${adventure ? "adventure" : ""}`}>
+      <div className={`park-hud pointer-events-none absolute inset-x-0 top-0 z-20 ${adventure ? "adventure" : ""}`}
+        style={pane === null ? { display: 'none' } : pane ? {
+          left: pane.x * 100 + '%', top: pane.y * 100 + '%', width: pane.w * 100 + '%',
+          display: 'flex', justifyContent: 'flex-end'
+        } : undefined}>
+        {!pane && <>
         <div className="pointer-events-auto order-1">
           <PlayerBadges />
         </div>
@@ -250,6 +257,7 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
             </button>
           )}
         </div>}
+        </>}
         <div data-quiet={local&&quiet} className="park-tools pointer-events-auto flex">
           <button
             className="flex items-center justify-center rounded-full border-4 border-white bg-teal-500 text-white shadow-lg active:scale-90"

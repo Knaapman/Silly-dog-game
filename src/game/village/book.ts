@@ -1,5 +1,8 @@
 import { clearHomes } from '../play/Companions';
 import { clearClub } from '../play/club-rewards';
+import { clearDrawings } from '../drawing/gallery';
+import { closeStudio } from '../play/studio';
+import { clearCinema } from '../cinema/library';
 import { resetStories } from '../quests/StoryProgress';
 import {recordPlay} from '../playStats';
 import {clearSky} from '../sky/state';
@@ -104,6 +107,9 @@ export const useBook = create<Book>((set) => ({
     resetBuildings();
     clearHomes();
     clearClub();
+    closeStudio();
+    clearDrawings();
+    clearCinema();
     removeKey(albumKey);
     for (let i = 0; i < 4; i++) for (const id of finds) removeKey('memory:' + i + ':' + id);
     removeKey('quilt:v1');

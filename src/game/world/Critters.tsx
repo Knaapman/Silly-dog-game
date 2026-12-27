@@ -1,6 +1,7 @@
 import {home,adopt,care} from '../play/Companions';
 import { meals, pets, type Companion, type Family } from './dino-care';
 import { release, ride, saddle } from './dino-ride';
+import { activeDrawing } from '../drawing/gallery';
 import { PLAYER_COLORS } from '../config';
 import { BallCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -545,6 +546,12 @@ export function BabyDinos({ family }: { family?: Family }) {
       if(!p||child.bot||child.picking||child.asleep)continue;
       const h=home(slot),friend=family.get(slot);
       const lead=dinos.find(d=>d.owner===slot&&d.friend);
+      // The resident waits at home, keeping its food, hat and family record.
+      // Only one pet should offer a saddle to the same child.
+      if (activeDrawing(slot)) {
+        if (lead) setDinos(list => list.filter(d => d !== lead));
+        continue;
+      }
       if(lead&&lead.friend?.resident===h.active&&lead.joined===child.joinedAt)continue;
       if(lead){
         setDinos(list=>list.filter(d=>d.owner!==slot));
@@ -585,7 +592,9 @@ export function BabyDinos({ family }: { family?: Family }) {
           const oldest = mine.find((d) => !d.friend) ?? mine[0];
           next = next.filter((d) => d !== oldest);
         }
-        let order = 0;
+        // Keep order zero available for the returning resident if the child
+        // hatches a new egg while their drawing is out for a walk.
+        let order = family && activeDrawing(owner) ? 1 : 0;
         while (next.some((d) => d.owner === owner && d.order === order)) order++;
         const friend = order === 0 ? lead : undefined;
         return [...next, { id, joined, owner, color: friend?.color ?? color, start, order, friend }];

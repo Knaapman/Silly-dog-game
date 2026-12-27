@@ -1,7 +1,12 @@
 import { recordPlay } from '../playStats';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
-import { gameNow, useGameFrame } from '../clock';
+import { gameClock, gameNow, useGameFrame } from '../clock';
+import { nightLight } from '../night/daylight';
+import { FairLights } from '../night/Decorations';
+import { WheelFireworks } from '../night/WheelFireworks';
+import { markMoment } from '../play/moments';
+import { useSettings } from '../settings';
 import { getInput, type SourceId } from '../input';
 import { players, rider, boarded, readyToHopOff, canBoard, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
@@ -59,6 +64,7 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
   const s = useMemo(
     () => ({
       seats: new Map<PlayerRuntime, number>(),
+      firedAt: -Infinity,
       cool: new WeakMap<PlayerRuntime, number>(),
       departure: 0,
       run: 0,
@@ -169,7 +175,13 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
         if (first) {
           burstConfetti(first.position, 36, 4);
           if (train) playWhoosh(first.position);
-          else playBell(first.position);
+          else {
+            playBell(first.position);
+            if (nightLight.level > .48 && useSettings.getState().surprises) {
+              s.firedAt = gameClock.time;
+              markMoment('fireworks', first);
+            }
+          }
         }
       }
     }
@@ -228,9 +240,11 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
       <mesh ref={train ? undefined : station} geometry={art.stand} position={train ? [0, 0, 0] : [x, 0, z]} castShadow receiveShadow>
         <meshLambertMaterial ref={track} vertexColors />
       </mesh>
+      {train ? <FairLights train /> : <WheelFireworks ride={s} />}
       {art.wheel && (
         <mesh ref={rotor} geometry={art.wheel} position={[x, 0.45 + wheelRadius, z - 1.52]} castShadow>
           <meshLambertMaterial vertexColors />
+          <FairLights train={false} />
         </mesh>
       )}
       <group ref={cars} name={train ? 'Sterrenachtbaan' : 'Reuzenrad'}>

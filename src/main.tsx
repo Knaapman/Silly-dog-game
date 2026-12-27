@@ -3,6 +3,9 @@ import {useSky} from './game/sky/state';
 import { useBook } from './game/village/book';
 import { useJourney, VILLAGE } from './game/islands/journey';
 import { useClub } from './game/play/club-rewards';
+import { useStudio } from './game/play/studio';
+import { useGallery } from './game/drawing/gallery';
+import { useCinema } from './game/cinema/library';
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
@@ -42,7 +45,7 @@ if (TEST_MODE) Math.random = seededRandom(TEST_SEED);
 if (import.meta.env.DEV || TEST_MODE) {
   // Handy for poking at the game from the browser console / automated checks.
   const w = window as unknown as { __silly?: Record<string, unknown> };
-  w.__silly = { ...w.__silly, runtime, chase, terrain, layout, useBook, useClub, useJourney, useGame, useSettings, useProgress, usePhotos, useStickers, useHunt, useSkyCourse, useSledding, useCoop, useSnowman, events, guide, buddyControl, perf, input, clock, views, playlog, playStats, useSky, faults, audio, finale, stickers };
+  w.__silly = { ...w.__silly, runtime, chase, terrain, layout, useBook, useClub, useStudio, useGallery, useCinema, useJourney, useGame, useSettings, useProgress, usePhotos, useStickers, useHunt, useSkyCourse, useSledding, useCoop, useSnowman, events, guide, buddyControl, perf, input, clock, views, playlog, playStats, useSky, faults, audio, finale, stickers };
 }
 
 // Preload the starting neighbourhood in the installed game. The dev harness

@@ -1,4 +1,6 @@
 import { reflectRiver } from './lands/Creek';
+import { projectFrame } from './cinema/projector';
+import { useStudio } from './play/studio';
 import { updateWindows } from './lands/portal-views';
 import { captureMemory } from './village/book';
 import { closeup, renderCloseup } from './player/closeup';
@@ -153,8 +155,9 @@ export function renderViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared:
   gl.info.reset();
   views.shared = shared;
   try {
+    const film = projectFrame(gl);
     const peek = !closeup.subject?.visible && updateWindows(gl, scene);
-    reflectRiver(gl, scene, shared, !peek && !closeup.subject?.visible && !views.split);
+    reflectRiver(gl, scene, shared, !peek && !film && !closeup.subject?.visible && !views.split);
     drawViews(gl, scene, shared);
   } catch (error) {
     // A shadow pass can throw with a framebuffer still bound. Never let a
@@ -172,6 +175,7 @@ export function renderViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared:
 }
 
 function drawViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared: THREE.Camera) {
+  const { editing } = useStudio.getState();
   if (!views.split || views.list.length < 2) {
     if (closeup.subject?.visible) renderCloseup(gl, scene, shared, closeup.subject);
     else gl.render(scene, shared);
@@ -181,6 +185,9 @@ function drawViews(gl: THREE.WebGLRenderer, scene: THREE.Scene, shared: THREE.Ca
   gl.setScissorTest(true);
   try {
     for (const v of views.list) {
+      // The drawing desk is fully opaque. Keep simulating its owner, but
+      // don't spend a second, third or fourth 3D pass behind the paper.
+      if (editing.includes(v.slot)) continue;
       const x = Math.round(v.rect.x * size.x);
       const w = Math.round((v.rect.x + v.rect.w) * size.x) - x;
       const top = Math.round(v.rect.y * size.y);

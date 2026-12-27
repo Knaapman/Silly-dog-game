@@ -1,4 +1,5 @@
 import { useForestSight } from './forest-sight';
+import { MoonCaps } from '../night/Decorations';
 import { WildwoodCanopy } from './WildwoodCanopy';
 import { Fireflies } from './Fireflies';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
@@ -85,6 +86,7 @@ export function Wildwood() {
   return (
     <>
       <WildwoodCanopy />
+      <MoonCaps />
       <Fireflies />
       <mesh geometry={art.grove} receiveShadow>
         <meshLambertMaterial vertexColors />

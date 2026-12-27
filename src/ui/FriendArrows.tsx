@@ -5,6 +5,7 @@ import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
 import { players } from '../game/runtime';
 import { useGame } from '../game/store';
 import { layoutRects, useViews, views } from '../game/views';
+import { useStudio } from '../game/play/studio';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
 
 /**
@@ -19,6 +20,7 @@ export function FriendArrows() {
   const split = useViews((s) => s.split);
   const slots = useViews((s) => s.slots);
   const groups = useViews((s) => s.groups);
+  const { editing, watching } = useStudio();
   const shown = split && slots.length >= 2 ? slots : [-1];
   const box = useRef<HTMLDivElement>(null);
 
@@ -77,7 +79,8 @@ export function FriendArrows() {
     <div ref={box} className="pointer-events-none absolute inset-0 z-[6] overflow-hidden" data-testid="friend-arrows">
       {shown.flatMap((view, index) =>
         kids
-          .filter((p) => view < 0 || !groups[index]?.includes(p.slot))
+          .filter((p) => view < 0 ? !watching.length && !editing.length :
+            !editing.includes(view) && !watching.includes(view) && !groups[index]?.includes(p.slot))
           .map((p) => (
             <div key={`${view}:${p.slot}`} data-arrow="" data-view={view} data-friend={p.slot} data-visible="false" data-testid={`friend-arrow-${view}-${p.slot}`} className="friend-arrow absolute left-0 top-0" style={{ width: SIZE, height: SIZE }}>
               {/* the pointer (turned to face the friend), round the friend's shape */}

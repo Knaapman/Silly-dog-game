@@ -1,4 +1,5 @@
 import {newTrip,takingGrandpa} from './grandpa-ride';
+import { WindowLights } from '../night/Decorations';
 import { nearestSpot } from './home-spots';
 import { freshLaundry } from '../player/foam';
 import { HomePlay } from './home-play';
@@ -419,6 +420,7 @@ export function House() {
     <group name="Thuis">
       <mesh ref={lid} geometry={shell} castShadow receiveShadow>
         <meshLambertMaterial vertexColors />
+        <WindowLights />
       </mesh>
       <mesh ref={deck} geometry={awning} castShadow receiveShadow>
         <meshLambertMaterial vertexColors />

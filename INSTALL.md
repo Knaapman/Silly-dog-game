@@ -62,6 +62,37 @@ Op de kaart brengt **Avonturen → Ons clubhuis** iedereen naar het huis met de 
 
 De vijf bekers op de plank verdien je met de twee verhalen, een gekke combinatie, een wandeling door de regenboog en een van de elf spontane verrassingen. Op de kaart staat hoeveel bekers jullie hebben. De inrichting en de verhaalstappen blijven in dezelfde browser bewaard. Iedereen deelt het clubhuis en houdt daarnaast een eigen tuin.
 
+## Teken een vriendje
+
+Loop met lege poten naar de schildersezel links achterin het clubhuis en druk op **A**. Ieder kind heeft een eigen vel. Met de stick of de richtingstoetsen stuur je het potlood. Druk één keer op **A** om te tekenen en nog een keer om te stoppen. Zet het potlood uit en duw de stick voorbij de rand van het papier om de knoppen te bereiken. Op een leeg vel staat het toverstafje al geselecteerd. Kies het voor een verrassingsdier of begin met je eigen krabbel.
+
+| Actie | HORI | Xbox of Stadia | Speler 1 | Speler 2 |
+| --- | --- | --- | --- | --- |
+| Kiezen en tekenen | A rechts | A onder | Spatie | Enter |
+| Terug | B onder | B rechts | E | Rechter Shift |
+| Herstellen | Y links | X links | Q | Rechter Ctrl |
+| Tekenspullen openen | X boven | Y boven | R | / |
+
+Kies een kleur, een penseeldikte, de gum, de verfemmer of stempels voor ogen, oren en vleugels. De **gouden ster** brengt het dier tot leven. In het boek passen zes dieren per spelerskleur. Is het vol, dan kies je zelf welk dier plaatsmaakt. Een onafgemaakte tekening blijft apart bewaard. Je kunt één tekenvriendje per kleur meenemen.
+
+Buiten volgt je vriendje je sprongen. Roep voor een dansje. Ga er vlakbij stilstaan en houd de geluidsknop even vast om op te stappen. Je kunt ook op zijn rug springen. Stuur met de stick en stap af met **A**. Je eigen dino blijft in je tuin.
+
+## Op pad in het donker
+
+In vijf minuten gaat het van dag naar nacht en weer terug. Kies in het oudermenu onder **Dag en nacht in het Wereldpark** voor **Automatisch**, **Altijd dag** of **Altijd nacht**. Alle kinderen zien dezelfde lucht.
+
+- Zoek links van de aankomstplek in De buurt of rechts in het Springbos drie vuurvliegjes. Wek de uil en volg de lichtgevende pootjes tot aan de egel. De wandeling gaat ook na zonsopkomst door.
+- Ren naar een vallende ster. Iedereen die dichtbij is krijgt vijftien seconden een lichtspoor.
+- Stap in het donker in het reuzenrad en kijk bovenaan naar het vuurwerk.
+
+## Jullie eigen bioscoop
+
+Laat je dier eens buitelen, maak een tekenvriendje of rijd mee in het reuzenrad. Loop naar de projector rechts achterin het clubhuis en druk op **A**. Het scherm rolt uit. Uit de laatste acht momenten kiest het spel maximaal drie scènes. De dieren spelen de bewegingen in een klein 3D-decor na, met vertraagde beelden en een tweede camerahoek.
+
+De eerste kijker kiest met links en rechts en bevestigt met **A**. Pauzeer, kies het hartje of speel een favoriet af. Met **B** verlaat je het scherm. De volgende kijker krijgt dan de bediening. Je kunt ook met de stick naar de deur en **A** kiezen. Op een aanraakscherm tik je op de pictogrammen.
+
+Bewaar maximaal drie films met het hartje. Ze blijven in dezelfde browser op dit apparaat staan. De overige momenten verdwijnen als jullie teruggaan naar het titelscherm. Het spel gebruikt alleen de bewegingen van de speldieren en jullie tekeningen. Camera, microfoon en internet blijven uit.
+
 ## Zes gekke combinaties
 
 Spring met een bal om te jongleren, spring met een volle emmer voor een vissenfontein of ren met een sneeuwbal voor een sneeuwbol. Laad een wortel op de tractor voor een rij konijnen. Een ballon in de bouwtruck geeft de wagen vleugels. Een knuffelbeer in de dierenambulance wordt dokter. De beer die zelf hulp nodig heeft blijft patiënt.

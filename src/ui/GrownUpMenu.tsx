@@ -196,6 +196,16 @@ function settingRows(autoLevel: Quality): ChoiceRow[] {
         { value: 'high', label: 'High' },
         { value: 'ultra', label: 'Ultra' }
       ]
+    },
+    {
+      key: 'night',
+      icon: '🌅',
+      label: 'Dag en nacht in het Wereldpark',
+      options: [
+        { value: 'auto', label: 'Automatisch' },
+        { value: 'day', label: 'Altijd dag' },
+        { value: 'night', label: 'Altijd nacht' }
+      ]
     }
   ];
 }
@@ -326,7 +336,7 @@ function ProgressRow() {
         }}
         className={`rounded-full px-3 py-1 text-xs font-bold active:scale-90 ${sure ? 'bg-rose-500' : 'bg-white/15'}`}
       >
-        {sure ? 'Erase discoveries, quilts, stars & stickers?' : 'Start over'}
+        {sure ? 'Erase progress, drawings, favorite films, quilts, stars & stickers?' : 'Start over'}
       </button>
     </div>
   );

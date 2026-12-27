@@ -7,6 +7,7 @@ import { canBoard, players, vehicleOf, type PlayerRuntime } from '../runtime';
 import { useSettings } from '../settings';
 import { playing } from './Interactions';
 import { earnTrophy } from './club-rewards';
+import { markMoment } from './moments';
 import { hiddenKids } from './hidden';
 import { makeTrick, type Trick } from './silly-art';
 import type { Item } from './items';
@@ -158,6 +159,7 @@ export function SillyCombos({ items, models }: { items: Item[]; models: RefObjec
           s.item = i;
           s.age = 0;
           reveal(name, i);
+          markMoment(name, p);
         }
         s.seen = true;
         s.age += dt;

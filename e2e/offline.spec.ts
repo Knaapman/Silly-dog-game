@@ -46,3 +46,39 @@ test('the single-file download starts offline in a fresh browser, even from a pa
   await expect(page.getByRole('button', { name: 'Play' })).toBeVisible({ timeout: 60_000 });
   expect(errors).toEqual([]);
 });
+
+test('a requested fresh start clears completed adventures exactly once, with the same game and browser', async ({ page, context }, info) => {
+  const file = info.outputPath('Silly-Park.html');
+  execFileSync(process.execPath, ['scripts/portable.mjs', '.e2e-dist', file], {
+    env: { ...process.env, SILLY_PARK_RESTART: '20261227' }
+  });
+  await context.setOffline(true);
+  await page.addInitScript(() => {
+    if (location.protocol !== 'file:' || localStorage.getItem('seeded')) return;
+    localStorage.setItem('seeded', 'true');
+    localStorage.setItem('silly-park:progress:v1', JSON.stringify({ starsEver: 100 }));
+    localStorage.setItem('silly-park:play:club:v1', JSON.stringify({ cabinet: ['story1', 'story2'] }));
+    localStorage.setItem('silly-park:stories:v1', JSON.stringify({
+      story1: { stage: 3, mask: 0 }, story2: { stage: 4, mask: 0 }
+    }));
+  });
+  const adventures = async () => {
+    await expect(page.getByRole('button', { name: 'Play' })).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('Space');
+    await page.getByTestId('animal-picker-go-0').click({ timeout: 60_000 });
+    await expect(page.getByTestId('player-badge-0')).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('v');
+    await page.locator('[data-place=quests]').click();
+    await expect(page.locator('[data-quest=club]')).toContainText('0/5 bekers');
+  };
+  await page.goto(pathToFileURL(file).href);
+  await adventures();
+  const bear = page.locator('[data-quest=story1]');
+  await expect(bear).not.toContainText('Nog eens spelen');
+  await expect(page.locator('[data-quest=story2]')).not.toContainText('Nog eens spelen');
+  await bear.click();
+  await expect(page.locator('[data-place=quests]')).toHaveCount(0);
+  await page.reload();
+  await adventures();
+  await expect(bear).toContainText('Ga verder');
+});

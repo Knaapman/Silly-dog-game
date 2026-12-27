@@ -1,4 +1,4 @@
-import { useThree } from '@react-three/fiber';
+import { nightLight } from '../night/daylight';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { getAudioState, playAnimalNoise, playPop, playTwinkle, playXylo } from '../audio';
@@ -20,14 +20,6 @@ const pulse = 60 / 109;
 const tune = [4, 6, 1, 5, 4, 2, 1, 4, 6, 5, 4, 2, 1, 2, 5, 4];
 const duration = 28 * pulse;
 const totalDucks = 16;
-const daylight = new T.Color('#fff4dc'),
-  sunset = new T.Color('#ffb282'),
-  moonlight = new T.Color('#d5c9ff');
-const openAir = new T.Color('#e8f6ff'),
-  nightAir = new T.Color('#a2c6fa');
-const daylightFog = new T.Color('#b2e8fc'),
-  sunsetFog = new T.Color('#ffd4ab'),
-  nightFog = new T.Color('#756cb1');
 
 function festivalState() {
   const rnd = seededRandom(32178);
@@ -50,10 +42,9 @@ function festivalState() {
   };
 }
 
-/** Stage the weather only in De buurt. Scene's shared light rig is also
- * used by the park, so restore its colours on every departure. */
+/** Local festivities keep their rhythm. Lamps and fireflies use the shared
+ * sky so streaming this street in never changes another child's view. */
 export function Festival() {
-  const scene = useThree((s) => s.scene);
   const state = useMemo(festivalState, []);
   const art = useMemo(() => ({ ...campfire(), duck: mallard(), light: halo() }), []);
   const fire = useRef<T.Mesh>(null),
@@ -62,16 +53,8 @@ export function Festival() {
     fireflies = useRef<T.InstancedMesh>(null);
   const ducks = useRef<T.InstancedMesh>(null),
     dance = useRef<T.InstancedMesh>(null);
-  const lighting = useRef<{ sun?: T.DirectionalLight; sky?: T.HemisphereLight }>({});
 
   useLayoutEffect(() => {
-    for (const obj of scene.children) {
-      if (obj instanceof T.HemisphereLight) lighting.current.sky = obj;
-      if (obj instanceof T.DirectionalLight) lighting.current.sun = obj;
-    }
-    const { sun, sky } = lighting.current;
-    const fog = scene.fog;
-    const original = fog?.color.clone();
     const info = {
       get age() {
         return state.age;
@@ -103,12 +86,9 @@ export function Festival() {
     debugInfo.festival = info;
     return () => {
       if (debugInfo.festival === info) delete debugInfo.festival;
-      if (sun) sun.color.copy(daylight);
-      if (sky) sky.color.copy(openAir);
-      if (fog && original) fog.color.copy(original);
       for (const g of Object.values(art)) g.dispose();
     };
-  }, [scene, art, state]);
+  }, [art, state]);
 
   useGameFrame((_, dt) => {
     const game = useGame.getState();
@@ -125,21 +105,8 @@ export function Festival() {
     const t = (s.age += dt);
     const day = t % 132;
     const spontaneous = useSettings.getState().surprises;
-    const sunsetAmount = (s.dusk = smoothstep(day, 35, 60) * (1 - smoothstep(day, 105, 129)));
-    const darkness = (s.night = smoothstep(day, 60, 78) * (1 - smoothstep(day, 93, 111)));
-    const { sun, sky } = lighting.current;
-    if (sun) {
-      sun.color
-        .copy(daylight)
-        .lerp(sunset, sunsetAmount * 0.77)
-        .lerp(moonlight, darkness);
-      sun.intensity = 2.15 - 0.7 * darkness;
-    }
-    if (sky) {
-      sky.color.copy(openAir).lerp(nightAir, darkness);
-      sky.intensity = 1.85 - 0.24 * darkness;
-    }
-    scene.fog?.color.copy(daylightFog).lerp(sunsetFog, sunsetAmount).lerp(nightFog, darkness);
+    const sunsetAmount = (s.dusk = nightLight.dusk);
+    const darkness = (s.night = nightLight.level);
 
     // Two grouped draws, independent of how many street lights are visible.
     fire.current.scale.y = 0.94 + Math.sin(7 * t) * 0.063 + Math.cos(5 * t) * 0.045;
@@ -184,7 +151,7 @@ export function Festival() {
     }
     sparks.instanceMatrix.needsUpdate = true;
 
-    // An impromptu dance starts once per evening, or any time a child sings by the fire.
+    // An impromptu dance starts once per festival, or when a child sings by the fire.
     if (!spontaneous && !s.requested) s.started = -100;
     if (spontaneous && day >= 72 && day - dt < 72 && t - s.started > duration) {
       s.started = t;
