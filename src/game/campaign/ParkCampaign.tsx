@@ -11,6 +11,7 @@ import { useGame } from '../store';
 import { hintLayer } from '../views';
 import { narrate } from '../village/places';
 import { makeCompass } from '../lands/park-guide';
+import { atDuckBooth } from '../lands/star-shot';
 import { walkTo } from '../lands/access';
 import { callKey, jumpKey } from '../noiseCue';
 import { zone } from '../worldspace';
@@ -169,7 +170,7 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
     const [trail,scene,blocks,pads]=g.children;
     g.visible=true;
     const multi=action==='play'||action==='build'||action==='run'||action==='catch';
-    const external=action==='race'||action==='surf'||action==='ride';
+    const external=action==='race'||action==='surf'||action==='ride'||action==='toss';
     const dist=Math.hypot(point.x-pos.x,point.z-pos.z);
     const local=dist<6 && Math.abs(pos.y-point.y)<3;
     if(local&&active) s.nearTime+=dt;
@@ -186,7 +187,9 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
       action==='run'?[0,3,-2.8][s.hits]:0):0);
     const tz=point.z+(active?(action==='run'?[0,3.8,6][s.hits]:action==='catch'?Math.cos(s.phase)*1.6:0):0);
     const gap=Math.hypot(tx-pos.x,tz-pos.z);
-    const near=gap<(active?(action==='play'||action==='catch'||action==='run'?(s.assist?2.45:1.5):s.assist?4:2.7):2.6)
+    const near=active&&action==='toss'
+      ? atDuckBooth(pos.x-point.x+step.x,pos.y,pos.z-point.z+step.z)
+      : gap<(active?(action==='play'||action==='catch'||action==='run'?(s.assist?2.45:1.5):s.assist?4:2.7):2.6)
       &&Math.abs(pos.y-point.y)<(s.assist?6:2.65);
     const ready=s.assist||Math.abs(slider)<.94;
     const button=active&&action==='jump'?jumpKey(source):callKey(source);
@@ -215,7 +218,7 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
       if(i!==4) dot.scale.setScalar(1-.14*i);
     });
     const demo=active&&action==='jump'?Math.abs(Math.sin(t*3))*.94:0;
-    scene.visible=!!active&&(!external||action==='ride'&&!near)&&dist<34;
+    scene.visible=!!active&&(!external||(action==='ride'||action==='toss')&&!near)&&dist<34;
     scene.position.set(tx,point.y,tz);
     icon.current.position.y=1.88+.12*Math.sin(3*t)+demo;
     if(scene.visible)card.paint(step.icon,action==='build'&&local?(ready?mint:'#fc7b77'):color);

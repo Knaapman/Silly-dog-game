@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { districtGates, gates } from '../src/game/lands/gates';
+import { byId } from '../src/game/campaign/catalog';
+import { zone } from '../src/game/worldspace';
 import { hubX } from '../src/game/sky/state';
 import { Game } from './game';
 
@@ -34,6 +36,21 @@ test('new family sees three areas, walks first and takes a personal trip after v
   await g.seconds(.55);
   expect((await g.player(0)).z).toBeGreaterThan(100);
   expect((await g.player(1)).z).toBeCloseTo(before.z, 0);
+  g.expectNoErrors();
+});
+
+test('the lamb invitation is on grass outside the bouncing hay bales', async ({ page }) => {
+  const g = new Game(page);
+  await fresh(g);
+  const step = byId.get('lambs')!.steps[0];
+  const farm = zone(step.area);
+  await g.teleport(0, farm.x, 1, farm.z);
+  await g.seconds(.5);
+  await g.teleport(0, farm.x + step.x, 1, farm.z + step.z);
+  await g.seconds(.75);
+  expect((await g.player()).y).toBeLessThan(1.5);
+  await g.tap('KeyR');
+  expect(await page.evaluate(() => (window as any).__silly.useCampaign.getState().players[0].active)).toBe('lambs');
   g.expectNoErrors();
 });
 

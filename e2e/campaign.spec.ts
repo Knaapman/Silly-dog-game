@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {Game} from './game';
+import {byId, chapters, finales} from '../src/game/campaign/catalog';
+import {zone} from '../src/game/worldspace';
 
 async function village(g:Game) {
   await g.open(3,{fresh:true});
@@ -99,6 +101,71 @@ test('children light the stage, play music and fire the last rocket to reach the
   expect((await read(g)).chapter).toBe(6);
   expect(await page.evaluate(()=> (window as any).__silly.startQuest(0,'train'))).toBe(true);
   g.expectNoErrors();
+});
+
+test('one child accepts and plays all five finales in order, starting at each invitation',async({page})=>{
+  const g=new Game(page);
+  await village(g);
+  async function visit(area:number,x:number,z:number,y=.95,wait=.6) {
+    await g.teleport(0,zone(area).x+x,y,zone(area).z+z);
+    await g.seconds(wait);
+  }
+  async function call() {
+    await g.tap('KeyR');
+    await g.seconds(.25);
+  }
+  for(const [i,areas] of chapters.entries()){
+    // Supply just this chapter's prerequisite stars. Enter each finale on foot
+    // and use the actual inputs, including the double jump in the chick quest.
+    await page.evaluate(areas=>{
+      const api=(window as any).__silly, s=api.useCampaign.getState();
+      const stars=areas.flatMap(a=>api.activities.filter((q:any)=>q.kind==='local'&&q.area===a).slice(0,3).map((q:any)=>q.id));
+      api.useCampaign.setState({done:[...s.done,...stars]});
+    },areas);
+    const id=finales[i],spot=byId.get(id)!.steps[0];
+    await visit(spot.area,0,0);
+    await visit(spot.area,spot.x,spot.z,1,3.3);
+    await call();
+    expect((await read(g)).players[0].active).toBe(id);
+    if(id==='bear'){
+      await call();
+      for (const [x,z] of [[-9,14],[-5,17],[-1,14]]){
+        await visit(-5,x,z);await g.tap('Space');await g.seconds(.35);
+      }
+      await visit(-1,-8.5,21);await call();
+    }else if(id==='kite'){
+      await visit(-3,4,16);await g.tap('KeyQ');await g.seconds(.25);
+      for(const [x,z] of [[9,10],[13,14],[17,10]])await visit(-9,x,z);
+      for(const x of [4,9,14])await visit(-7,x,18);
+      await g.tap('Space');await g.seconds(.6);
+    }else if(id==='chick'){
+      await visit(-1,0,20);await g.tap('Space');await g.seconds(.62);
+      await visit(-1,0,-21);await g.tap('Space');await g.seconds(.28);
+      await g.tap('Space');await g.seconds(.48);
+      await visit(-6,0,0);await visit(-6,30,-43,11);await call();
+      await visit(-1,0,20);await g.tap('Space');await g.seconds(.62);
+      await visit(-5,-7,-7);
+    }else if(id==='lights'){
+      for (const [a,x,y,z] of [[-7,40.5,6.8,-22.67],[-8,-27,3.7,17],[-4,30,7.65,-31.9]]){
+        await visit(a,0,0);await visit(a,x,z,y+.4);await call();
+      }
+    }else if(id==='feast'){
+      for(let j=0;j<14&&!(await read(g)).players[0].progress.feast;j++){
+        const {x,z}=await target(g);
+        await g.teleport(0,x,1,z);await g.seconds(.52);
+      }
+      await visit(-2,9,-7);
+      for(let j=0;j<26&&(await read(g)).players[0].progress.feast===1;j++){
+        if((await target(g)).ready)await call();
+        await g.seconds(.24);
+      }
+      for(const x of [-38,-34,-30]){await visit(-1,x,19);await call();}
+    }
+    const s=await read(g);
+    expect(s.chapter,id).toBe(i+2);
+    expect(s.done).toContain(id);
+    g.expectNoErrors();
+  }
 });
 
 test('four children can keep separate routes across several split-screen reunions',async({page})=>{

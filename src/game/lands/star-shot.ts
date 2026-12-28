@@ -1,5 +1,10 @@
 import type { Species } from '../config';
 
+// Shared by the booth and the park guide, in fairground coordinates.
+export function atDuckBooth(x: number, y: number, z: number) {
+  return Math.abs(x) < 5.9 && z >= -9 && z <= -2.27 && y < 3;
+}
+
 // The second round has a non-blocking bonus melody. A miss or another
 // child's throw in a different lane never resets the shared note.
 export const melody = [-3.6, 3.6, 0] as const;

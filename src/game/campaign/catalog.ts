@@ -1,6 +1,6 @@
 // Coordinates are local to the district, heights are relative to the park floor.
 // This data also supplies the offline statistics allowlist. Keep it free of runtime imports.
-export type Action = 'call' | 'carry' | 'jump' | 'build' | 'catch' | 'play' | 'run' | 'race' | 'surf' | 'ride' | 'story' | 'lights' | 'music' | 'fireworks';
+export type Action = 'call' | 'carry' | 'jump' | 'build' | 'catch' | 'play' | 'run' | 'race' | 'surf' | 'ride' | 'toss' | 'story' | 'lights' | 'music' | 'fireworks';
 export type Step = { area:number; x:number; z:number; y:number; action:Action; icon:string; hint:string };
 export type ActivityDefinition = {
   id:string; area:number; title:string; icon:string; kind:'local'|'finale'|'extra'; steps:Step[];
@@ -34,7 +34,7 @@ quest('vet','Een zere poot','🩹',
   v(-28,29,'run','🐾','Loop samen een proefrondje'),v(-22,34,'play','💗','Luister naar zijn hartje'));
 
 quest('lambs','Lammetjes in het gras','🐑',
-  f(9,10,'catch','🐑','Vang de lammetjes'),f(21,15,'carry','🌿','Neem vers gras mee'),
+  f(5,11,'catch','🐑','Vang de lammetjes'),f(21,15,'carry','🌿','Neem vers gras mee'),
   f(26,7,'run','🐾','Leid de kudde naar het hek'),f(14,-6,'call','🐑','Roep moeder schaap'));
 quest('chicks','Kuikens op een rij','🐥',
   f(-17,9,'carry','🌽','Haal maïs voor de kuikens'),f(-7.5,.5,'race','🐥','Speel de Hooibaalsprint'),
@@ -136,7 +136,7 @@ quest('bumper','Botsbalbeker','⚽',
   k(14,16,'build','🥅','Bouw het doel'),k(25,11,'catch','⚽','Vang de botsballen'),
   k(-13.22,-23,'ride','🚗','Stap in en stuur je botsauto'));
 quest('ducks','De eendenvijver','🦆',
-  k(-12,-14,'carry','🎣','Neem je hengel mee'),k(-17,-24,'catch','🦆','Vang de eendjes'),
+  k(-12,-14,'carry','🥎','Haal je werpbal'),k(0,-5.7,'toss','🦆','Mik op een eendje en gooi'),
   k(-26,-13,'call','🦆','Roep de moeder'));
 quest('coaster','De grote achtbaan','🎢',
   k(12,-13,'carry','🎟️','Pak je kaartje'),k(23,-22,'build','🎢','Verbind de rails'),
@@ -198,6 +198,6 @@ quest('rocket','Reis naar de sterren','🚀',
 quest('hotel','Het grote dierenhotel','🐾',
   v(22,41,'build','🛏️','Maak de logeerkamers'),f(21,15,'carry','🐑','Breng een lammetje mee'),t(19,22,'play','🦉','Zing de uil in slaap'),
   w(20,25,'catch','🐭','Red de muisjes'),d(21,23,'jump','🦕','Speel met de dino'),i(-22,27,'run','🐧','Waggel met de pinguïn'),
-  k(-17,-24,'catch','🦆','Breng de eendjes mee'),m(-26,18,'play','🐇','Zing voor het konijn'),b(10,-29,'call','🐠','Nodig de vissen uit'));
+  k(0,-5.7,'toss','🦆','Raak een eendje voor het hotel'),m(-26,18,'play','🐇','Zing voor het konijn'),b(10,-29,'call','🐠','Nodig de vissen uit'));
 export const byId = new Map(activities.map(q=>[q.id,q]));
 export const label = (id:string) => 'Parkfeest · ' + byId.get(id)!.title;

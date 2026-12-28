@@ -1,4 +1,6 @@
 import {recordPlay} from '../playStats';
+import { advance, useCampaign } from '../campaign/state';
+import { byId } from '../campaign/catalog';
 import { FairArcade } from './FairArcade';
 import { FairRides } from './FairRides';
 import { FairWalk } from './FairWalk';
@@ -17,14 +19,14 @@ import { discover, useBook } from '../village/book';
 import { picnicCue } from '../village/market-models';
 import { mallard } from '../village/playtime-models';
 import { useSeeThrough } from '../world/seeThrough';
-import { melody, newSong, onStar, chime } from './star-shot';
+import { atDuckBooth, melody, newSong, onStar, chime } from './star-shot';
 import { booth, starPad, shootingStar, duckRainbow, boothBall, carousel, colours, drum, fairCup, fairground } from './fair-art';
 
 const tau = Math.PI * 2;
 const active = (p: PlayerRuntime) => !p.bot && !p.asleep && !useGame.getState().players.find((q) => q.slot === p.slot)?.picking;
 const input = (p: PlayerRuntime) => getInput(p.source as SourceId);
 
-type Toss = { by: PlayerRuntime; start: number; from: T.Vector3; landing: T.Vector3; target: number; bonus: boolean; trick: boolean };
+type Toss = { by: PlayerRuntime; start: number; from: T.Vector3; landing: T.Vector3; target: number; bonus: boolean; trick: boolean; quest?: {id:string; index:number} };
 const dots = [0.2, 0.4, 0.6, 0.8];
 function trajectory(out: T.Vector3, from: T.Vector3, to: T.Vector3, t: number) {
   out.copy(from).lerp(to, t);
@@ -95,7 +97,7 @@ function DuckPond() {
       obj.rotation.set(0.34 * dip, 0.29 * Math.cos(wave), 0.08 * Math.sin(2 * wave));
     });
     const linedUp = [...players.values()].filter(
-      (p) => active(p) && canBoard(p) && Math.abs(p.position.x) < 5.9 && p.position.z >= -9 && p.position.z <= -2.27 && p.position.y < 3
+      (p) => active(p) && canBoard(p) && atDuckBooth(p.position.x, p.position.y, p.position.z)
     );
     // After the ordinary prize, throw from three star pads in any
     // number of rounds. Everyone can still throw at the ducks as usual.
@@ -188,8 +190,12 @@ function DuckPond() {
         }
       }
       recordPlay('Eendjes','attempt');
+      const kid = useCampaign.getState().players[p.slot];
+      const id = kid?.active;
+      const index = id ? kid.progress[id] ?? 0 : 0;
       s.flights.set(p.slot, {
         by: p,
+        quest: id && byId.get(id)?.steps[index]?.action === 'toss' ? {id,index} : undefined,
         start: now,
         from: from.clone(),
         landing: landing.clone(),
@@ -226,6 +232,7 @@ function DuckPond() {
       }
       playXylo(s.hit.size + 1, f.landing);
       if (players.get(slot) === f.by) {
+        if (f.quest) advance(slot, f.quest.id, f.quest.index);
         s.helped.add(f.by);
         discover('carnival', slot);
         rumble(f.by.source as SourceId, 0.35, 0.42, 110);
