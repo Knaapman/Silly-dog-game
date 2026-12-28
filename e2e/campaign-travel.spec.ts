@@ -87,8 +87,13 @@ test('a portrait atlas shows local tasks and keeps the selected child on the gro
   await page.locator('[data-place=quests]').click();
   await expect(page.locator('[data-activity]')).toHaveCount(5);
   await expect(page.locator('[data-activity=post]')).toBeInViewport();
+  await expect(page.getByLabel('Naar de finale')).toContainText('Feest voor Beer');
+  await expect(page.getByLabel('Naar de finale')).toBeInViewport({ratio:1});
+  const overview=page.getByLabel('Alle avonturen');
+  expect(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await page.getByLabel('Volgende avonturen').click();
   await expect(page.locator('[data-activity=apples]')).toBeInViewport();
+  await expect(page.getByLabel('Naar de finale')).toContainText('Spetterbaai');
   await page.getByLabel('Alle avonturen').click();
   await expect(page.locator('[data-quest=story1]')).toBeDisabled();
   await page.getByLabel('Volgende avonturen').click();

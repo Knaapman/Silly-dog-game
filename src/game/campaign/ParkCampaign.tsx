@@ -28,7 +28,7 @@ import { choicesForPark, countArea, invitation, localPoint, publish, type Hint }
 
 const gold='#ffc538', mint='#53ecbc', blue='#50cafa';
 const actionLine:Partial<Record<Step['action'],string>>={
-  build:'Druk in het groen', catch:'Raak de bewegende ster', play:'Loop op het lichtje',
+  build:'Druk in het groen', catch:'Vang het plaatje', play:'Loop op het lichtje',
   jump:'Spring op de ster', run:'Volg de poortjes'
 };
 function ticketCard(){

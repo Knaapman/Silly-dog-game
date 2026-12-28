@@ -276,7 +276,7 @@ export function Atlas() {
   const tabsForWalk = world.length + 1;
   const resumeStart = tabsForWalk + 1;
   const portrait = window.matchMedia('(max-aspect-ratio:4/5)').matches;
-  const columns = quests ? (portrait ? 2 : 4) : portrait ? 2 : home ? 5 : 4;
+  const columns = quests ? (portrait ? 2 : spread?.area ? 3 : 4) : portrait ? 2 : home ? 5 : 4;
   function set(n: number) {
     moved.current = true;
     cursor.current = n;
@@ -725,9 +725,22 @@ export function Atlas() {
                 </span>
                 {done && <Mark />}
               </button>
-            ))}
-          </div>
-        ) : park ? (
+              ))}
+              {spread?.area && spread.cards.length===5 ? (
+                <div className="chapter-goals" aria-label="Naar de finale">
+                  <strong>🔒 {activities.find(q=>q.id===finales[chapter-1])?.title}</strong>
+                  <span>Kies er drie per gebied</span>
+                  {districts[chapter-1].map(area=>{
+                    const count=activities.filter(q=>q.kind==='local'&&q.area===area&&done.includes(q.id)).length;
+                    return <div key={area}>
+                      <span>{zone(area).name}</span>
+                      <b aria-label={Math.min(count,3)+' van 3'}>{'★'.repeat(Math.min(count,3))}<i>{'☆'.repeat(Math.max(0,3-count))}</i></b>
+                    </div>;
+                  })}
+                </div>
+              ) : null}
+            </div>
+          ) : park ? (
           <div className="destinations park-cards">
             {parkCards.map(([id, label], i) => (
               <button
@@ -852,7 +865,7 @@ export function Atlas() {
             ) : quests ? (
               <>
                 <button aria-label="Vorige avonturen" onClick={() => flip(sheet - 1)}>‹</button>
-                <button aria-label="Alle avonturen" onClick={() => flip(0)}>{sheet ? 'Overzicht' : 'Avonturen'}</button>
+                  <button className="chapter" aria-label="Alle avonturen" onClick={() => flip(0)}>{sheet ? 'Overzicht' : 'Avonturen'}</button>
                 {sheet + 1} / {pages}
                 <button aria-label="Volgende avonturen" onClick={() => flip(sheet + 1)}>›</button>
                 {pad && <PadHint side="up" />}
