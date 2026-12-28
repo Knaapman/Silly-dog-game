@@ -82,16 +82,28 @@ export function floor(slot: number, theme: number, discoveries: number) {
 export function wall(theme: number, slot: number) {
   const t = new Toys();
   const [trim, cover, accent] = THEMES[theme];
-  t.block(trim, [0, 2.14, -4.59], [11.72, 4.29, 0.31], 0.13);
-  t.block(cover, [0, 2.13, -4.43], [11.41, 4.04, 0.13]);
-  for (let i = -9; i <= 9; i++) t.block(accent, [i * 0.587, 1.994, -4.36], [0.131, 3.85, 0.022]);
-  t.block(ivory, [0, 0.55, -4.29], [11.51, 1.1, 0.16]);
-  t.block(trim, [0, 1.08, -4.207], [11.51, 0.19, 0.16]);
+  // The right window opens into the garden room. A wide passage allows
+  // even a giant animal to come and go without jumping over a wall.
+  for (const [x,w] of [[-1.76,8.2],[5.53,.66]]) {
+    t.block(trim, [x, 2.14, -4.59], [w, 4.29, 0.31], 0.13);
+    t.block(cover, [x, 2.13, -4.43], [w-.15, 4.04, 0.13]);
+    t.block(ivory, [x, 0.55, -4.29], [w-.08, 1.1, 0.16]);
+    t.block(trim, [x, 1.08, -4.207], [w-.08, 0.19, 0.16]);
+  }
+  for (let i = -9; i <= 3; i++) t.block(accent, [i * 0.587, 1.994, -4.36], [0.131, 3.85, 0.022]);
+  for (const x of [2.34,5.2]) t.block(ivory,[x,1.96,-4.32],[.17,3.92,.26],.052);
+  t.block(cover,[3.77,3.87,-4.54],[3.1,.71,.37],.09);
+  t.block(ivory,[3.77,3.54,-4.34],[3.1,.169,.23],.039);
+  t.block(PLAYER_COLORS[slot],[3.77,.091,-4.58],[2.77,.08,1.61],.04);
+  for(const s of [-1,1]) t.block(ivory,[3.77+s*.289,.139,-4.58],[.79,.019,.192],0,[0,-s*.56,0]);
   for (const d of [-1, 1]) {
     const x = d * 3.95;
     t.block(cover, [d * 5.74, 1.05, -3.39], [0.29, 2.1, 2.39], 0.08);
     t.block(trim, [d * 5.74, 2.11, -3.39], [0.42, 0.19, 2.48], 0.067);
     t.egg(gold, [d * 5.74, 2.22, -2.27], [0.23, 0.23, 0.23]);
+    t.block(trim, [d * 2.9, 4.356, -4.38], [5.86, 0.46, 1.08], 0.08, [0, 0, -d * 0.076]);
+    t.block(ivory, [d * 2.91, 4.238, -3.819], [5.89, 0.119, 0.1], 0, [0, 0, -d * 0.076]);
+    if (d > 0) continue;
     t.block(trim, [x, 2.72, -4.295], [2.5, 2.38, 0.164], 0.08);
     t.block(ivory, [x, 2.72, -4.19], [2.34, 2.24, 0.148], 0.066);
     t.block('#69caee', [x, 2.72, -4.1], [2.08, 1.96, 0.09]);
@@ -100,8 +112,6 @@ export function wall(theme: number, slot: number) {
     t.block(ivory, [x, 2.72, -3.967], [0.102, 2.02, 0.075]);
     t.block(ivory, [x, 2.74, -3.941], [2.19, 0.103, 0.08]);
     t.block(ivory, [x, 1.61, -4.05], [2.57, 0.14, 0.427], 0.065);
-    t.block(trim, [d * 2.9, 4.356, -4.38], [5.86, 0.46, 1.08], 0.08, [0, 0, -d * 0.076]);
-    t.block(ivory, [d * 2.91, 4.238, -3.819], [5.89, 0.119, 0.1], 0, [0, 0, -d * 0.076]);
   }
   t.block(oak, [0, 2.414, -4.22], [4.3, 3.31, 0.27], 0.12);
   t.block(gold, [0, 2.414, -4.059], [4.18, 3.19, 0.131], 0.06);

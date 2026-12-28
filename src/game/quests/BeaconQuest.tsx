@@ -1,3 +1,4 @@
+import { finishClassic, onQuest } from '../campaign/state';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { advanceBeacon, useBeacon } from './BeaconProgress';
@@ -40,7 +41,7 @@ function Guide({ slot, target, anchor }: { slot: number; target: Point; anchor: 
   useEffect(() => () => icon.dispose(), [icon]);
   useGameFrame(() => {
     const p = players.get(slot);
-    ref.current.visible = !!p && !p.asleep && !racing.has(p);
+    ref.current.visible = !!p && onQuest(slot,'lights') && !p.asleep && !racing.has(p);
     if (!ref.current.visible || !p) return;
     ref.current.position.copy(p.position);
     const close = ready(p, target);
@@ -156,6 +157,7 @@ export function BeaconQuest({ anchor }: { anchor: number }) {
     if (stage !== useBeacon.getState().stage || useBeacon.getState().paused) return;
     for (const child of roster) {
       const p = players.get(child.slot);
+      if (!onQuest(child.slot,'lights')) continue;
       if (!p || child.bot || child.picking || p.asleep || racing.has(p) || !ready(p, target) || !getInput(p.source as SourceId).pressed.noise) continue;
       ring(target, { color: target.color, radius: 4 });
       playBell(p.position);
@@ -165,6 +167,7 @@ export function BeaconQuest({ anchor }: { anchor: number }) {
         playCheer();
       }
       advanceBeacon(stage);
+      if(stage===3) finishClassic('lights');
       break;
     }
   });

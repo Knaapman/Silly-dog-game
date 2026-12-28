@@ -142,9 +142,9 @@ function Room({ slot, room, sign, adopt }: { slot: number; room: Bedroom; sign: 
       const dx = p.position.x - x,
         dz = p.position.z - roomZ;
       if (p.bot || p.asleep || Math.abs(dx) > 7) continue;
-      if (dz < -4.7 && dz > -12) rear.current.visible = false;
+      if (dz < -4.7 && dz > -15) rear.current.visible = false;
       if (Math.abs(dz) > 5.1 || !canBoard(p) || game.players.find((a) => a.slot === p.slot)?.picking) continue;
-      if (Math.hypot(dx - 3.76, dz + 2.67) < 1.22) squeeze = true;
+      if (Math.hypot(dx - 4.68, dz + 1.42) < 1.22) squeeze = true;
       // Visiting siblings can start a pillow concert but never redecorate.
       if (
         p.grounded &&
@@ -212,14 +212,16 @@ function Room({ slot, room, sign, adopt }: { slot: number; room: Bedroom; sign: 
       <mesh ref={toy} geometry={plush} position={[-3.76, 0.79, -2.64]} rotation-y={0.29} scale={1.61}>
         <meshLambertMaterial vertexColors />
       </mesh>
-      <mesh ref={furniture} geometry={piece} position={[3.76, 0.074, -2.67]} rotation-y={-0.25} scale={1.36}>
+      <mesh ref={furniture} geometry={piece} position={[4.68, 0.074, -1.42]} rotation-y={-0.25} scale={1.25}>
         <meshLambertMaterial vertexColors />
       </mesh>
       <mesh ref={prompt} visible={false} geometry={sign} scale={1.38} rotation={[-0.59, 0.04, 0.16]}>
         <meshBasicMaterial vertexColors />
       </mesh>
       <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider position={[0, 2.12, -4.59]} args={[5.86, 2.13, 0.185]} />
+        <CuboidCollider position={[-1.76, 2.12, -4.59]} args={[4.1, 2.13, 0.185]} />
+        <CuboidCollider position={[5.53, 2.12, -4.59]} args={[.33, 2.13, .185]} />
+        <CuboidCollider position={[3.77, 3.87, -4.59]} args={[1.43, .37, .185]} />
         {[-1, 1].map((side) => (
           <CuboidCollider key={side} position={[side * 5.74, 1.05, -3.39]} args={[0.145, 1.05, 1.195]} />
         ))}

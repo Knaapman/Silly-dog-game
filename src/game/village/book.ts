@@ -1,3 +1,5 @@
+import {resetCampaign} from '../campaign/state';
+import { resetStreet } from '../expansion/keepsakes';
 import { clearHomes } from '../play/Companions';
 import { clearClub } from '../play/club-rewards';
 import { clearDrawings } from '../drawing/gallery';
@@ -16,11 +18,10 @@ import { players } from '../runtime';
 import { create } from 'zustand';
 import { gameNow } from '../clock';
 import { loadJson, removeKey, saveJson } from '../storage';
-import { playCollect, playFanfare } from '../audio';
+import { playCollect } from '../audio';
 import { useProgress } from '../progress';
 import type { Species } from '../config';
 
-export const DREAM_COST = 6;
 export const keepsakes = {
   cat: ['Post voor jou!', 'Vang de poes met de brief op straat.'],
   wake: ['Opa is wakker!', 'Loop naar opa in zijn stoel.'],
@@ -84,7 +85,7 @@ export function readAlbums(raw: unknown): Record<number, Find[]> {
   const source = raw && typeof raw === 'object' ? (raw as Record<number, unknown>) : {};
   return Object.fromEntries([0, 1, 2, 3].map((i) => [i, readFinds(source[i])]));
 }
-type Moment = { id: Find; slot: number; slots:number[]; at: number; unlocked: boolean; shared: boolean };
+type Moment = { id: Find; slot: number; slots:number[]; at: number; shared: boolean };
 type Book = {
   found: Find[];
   personal: Record<number, Find[]>;
@@ -118,6 +119,8 @@ export const useBook = create<Book>((set) => ({
     resetBeacon();
     resetChick();
     resetStories();
+    resetCampaign();
+    resetStreet();
     removeKey('home:v1');
     for (const id of finds) removeKey('memory:' + id);
     pending.length = 0;
@@ -125,7 +128,6 @@ export const useBook = create<Book>((set) => ({
   }
 }));
 
-export const dreamOpen = () => useBook.getState().found.length >= DREAM_COST;
 const pending: Moment[] = [];
 export function discover(id: Find, slot: number) {
   const b = useBook.getState();
@@ -145,7 +147,7 @@ export function discover(id: Find, slot: number) {
   // Show one celebration even if all four seats are credited by the same event.
   // Keep the original timestamp so additional helpers don't prolong the banner.
   const together=previous && previous.id===id && at>=previous.at && at-previous.at<450;
-  const shot={id,slot,at,unlocked:shared && found.length===DREAM_COST,shared,slots:[slot]};
+  const shot={id,slot,at,shared,slots:[slot]};
   const last=together ? {...previous,slots:[...previous.slots,slot]} : shot;
   useBook.setState({ found, personal, last, ...(clear ? { target: null, owner: null } : {}) });
   saveJson(albumKey, personal);
@@ -153,10 +155,7 @@ export function discover(id: Find, slot: number) {
     saveJson(key, found);
     if (found.length % 3 === 0) useProgress.getState().addStar();
   }
-  if (!together) {
-    if (last.unlocked) playFanfare();
-    else playCollect();
-  }
+  if (!together) playCollect();
   const player = players.get(slot);
   if (player && !player.bot) rumble(player.source as SourceId, 0.08, 0.23, 85);
   pending.push(shot);

@@ -8,6 +8,7 @@ test('a friend calls for a pail, then keeps a shared carrot growing', async ({ p
   await game.seconds(0.55);
   await game.join('kb2');
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=beach]').click();
   await game.seconds(1);
   await game.teleport(0, 11.68, 1, 3.94);
@@ -26,6 +27,7 @@ test('a friend calls for a pail, then keeps a shared carrot growing', async ({ p
   expect(await owners()).toEqual([true, true]);
   await expect(catchHint).toHaveCount(0);
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=farm]').click();
   await game.seconds(1);
   const golden = () => page.evaluate(() => (window as any).__silly.scene.getObjectByName('Carrot 0').geometry.name === 'Golden carrot');

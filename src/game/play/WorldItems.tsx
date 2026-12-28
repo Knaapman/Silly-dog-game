@@ -77,7 +77,12 @@ const places: [number, number, number, Kind][] = [
   [-8, -11, 3, 'bear'],
   [-9, 7, 5, 'balloon'],
   // Pockets restore by index. The patient's slot stays fixed between invitations.
-  [parkPlaces.bear.id, parkPlaces.bear.x, parkPlaces.bear.z, 'rescue']
+  [parkPlaces.bear.id, parkPlaces.bear.x, parkPlaces.bear.z, 'rescue'],
+  // Keep the original indexes. These groceries go through the same kitchen,
+  // delivery, and carry interactions as fruit picked elsewhere in the park.
+  [-1, -25.4, 41, 'apple'],
+  [-1, -23, 41, 'carrot'],
+  [-1, -20.6, 41, 'apple']
 ];
 const forward = (p: PlayerRuntime) => new T.Vector3(Math.sin(p.facing), 0, Math.cos(p.facing));
 export function useCargo(unit: Carrier, id: string, capacity: number, rear: number) {

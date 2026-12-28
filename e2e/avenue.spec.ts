@@ -2,12 +2,13 @@ import { test, expect } from '@playwright/test';
 import { Game } from './game';
 import { lanes, sidePaths, branches } from '../src/game/lands/park-plan';
 import { zones } from '../src/game/worldspace';
+import { bridgeDeck } from '../src/game/festival/bridge';
 
 // Start on the farm side. The original north exit was behind a solid bedroom
 // wall, and walking the middle of the painted lane ran straight into the bus.
 test('walk from the south approach past the station to the mountain and back without jumping', async ({ page }) => {
   const g = new Game(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&fixture=complete');
   await page.waitForFunction(
     () => typeof (window as any).__silly?.step === 'function' && !!(window as any).__silly?.scene?.getObjectByName('World De buurt')
   );
@@ -40,7 +41,7 @@ test('walk from the south approach past the station to the mountain and back wit
 
 test('all nine districts have room for a dog on the painted approaches', async ({ page }) => {
   const g = new Game(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&fixture=complete');
   await page.waitForFunction(() => !!(window as any).__silly?.world && typeof (window as any).__silly?.step === 'function');
   await g.state("g=>g.start('kb1',false,-1)");
   await page.evaluate(() => {
@@ -54,14 +55,17 @@ test('all nine districts have room for a dog on the painted approaches', async (
     await g.teleport(0, area.x, 1, area.z);
     await g.seconds(0.25);
     await g.seconds(0.65);
-    const points = paths.filter(([x, z]) => Math.abs(x - area.x) <= area.w / 2 + 6 && Math.abs(z - area.z) <= area.h / 2 + 6);
+    // Test the same headroom at every painted point, relative to the
+    // walking surface. Otherwise a raised road is mistaken for a wall.
+    const points = paths.filter(([x, z]) => Math.abs(x - area.x) <= area.w / 2 + 6 && Math.abs(z - area.z) <= area.h / 2 + 6)
+      .map(([x,z]) => [x, z, bridgeDeck(x,z)]);
     const result = await page.evaluate(
       ({ points, name }) => {
         const s = (window as any).__silly;
         const shape = new s.rapier.Ball(0.65);
         const blocked: number[][] = [];
-        for (const [x, z] of points) {
-          s.world.intersectionsWithShape({ x, y: 0.98, z }, { x: 0, y: 0, z: 0, w: 1 }, shape, (c: any) => {
+        for (const [x, z, deck] of points) {
+          s.world.intersectionsWithShape({ x, y: deck + 0.98, z }, { x: 0, y: 0, z: 0, w: 1 }, shape, (c: any) => {
             if (!c.isSensor() && c.parent()?.isFixed()) blocked.push([x, z]);
             return true;
           });

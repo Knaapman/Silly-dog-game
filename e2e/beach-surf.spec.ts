@@ -9,6 +9,7 @@ test('Spetterbaai: two surfers can board, dive, jump and leave independently', a
   await g.seconds(0.62);
   await g.join('kb2');
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=beach]').click();
   await g.seconds(1);
   await g.teleport(0, channel - 1.6, 1, pier);

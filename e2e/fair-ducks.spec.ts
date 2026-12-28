@@ -3,7 +3,7 @@ import { Game } from './game';
 
 test('fair booth: each press throws once, and the five ducks require timing and sideways movement', async ({ page }) => {
   const g = new Game(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&fixture=complete');
   await page.waitForFunction(() => !!(window as any).__silly?.scene?.getObjectByName('World De buurt') && !!(window as any).__silly.step);
   await g.state("g=>g.start('kb1',false,-8)");
   await page.waitForFunction(() => !!(window as any).__silly.scene.getObjectByName('Vijvereendjes'));

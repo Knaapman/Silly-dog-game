@@ -61,7 +61,10 @@ Successful attempts gently return it to baseline. This is tracked in memory per 
 
 Try steering the supermarket trolley while a passenger tosses apples, bringing three chicks home,
 collecting flowers on the dinosaur, or building a rocket out of blocks. Every new outing can be played
-solo. The six-discovery gate to Dreamland accepts any six different photos.
+solo. Complete three different adventures in each district and then the chapter finale to open
+the next group of districts. Dreamland opens after the three beacons. Photos are optional.
+Choose an area on the map for directions. After the first visit everyone can travel there directly.
+In split screen the player who opened the map travels alone unless they select **Samen op reis**.
 
 ## The original park
 

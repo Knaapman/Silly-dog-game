@@ -1,4 +1,5 @@
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
+import { finishRide } from '../expansion/rides';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { playBell, playSquawk, playSplash, playTwinkle, playXylo } from '../audio';
@@ -128,6 +129,7 @@ function Ferry({ route }: { route: (typeof coast.docks)[number] }) {
       if (s.crew.size) playTwinkle(g.position);
       for (const p of s.crew.keys()) {
         p.hold(null);
+        if (!s.far && route.start[0] < 0) finishRide(p,'boat');
         s.arrived.add(p);
       }
       s.crew.clear();

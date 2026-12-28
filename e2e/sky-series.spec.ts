@@ -5,7 +5,7 @@ import { Game } from './game';
 
 test('finish a series, ride a moving wagon, dodge apples and replay the middle lane', async ({ page }) => {
   const g = new Game(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&fixture=complete');
   await page.waitForFunction(() => !!(window as any).__silly?.scene?.getObjectByName('World De buurt') && !!(window as any).__silly.step);
   await page.evaluate(() => (window as any).__silly.useSettings.getState().set({ quality: 'low', buddy: false }));
   await g.state("g=>g.start('kb1',false,-1)");

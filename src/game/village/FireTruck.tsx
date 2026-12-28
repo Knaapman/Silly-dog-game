@@ -1,4 +1,5 @@
 import {water as splashPlay} from '../play/WorldItems';
+import { finishRide, useRideSpot } from '../expansion/rides';
 import {globalVector} from '../worldspace';
 import {localPoint} from '../worldspace';
 import {worldPoint} from '../worldspace';
@@ -66,6 +67,7 @@ export function FireTruck() {
   const dashboard = useRef<T.Sprite>(null);
   useEffect(() => () => panel.texture.dispose(), [panel]);
   const s = useMemo(makeTruck, []);
+  useRideSpot('fire',s);
   const shape = useMemo(() => new rapier.Cylinder(0.75, 1.3), [rapier]);
   useEffect(() => {
     debugInfo.fireTruck = s;
@@ -236,6 +238,7 @@ export function FireTruck() {
     if (wheel && !changed && (call || (t > s.readyAt && ongoing))) {
       s.spray = t + 0.66;
       s.demo = 0;
+      if (call) for (const p of s.riders) finishRide(p,'fire');
     }
     if (dashboard.current) {
       dashboard.current.visible = !!driver;

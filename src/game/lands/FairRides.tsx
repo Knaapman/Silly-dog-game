@@ -1,4 +1,5 @@
 import { recordPlay } from '../playStats';
+import { finishRide } from '../expansion/rides';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { gameClock, gameNow, useGameFrame } from '../clock';
@@ -228,6 +229,7 @@ function Outing({ kind }: { kind: keyof typeof centers }) {
       }
       for (const [p] of s.seats) {
         p.hold(null);
+        if (train) finishRide(p,'coaster');
         s.cool.set(p, now + 2800);
       }
       s.seats.clear();

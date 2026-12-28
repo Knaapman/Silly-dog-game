@@ -55,9 +55,10 @@ function summary({ key, counts: c, retries }: Activity) {
   if (c.replay) words.push(c.replay + '× opnieuw gespeeld');
   if (c.leave) words.push(c.leave + '× gestopt');
   if (c.retry) words.push(c.retry + '× opnieuw');
+  if (c.help) words.push(c.help + '× extra hulp');
   const frequent = Math.max(...retries);
   if (frequent > 0) words.push('deel ' + (retries.indexOf(frequent) + 1) + ' (' + frequent + '×)');
-  if (c.checkpoint) words.push(c.checkpoint + '× vlag bereikt');
+  if (c.checkpoint) words.push(c.checkpoint + (key.startsWith('Parkfeest · ') ? ' stappen klaar' : '× vlag bereikt'));
   const best = c.star3 ? 3 : c.star2 ? 2 : c.star1 ? 1 : 0;
   if (best) words.push('beste ' + '★'.repeat(best));
   return words.join(' · ');

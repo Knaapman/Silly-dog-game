@@ -3,7 +3,7 @@ import { Game } from './game';
 
 test('time the claw and the coaster horn, then drive two bumper cars and exit independently', async ({ page }) => {
   const g = new Game(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&fixture=complete');
   await page.waitForFunction(
     () => !!(window as any).__silly?.scene?.getObjectByName('World De buurt') && !!(window as any).__silly?.step
   );

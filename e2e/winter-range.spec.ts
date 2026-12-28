@@ -8,6 +8,7 @@ test('Sneeuwberg: take the chair together and ride the long forked sled down, th
   await game.seconds(0.55);
   await game.join('kb2');
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=winter]').click();
   await game.seconds(1);
   // Absolute y in the flat adventure world. The mountains in the original park use different heights.

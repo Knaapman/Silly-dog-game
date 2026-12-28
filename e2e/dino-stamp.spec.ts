@@ -9,6 +9,7 @@ test('Dinovallei: follow Stampie, flee or jump a wave and share the hidden egg',
   await g.seconds(0.6);
   await g.join('kb2');
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=dino]').click();
   await g.seconds(1);
   const visible = (id: string) => page.evaluate((name) => (window as any).__silly.scene.getObjectByName(name).visible, id);

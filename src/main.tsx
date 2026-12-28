@@ -1,3 +1,5 @@
+import { useCampaign, resumeClassic, startQuest, trackParticipants } from './game/campaign/state';
+import { activities } from './game/campaign/catalog';
 import * as playStats from './game/playStats';
 import {useSky} from './game/sky/state';
 import { useBook } from './game/village/book';
@@ -42,10 +44,13 @@ import * as finale from './game/finale';
 import * as stickers from './game/stickers';
 
 if (TEST_MODE) Math.random = seededRandom(TEST_SEED);
+trackParticipants(slot=>useGame.getState().players.some(child=>child.slot===slot&&!child.bot&&!child.asleep&&!child.picking));
+resumeClassic();
 
 if (import.meta.env.DEV || TEST_MODE) {
   // Handy for poking at the game from the browser console / automated checks.
   const w = window as unknown as { __silly?: Record<string, unknown> };
+  w.__silly = { ...w.__silly, useCampaign, startQuest, activities };
   w.__silly = { ...w.__silly, runtime, chase, terrain, layout, useBook, useClub, useStudio, useGallery, useGardens, useCinema, useJourney, useGame, useSettings, useProgress, usePhotos, useStickers, useHunt, useSkyCourse, useSledding, useCoop, useSnowman, events, guide, buddyControl, perf, input, clock, views, playlog, playStats, useSky, faults, audio, finale, stickers };
 }
 

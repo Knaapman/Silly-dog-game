@@ -55,7 +55,10 @@ function groves() {
     plants.push({ x, z, size, tree, snow: z < -55 && Math.abs(x) < 58, hue: Math.floor(rand() * 5) });
   }
   return plants.filter(({ x, z }) =>
-    !(x > -16 && x < 24 && z > -64 && z < -43) && !(Math.abs(x) < 32 && z > -39 && z < -22) &&
+    !(x > -16 && x < 24 && z > -64 && z < -43) && !(Math.abs(x) < 32 && z > -46 && z < -22) &&
+    !(Math.abs(x) < 30 && z > 26 && z < 45) &&
+    !(x > -43 && x < -25 && z > 10 && z < 24) &&
+    !(x > -55 && x < -41 && z > 4 && z < 24) &&
     !(Math.abs(x - club.x) < 8 && Math.abs(z - club.z) < 7)
   );
 }

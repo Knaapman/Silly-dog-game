@@ -1,3 +1,4 @@
+import { finishClassic, onQuest } from '../campaign/state';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { gameClock, useGameFrame } from '../clock';
@@ -54,7 +55,7 @@ export function ChickQuest({ anchor }: { anchor: number }) {
 
     const active = (slot: number) => {
       const p = players.get(slot);
-      return p && !p.bot && !p.asleep && !roster.some((child) => child.slot === slot && child.picking);
+      return p && onQuest(slot,'chick') && !p.bot && !p.asleep && !roster.some((child) => child.slot === slot && child.picking);
     };
     if (!active(carrier.current)) carrier.current = roster.find((child) => active(child.slot))?.slot ?? -1;
     const child = players.get(carrier.current);
@@ -108,6 +109,7 @@ export function ChickQuest({ anchor }: { anchor: number }) {
       else if (jumping) playXylo(stage, pos);
       else playCheep(pos);
       advanceChick();
+      if(stage===6) finishClassic('chick');
       const next = useChick.getState();
       path.current.userData.stage = next.stage;
       path.current.userData.done = next.done;
@@ -213,6 +215,7 @@ function Button({ slot, goal, stage }: { slot: number; goal: T.Vector3; stage: n
     const icon = ref.current;
     icon.visible =
       !!p &&
+      onQuest(slot,'chick') &&
       !p.asleep &&
       !racing.has(p) &&
       Math.hypot(p.position.x - goal.x, p.position.z - goal.z) < (stage === 4 ? 3.5 : 1.75) &&

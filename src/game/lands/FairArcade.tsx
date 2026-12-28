@@ -1,4 +1,5 @@
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
+import { activeRide, driveStep, finishRide, useRideSpot } from '../expansion/rides';
 import { useMemo, useRef } from 'react';
 import * as T from 'three';
 import { playBoing, playBell, playPop, playTwinkle, playWhoosh, playXylo } from '../audio';
@@ -37,6 +38,11 @@ function Bumpers() {
     []
   );
   const { x, z } = court;
+  const parking = useMemo(() => () => {
+    const free = state.cars.find(c => !c.driver) ?? state.cars[0];
+    return { x: x + free.x, z: z + free.z };
+  }, [x,z,state]);
+  useRideSpot('bumper',parking);
   useGameFrame((_, dt) => {
     if (!dt || !fleet.current || !star.current) return;
     const now = gameNow(),
@@ -122,6 +128,7 @@ function Bumpers() {
       const p = car.driver;
       if (!p) continue;
       p.hold(seat.set(x + car.x, 0.78 + 0.5 * p.size, z + car.z), false, car.yaw, car);
+      driveStep(p,'bumper',car);
       if(Math.hypot(car.x-6,car.z+6)<1.8&&now>=state.party){
        state.party=now+2200;burstConfetti(p.position,32,5);playTwinkle(p.position);
       }
@@ -241,6 +248,13 @@ function Claw({ expert }: { expert: boolean }) {
     const now = gameNow();
     if (!s.player) s.time += dt;
     const aim = clawAim(s.time, s.round, expert, s.misses);
+    // On the third try the practice machine waits above the bear for the
+    // child's own call. Keep the harder cabinet and free play unchanged.
+    if (!expert && s.misses >= 2 && (s.player ? activeRide(s.player,'claw') >= 0 :
+      [...players.values()].some(p => activeRide(p,'claw') >= 0 && Math.hypot(p.position.x-x,p.position.z-z-3.06)<2.49))) {
+      aim.x=aim.target;
+      aim.aligned=true;
+    }
     cue.current.visible = false;
     if (!s.player)
       for (const p of players.values()) {
@@ -286,6 +300,7 @@ function Claw({ expert }: { expert: boolean }) {
         playTwinkle([x, 1, z + 3]);
         burstConfetti([x, 1.5, z + 3], 26, 4);
         if (rider(p.slot) === p && live(p) && Math.hypot(p.position.x - x, p.position.z - z) < 9) {
+          finishRide(p,'claw');
           rumble(p.source as SourceId, 0.22, 0.38, 120);
         }
       } else {

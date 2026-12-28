@@ -5,7 +5,7 @@ import { Game } from './game';
 
 test('Wolkenhaven: choose the winged lift, walk forward together, see prizes before the fork', async ({ page }) => {
   const g = new Game(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&fixture=complete');
   await page.waitForFunction(
     () => !!(window as any).__silly?.scene?.getObjectByName('World De buurt') && typeof (window as any).__silly?.step === 'function'
   );
@@ -13,6 +13,7 @@ test('Wolkenhaven: choose the winged lift, walk forward together, see prizes bef
   await g.seconds(1.5);
   await g.join('kb2');
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=quests]').click();
   await expect(page.locator('[data-quest=lift]')).toHaveAttribute('data-focus', 'true');
   await expect(page.locator('[data-quest=lift]')).toContainText('4 poorten · 12 levels');

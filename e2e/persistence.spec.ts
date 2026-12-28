@@ -209,6 +209,10 @@ test('the club and an unfinished family story survive reopening and clear with t
     localStorage.setItem('silly-park:stories:v1', JSON.stringify({
       story1: { stage: 3, mask: 0 }, story2: { stage: 1, mask: 5 }, active: 'story2'
     }));
+    localStorage.setItem('silly-park:parkfeest:v1', JSON.stringify({
+      done: ['post','cart','vet','lambs','harvest','tractor','boat','dive','castle','bear','crane','robot','truck','zip','cave','owl'],
+      players: [{active:'kite',earned:['post','bear']}]
+    }));
   });
   await page.reload();
   await page.waitForFunction(() => !!(window as any).__silly?.useClub);
@@ -220,9 +224,10 @@ test('the club and an unfinished family story survive reopening and clear with t
   const cleared = await page.evaluate(() => {
     const game = (window as any).__silly;
     game.useBook.getState().reset();
-    return [game.useClub.getState().cabinet, localStorage.getItem('silly-park:play:club:v1'), localStorage.getItem('silly-park:stories:v1')];
+    return [game.useClub.getState().cabinet, localStorage.getItem('silly-park:play:club:v1'), localStorage.getItem('silly-park:stories:v1'),
+      game.useCampaign.getState().chapter, localStorage.getItem('silly-park:parkfeest:v1')];
   });
-  expect(cleared).toEqual([[], null, null]);
+  expect(cleared).toEqual([[], null, null, 1, null]);
 });
 
 test('a saved colour garden and its grown companion return after reopening the park', async ({ page }) => {

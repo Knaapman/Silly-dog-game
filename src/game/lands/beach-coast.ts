@@ -150,7 +150,7 @@ export function shallows() {
 export function reefs() {
   const m = new Model();
   for (const [x, z, r] of islands) {
-    if (x === 40 || x === -43) continue;
+    if (x === 40 || x === -43 || x === 26) continue;
     frond(m, x + r * 0.35, z - r * 0.32, 0.8 + r * 0.065);
     for (let j = 0; j < 3; j++)
       m.oval(

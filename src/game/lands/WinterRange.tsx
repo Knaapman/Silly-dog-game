@@ -1,4 +1,5 @@
 import { recordPlay } from '../playStats';
+import { finishRide } from '../expansion/rides';
 import { useMemo, useRef, useEffect } from 'react';
 import { RigidBody, CylinderCollider, CuboidCollider, TrimeshCollider, type RapierCollider } from '@react-three/rapier';
 import * as T from 'three';
@@ -189,6 +190,7 @@ function Toboggan({ lift = false, run = easy, totals }: { lift?: boolean; run?: 
         if (valid) {
           // Bonk leaves a sled. On the chair the jump button still lets you jump off.
           const dock = lift && progress >= 1;
+          if (progress >= 1) finishRide(p, lift ? 'lift' : 'sled');
           const tx = (dock ? 29.7 : x) + seatX[i] * 1.45,
             tz = (dock ? -42 : z) + seatZ[i] * 1.67;
           const height = art.elevation(tx, tz);

@@ -11,6 +11,7 @@ import { actionLabels } from '../padProfile';
 import { useProgress } from '../progress';
 import { canBoard, rider, vehicleOf, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
+import { advance } from '../campaign/state';
 import { channel, gates, pier, startSurf, surfStep, type Surfer } from './beach-surf';
 import { fish, shells, surfBoard, surfShore, surfWaves } from './beach-surf-art';
 
@@ -149,6 +150,7 @@ function SurfRider({ slot, color }: { slot: number; color: string }) {
         s.run = null;
         recordPlay('Surfen', surf.finished ? 'finish' : 'leave');
         if (!surf.finished) return;
+        advance(slot,'surf',1);
         practice(slot, surf.tricks >= 3 ? 'success' : 'retry');
         playTwinkle(p.position);
         if (surf.tricks) {

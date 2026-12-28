@@ -1,4 +1,5 @@
 import {useCargo} from '../play/WorldItems';
+import { driveStep, useRideSpot } from '../expansion/rides';
 import {worldPoint} from '../worldspace';
 import { CylinderCollider, RigidBody, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef } from 'react';
@@ -52,6 +53,7 @@ export function ShoppingCart() {
   );
   const collision = useMemo(() => new rapier.Cylinder(0.68, 1.14), [rapier]);
   useCargo(cart,'cart',3,1.55);
+  useRideSpot('cart',cart);
   const seat = useMemo(() => new T.Vector3(), []);
 
   useEffect(() => {
@@ -198,6 +200,7 @@ export function ShoppingCart() {
       const offset = i === 0 ? -0.63 : 0.62;
       seat.set(s.x + fx * offset, 0.67 + 0.5 * p.size + bob, s.z + fz * offset);
       p.hold(seat, false, s.yaw, s);
+      driveStep(p,'cart',s);
     });
 
     // A child playing by themselves can pick up the baker too.

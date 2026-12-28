@@ -9,6 +9,7 @@ test('Dromenland: walk the rainbow, light the constellation together', async ({ 
   await game.join('kb2');
   await page.evaluate(() => (window as any).__silly.useBook.setState({ found: ['wake', 'wash', 'roof', 'mud', 'ducks', 'splash'] }));
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=moon]').click();
   await game.seconds(1.2);
 

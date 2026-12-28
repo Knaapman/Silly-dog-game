@@ -4,7 +4,7 @@ import { perches } from '../src/game/lands/wildwood-canopy';
 
 test('Springbos: walk across the suspension bridge, jump and reunite a family together', async ({ page }) => {
   const g = new Game(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&fixture=complete');
   await page.waitForFunction(() => !!(window as any).__silly?.world && typeof (window as any).__silly.step === 'function');
   await g.state("g=>g.start('kb1',false,-9)");
   await g.seconds(1.5);
@@ -52,7 +52,7 @@ test('Springbos: walk across the suspension bridge, jump and reunite a family to
 
 test('one player below the owls keeps the other player’s route solid in both directions', async ({page}) => {
   const g = new Game(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&fixture=complete');
   await page.waitForFunction(() => !!(window as any).__silly?.world && typeof (window as any).__silly.step === 'function');
   await g.state("g=>g.start('kb1',false,-9)");
   await g.seconds(1.5);

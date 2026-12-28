@@ -1,19 +1,20 @@
 import type { Spot } from '../worldspace';
 import { network } from './park-plan';
+import { insideDistrict } from './access';
+import { canEnter } from '../campaign/state';
 
-// Shared control points are junctions. Keep the two locked dream entrances
-// as separate dead ends so a child is never sent through a closed gate.
-type Node = Spot & { links: Node[] };
+// Connect control points once. A route only uses nodes in open districts.
+type Node = Spot & { links: Node[]; area?: number };
 const nodes: Node[] = [];
 for (const path of network) {
   let prev: Node | undefined;
   for (const [x, z] of path) {
     let node = nodes.find((p) => p.x === x && p.z === z);
     if (!node) {
-      node = { x, z, links: [] };
+      node = { x, z, links: [], area: insideDistrict(x, z)?.id };
       nodes.push(node);
     }
-    if (prev && !(x < -110 && z < -110 && prev.x < -110 && prev.z < -110)) {
+    if (prev) {
       node.links.push(prev);
       prev.links.push(node);
     }
@@ -21,12 +22,14 @@ for (const path of network) {
   }
 }
 const dist = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
-const nearest = (p: Spot) => nodes.reduce((a, b) => (dist(p, a) < dist(p, b) ? a : b));
 
 // The route is computed once per destination, outside the render loop.
 // The arrow guides travel between districts. Near the end it points at
 // the actual feather or ledge, including when a player walks off the path.
-export function makeCompass(origin: Spot, goal: Spot) {
+export function makeCompass(origin: Spot, goal: Spot, allowed = canEnter) {
+  const accessible = nodes.filter(n => n.area === undefined || allowed(n.area));
+  const reachable = new Set(accessible);
+  const nearest = (p: Spot) => accessible.reduce((a, b) => (dist(p, a) < dist(p, b) ? a : b));
   const end = { x: origin.x + goal.x, z: origin.z + goal.z };
   const last = nearest(end);
   const cost = new Map<Node, number>([[last, 0]]),
@@ -35,6 +38,7 @@ export function makeCompass(origin: Spot, goal: Spot) {
   for (let i = 0; i < queue.length; i++) {
     const here = queue[i];
     for (const other of here.links) {
+      if (!reachable.has(other)) continue;
       const score = cost.get(here)! + dist(here, other);
       if (score >= (cost.get(other) ?? Infinity)) continue;
       cost.set(other, score);
@@ -46,8 +50,15 @@ export function makeCompass(origin: Spot, goal: Spot) {
     const p = { x: position.x + origin.x, z: position.z + origin.z };
     const direct = Math.atan2(end.x - p.x, end.z - p.z);
     if (dist(p, end) < Math.max(12, dist(last, end) + 4)) return direct;
-    const near = nearest(p);
-    if (dist(near, p) > 17 || !cost.has(near)) return direct;
+    // At the fair, a spur comes within a few metres of the through road.
+    // Prefer a downstream waypoint in that overlap, so the arrow cannot
+    // ping-pong between two adjoining paths.
+    let near = nearest(p);
+    const radius = dist(p, near) + 2.7;
+    for (const [candidate, remaining] of cost) {
+      if (dist(candidate, p) <= radius && remaining < (cost.get(near) ?? Infinity)) near = candidate;
+    }
+    if (!cost.has(near)) return direct;
     let aim = near;
     // Look past the junction when approaching it, without cutting the corner
     // of the village house or doubling back halfway along a straight section.

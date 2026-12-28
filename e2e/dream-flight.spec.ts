@@ -4,7 +4,7 @@ import { meadow, nests, roost } from '../src/game/village/dream-flight';
 
 test('Dromenland: a deliberate held jump takes off, siblings share drifting nests and reunite the flock', async ({ page }) => {
   const g = new Game(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&fixture=complete');
   await page.waitForFunction(
     () => typeof (window as any).__silly?.step === 'function' && !!(window as any).__silly?.scene?.getObjectByName('World De buurt')
   );

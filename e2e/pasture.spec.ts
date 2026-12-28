@@ -3,7 +3,7 @@ import { Game } from './game';
 
 test('Boerderij: herd the first lamb through the gate on foot, the other lambs keep playing', async ({ page }) => {
   const g = new Game(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&fixture=complete');
   await page.waitForFunction(
     () => !!(window as any).__silly?.scene?.getObjectByName('World De buurt') && typeof (window as any).__silly?.step === 'function'
   );

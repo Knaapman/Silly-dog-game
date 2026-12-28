@@ -27,12 +27,13 @@ import * as T from 'three';
 import { gameClock, useGameFrame } from '../clock';
 import { canBoard, players, type PlayerRuntime } from '../runtime';
 import { useGame } from '../store';
-import { DREAM_COST, useBook } from '../village/book';
+import { canEnter, useCampaign } from '../campaign/state';
+import { requestTrip } from '../player/rescue';
 import { playTwinkle } from '../audio';
 import { emit, type ParticleKind } from '../fx';
 import { useSettings } from '../settings';
 import { zone } from '../worldspace';
-import { crossing, gates, type Doorway } from './gates';
+import { crossing, districtGates, gates, type Doorway } from './gates';
 import { cartouche, makeFrame, makeGlass } from './portal-art';
 import { approach, cuts, forgetWindow, windows, type WindowView } from './portal-views';
 
@@ -135,8 +136,8 @@ function Arch({ door: g, anchor, locked }: { door: Doorway; anchor: number; lock
     }
   });
   return (
-    <group name={'Portal ' + titleFor(g.to)} ref={group} position={[x, 0, z]}>
-      <LevelLanes count={count} scores={levels.map((n) => best[scoreKey(g.to, n)] ?? 0).join('')} />
+    <group name={(districtGates.includes(g) ? 'Wijkpoort ' : 'Portal ') + titleFor(g.to)} ref={group} position={[x, 0, z]}>
+      {!locked && <LevelLanes count={count} scores={levels.map((n) => best[scoreKey(g.to, n)] ?? 0).join('')} />}
       <mesh geometry={art}>
         <meshLambertMaterial ref={bow} vertexColors transparent />
       </mesh>
@@ -153,17 +154,17 @@ function Arch({ door: g, anchor, locked }: { door: Doorway; anchor: number; lock
 // A home tile and the old rainbow arch remain accessible alternatives.
 // In co-op their action belongs to the child standing there. The atlas
 // is the explicit option to take the whole family along.
-const personal = new WeakMap<PlayerRuntime, number>();
-export function personalTrip(p: PlayerRuntime, to: -1 | -2) {
+export function personalTrip(p: PlayerRuntime, to: number) {
   if (useSettings.getState().split && useGame.getState().players.filter((k) => !k.bot && !k.asleep).length > 1) {
-    personal.set(p, to);
+    requestTrip(p, to, (p.slot % 2 ? 1 : -1) * .92, 6 + Math.floor(p.slot / 2) * 1.5);
     return true;
   }
   return false;
 }
 export function Portals({ anchor }: { anchor: number }) {
-  const open = useBook((s) => s.found.length >= DREAM_COST),
-    a = zone(anchor);
+  useCampaign(s => s.chapter);
+  const a = zone(anchor);
+  const returns = useMemo(() => new WeakMap<PlayerRuntime, Doorway>(), []);
   const [active, show] = useState(false);
   const [extra, setExtra] = useState(0);
   const history = useMemo(() => new WeakMap<PlayerRuntime, { x: number; z: number }>(), []);
@@ -207,6 +208,19 @@ export function Portals({ anchor }: { anchor: number }) {
         z = pos.z + a.z,
         prev = history.get(p);
       const area = skyAt(x);
+      if (area && !canEnter(area)) {
+        moveTo(p, hubX - a.x, 5 - a.z);
+        history.delete(p);
+        returns.delete(p);
+        continue;
+      }
+      if (!area) {
+        returns.delete(p);
+        for (const g of districtGates) if (canEnter(g.to) && Math.hypot(x - g.x, z - g.z) < (active ? 17 : 11)) {
+          needed = true;
+          for (let n = 2; n <= unlocked(scores, g.to); n++) retain(g.to, n);
+        }
+      }
       if (area || Math.hypot(x - lift.x, z - lift.z) < (active ? 9 : 5)) needed = true;
       if (area === -1 && (pos.y < -2 || Math.abs(x - hubX) > 18 || z < -10 || z > 14)) {
         moveTo(p, hubX - a.x, 5 - a.z);
@@ -218,7 +232,7 @@ export function Portals({ anchor }: { anchor: number }) {
       if (run?.id !== area || (area && run?.level !== level)) setRun(p.slot, area ? fresh(area, level) : undefined);
       if (area === -1) {
         for (const g of gates)
-          if (g.to !== -1 && Math.hypot(x - g.x, z - g.z) < 7) {
+          if (g.to !== -1 && canEnter(g.to) && Math.hypot(x - g.x, z - g.z) < 7) {
             for (let n = 2; n <= unlocked(scores, g.to); n++) retain(g.to, n);
           }
       } else if (area) {
@@ -226,22 +240,8 @@ export function Portals({ anchor }: { anchor: number }) {
         if (z < -68 && level < 3) retain(area, level + 1);
       }
       if (area === -1 && z > 7) approach.add(-1);
-      const destination = personal.get(p);
-      if (destination) {
-        personal.delete(p);
-        if (canBoard(p) && (destination !== -2 || open)) {
-          const b = zone(destination);
-          approach.add(destination);
-          p.position.set(b.x - a.x + (p.slot % 2 ? 1 : -1) * 0.92, 1.15, b.z - a.z + 6 + Math.floor(p.slot / 2) * 1.5);
-          body.setTranslation(p.position, true);
-          body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-          history.delete(p);
-          cuts.add(p.slot);
-          continue;
-        }
-      }
       const shift = levelX(0, level);
-      const gate = prev && crossing(prev.x - shift, prev.z, x - shift, z, pos.y);
+      const gate = prev && crossing(prev.x - shift, prev.z, x - shift, z, pos.y, area ? gates : districtGates);
       const hitX = gate && prev ? prev.x + ((x - prev.x) * (gate.z - prev.z)) / (z - prev.z) : x;
       if (prev) {
         prev.x = x;
@@ -255,7 +255,9 @@ export function Portals({ anchor }: { anchor: number }) {
       const replay = home && !next && requestReplay(p, run, dt);
       const finish = next || replay || (home && near(home.x + shift - (level < 3 ? 3 : 0), -86));
       if (!gate && !enter && !leave && !finish) continue;
+      if (gate && !canEnter(gate.to)) continue;
       const group = useSettings.getState().split ? [p] : [...players.values()].filter((q) => !q.bot && !q.asleep);
+      if (group.some(q => q !== p && Math.hypot(q.position.x - pos.x, q.position.z - pos.z) > 5)) continue;
       if (
         group.some(
           (q) =>
@@ -267,16 +269,19 @@ export function Portals({ anchor }: { anchor: number }) {
         continue;
       if (finish && group.some((q) => !useSky.getState().slots[q.slot]?.finished)) continue;
       const sameCourse = next || replay;
-      const target = leave ? undefined : sameCourse ? area : (gate?.to ?? -1);
+      const localExit = (gate?.to === -1 || (finish && !sameCourse)) && returns.get(p);
+      const target = leave || localExit ? undefined : sameCourse ? area : (gate?.to ?? -1);
       const entryLevel = gate && gate.to !== -1 ? laneFor(hitX - gate.x, unlocked(scores, gate.to)) : 1;
       const targetLevel = replay ? level : next ? level + 1 : entryLevel;
       if (target) retain(target, targetLevel);
-      const tx = leave ? lift.x : levelX(sameCourse ? home.x : (gate?.exitX ?? hubX), targetLevel);
+      const tx = localExit ? localExit.x : leave ? lift.x : levelX(sameCourse ? home.x : (gate?.exitX ?? hubX), targetLevel);
       const landing = gate?.to === -1 ? -2.8 : 0.35;
-      const tz = leave ? lift.z + 3.5 : replay || gate ? landing : enter ? 6 : 1;
+      const tz = localExit ? localExit.z + 3.2 : leave ? lift.z + 3.5 : replay || gate ? landing : enter ? 6 : 1;
       needed = true;
       if (leave) approach.add(-1);
       for (const [i, q] of group.entries()) {
+        if (gate && districtGates.includes(gate)) returns.set(q, gate);
+        else if (!sameCourse) returns.delete(q);
         const taken =
           group.length === 1 &&
           [...players.values()].some((other) => other !== q && Math.hypot(other.position.x + a.x - tx, other.position.z + a.z - tz) < 1.25);
@@ -303,6 +308,9 @@ export function Portals({ anchor }: { anchor: number }) {
       <group position={[lift.x - a.x, 0, lift.z - a.z]}>
         <Lift home={false} />
       </group>
+      {districtGates.filter(g => canEnter(g.to)).map(g => (
+        <Arch key={g.to} door={g} anchor={anchor} locked={false} />
+      ))}
       {active && (
         <DistrictModels name="Sky" x={0} z={0}>
           <group position={[hubX - a.x, 0, -a.z]} name="Sky Wolkenhaven">
@@ -312,6 +320,7 @@ export function Portals({ anchor }: { anchor: number }) {
             </group>
           </group>
           {adventures.map(({ id, name, x }, i) => {
+            if (!canEnter(id)) return null;
             const Challenge = [Forest, Temple, Mine, Fair][i];
             return levels.map((level) => {
               if (level !== 1 && !(extra & (1 << (-id + (level - 2) * 10)))) return null;
@@ -329,7 +338,7 @@ export function Portals({ anchor }: { anchor: number }) {
           {gates
             .filter((g) => g.to !== -1)
             .map((g) => (
-              <Arch key={g.to} door={g} anchor={anchor} locked={false} />
+              <Arch key={g.to} door={g} anchor={anchor} locked={!canEnter(g.to)} />
             ))}
         </DistrictModels>
       )}

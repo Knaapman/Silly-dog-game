@@ -1,6 +1,7 @@
 import {skyAt} from '../sky/state';
 import { markMoment } from '../play/moments';
 import {zone} from '../worldspace';
+import { underwater } from '../expansion/keepsakes';
 import {location,onLand} from '../worldspace';
 import {farmMud} from '../lands/farm-fields';
 import { footing, landingWeight } from './reactions';
@@ -110,8 +111,10 @@ export function waterAndMud(f: FrameCtx) {
   // over it), or splashing about in the fountain's basin
   const at=location(useJourney.getState().island,t);
   const village=at.id===VILLAGE;
-  const wl = village ? 0 : waterLevelAt(t.x, t.z);
-  const swimming = village ? inPond(at.x,at.z) && t.y<1.3 : !inAdventure() && ((isInFountain(t.x, t.z) && t.y < 1.3) || (isInWater(t.x, t.z) && s.groundY < wl - 0.1 && t.y < wl + 1.3));
+  const reef = at.id === -7 && underwater(at.x,at.z);
+  const wl = village ? 0 : reef ? 3.45 : waterLevelAt(t.x, t.z);
+  const swimming = village ? inPond(at.x,at.z) && t.y<1.3 : reef ? t.y < wl :
+    !inAdventure() && ((isInFountain(t.x, t.z) && t.y < 1.3) || (isInWater(t.x, t.z) && s.groundY < wl - 0.1 && t.y < wl + 1.3));
   const inMud = (village ? inPuddle(at.x,at.z) : at.id===-5?farmMud(at.x,at.z): !inAdventure() && isInMud(t.x, t.z)) && t.y < 1.3;
   if (swimming && !s.swimming) {
     const w = wl;

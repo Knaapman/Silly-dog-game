@@ -1,5 +1,6 @@
 import { lands, themeFor } from '../lands/themes';
-import { dreamOpen, forgetPendingPhotos, useBook } from '../village/book';
+import { forgetPendingPhotos, useBook } from '../village/book';
+import { canFastTravel } from '../campaign/state';
 import type { Arrival } from '../village/trips';
 
 // Nonnegative numbers are the original islands. Null is the big park.
@@ -122,7 +123,7 @@ export const useJourney = create<Journey>((set, get) => ({
     useProgress.getState().addStar();
   },
   visit: (island,arrival) => {
-    if (island===DREAM && !dreamOpen()) return;
+    if (island !== null && island < 0 && !canFastTravel(island)) return;
     const { passport } = get();
     if (island !== null && island!==-9 && island!==DREAM && island!==YARD && !themeFor(island) && island!==VILLAGE && (!ISLANDS[island] || island > passport.cleared)) return;
     forgetPendingPhotos();

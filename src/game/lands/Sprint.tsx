@@ -8,6 +8,7 @@ import { PLAYER_COLORS } from '../config';
 import { hintLayer, viewFor } from '../views';
 import { collectionToy, makeToys, type Toys } from './sprint-toys';
 import { aimIndex, choirOffset, comet, craneX, duet, finaleSeconds, hatchAt, newRound, playLeg, showCollection, swell } from './sprint-play';
+import {finishRace} from '../campaign/state';
 import { bestTime, courses, finish, inside, sprintStats } from './courses';
 import { inPlaySession, racing, sprintInvitation } from '../play/busy';
 import { controls, playing, take } from '../play/Interactions';
@@ -203,6 +204,7 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
       rumble(source, .12, .24, 70);
       if (s.index === points.length) {
         const score = finish(id, slot, now - s.start);
+        finishRace(slot, id, s.round.picks);
         stats.end(score);
         racing.delete(p);
         running.delete(slot);

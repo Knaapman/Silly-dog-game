@@ -113,6 +113,7 @@ test('a failed split view cannot leave a cropped frame after travelling', async 
   });
   expect(result).toMatchObject({ caught: true, cropped: false, screen: true, viewport: [0, 0, ...result.size] });
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=dino]').click();
   await game.seconds(1.2, true);
   await expect(page.getByTestId('split-frames')).toBeHidden();

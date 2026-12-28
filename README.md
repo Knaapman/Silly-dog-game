@@ -1,8 +1,8 @@
 [![Silly Park downloaden](docs/silly-park.jpg)](https://github.com/Knaapman/Silly-dog-game/releases/latest/download/Silly-Park.html)
 
-# Silly Park
+# Silly Park · Het Grote Parkfeest
 
-Kies je dier, stap samen in het reuzenrad of race van de sneeuwberg. Ontdek negen gebieden in één groot speelpark, alleen of met **maximaal vier spelers op één scherm**.
+Pluis heeft hulp nodig met de eerste uitnodiging. Kies je dier, zoek de envelop in De buurt en organiseer samen het grote parkfeest. Speel alleen of met **maximaal vier spelers op één scherm**.
 
 ## [Download Silly Park](https://github.com/Knaapman/Silly-dog-game/releases/latest/download/Silly-Park.html)
 
@@ -14,7 +14,11 @@ Het spel werkt offline. Je hebt geen account of extra software nodig.
 
 **Teken een vriendje** op de schildersezel links in [Ons clubhuis](INSTALL.md#teken-een-vriendje). Laat het met de gouden ster van het papier springen en ga samen op zoek naar de vuurvliegjes. Rechts in het clubhuis speelt de projector jullie eigen avonturen terug. Terwijl twee kinderen kijken, kunnen de anderen verder tekenen of buiten spelen.
 
-**Nieuw in het Wereldpark** · Kies **V → Avonturen** voor **Feest voor Beer**, **De vlieger** en **Ons clubhuis**. Zet je vondsten neer en verzamel samen vijf bekers. Probeer ook eens te springen met een bal of door de regenboog te rennen. [Bekijk de zes trucs en de weertips](INSTALL.md#samen-op-avontuur).
+**Hoe begin je?** Volg de kleur van je eigen dier naar de envelop. Druk bij **Speel mee!** op de bovenste actieknop, **X** op HORI of Switch en **Y** op Xbox of Stadia. Op het toetsenbord gebruik je **R** of **/**. Je mag ook een ander plaatje kiezen in **V → Avonturen**.
+
+**Vijf hoofdstukken** · Kies drie van de vijf opdrachten in elk nieuw gebied. Je begint in De buurt, op de Boerderij en in Spetterbaai. Het feest van Beer opent de Bouwplaats en Springbos. De vlieger brengt Dinovallei en Sneeuwberg binnen bereik. Na het Kuikenpad gaat de Kermis open. De Lichttocht brengt je naar Dromenland. Tot slot geef je zelf een voorstelling bij het podium.
+
+**Na het feest** · Kijk achter het podium voor zeven extra avonturen. Bouw een spoorlijn met negen stations, open een dierenhotel of breng je eigen spooklied naar het strand. De medailles aan de muur van het clubhuis groeien met jullie mee. [Bekijk de spelgids](INSTALL.md#het-grote-parkfeest).
 
 **Zie je een spoor van lichtjes?** Misschien waait opa’s hoed weg of spelen de krabben een liedje. Ontdek [elf spontane verrassingen](INSTALL.md#spontane-verrassingen) in alle negen gebieden. Help samen, in je eentje of loop gewoon door. Al begonnen? Kies op de kaart het plaatje bij **Ga verder**.
 

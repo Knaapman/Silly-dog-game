@@ -1,3 +1,4 @@
+import { finishClassic, onQuest } from '../campaign/state';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { simpleControls } from '../assist';
@@ -103,6 +104,7 @@ function Adventure({ anchor, id }: { anchor: number; id: Story }) {
     if (done) return;
     for (const p of players.values()) {
       const { slot, position } = p;
+      if (!onQuest(slot,id==='story1'?'bear':'kite')) continue;
       if (!playing(p) || p.isLaunched() || useSky.getState().slots[slot] || inPlaySession.has(p)) continue;
       let nearest = -1, distance = Infinity;
       for (let i = 0; i < targets.length; i++) {
@@ -153,6 +155,7 @@ function Adventure({ anchor, id }: { anchor: number; id: Story }) {
       playXylo(2 + nearest * 2, position);
       if (next.stage === progress.stage) continue;
       if (finishedStory(id, next)) {
+        finishClassic(id==='story1'?'bear':'kite');
         finish.time = 0;
         finish.slot = slot;
         earnTrophy(id);

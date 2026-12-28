@@ -88,7 +88,7 @@ export function cartouche(id: number, locked: boolean) {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.font = '400 87px "Lilita One",sans-serif';
-  c.fillText(locked ? '6 foto’s' : titleFor(id), 427, 154, 510);
+  c.fillText(locked ? 'Open ' + b.name : id === -1 ? 'Terug' : titleFor(id), 427, 154, 510);
   oval(106, 122, 98, 98, navy);
   oval(106, 122, 90, 90, brass);
   oval(106, 122, 82, 82, b.hue);

@@ -1,5 +1,6 @@
 import { globalVector, worldPoint } from '../worldspace';
 import { NightCharm } from '../night/Decorations';
+import { Outfit } from '../expansion/Outfit';
 import { capturePose } from '../cinema/capture';
 import { useJourney } from '../islands/journey';
 import { BallCollider, RigidBody, useRapier, type RapierCollider, type RapierRigidBody } from '@react-three/rapier';
@@ -306,6 +307,7 @@ export function Player({ info }: { info: PlayerInfo }) {
               <group position={[0, -0.6, 0]} scale={MODEL_SCALE}>
                 <AnimalModel key={species} species={species} coat={coatOf(species, coat)} hat={hat} color={color} rig={rig} />
                 <NightCharm slot={slot} species={species} />
+                {source !== 'bot' && <Outfit slot={slot} species={species} />}
               </group>
             </group>
           </group>

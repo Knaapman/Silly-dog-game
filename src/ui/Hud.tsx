@@ -1,3 +1,4 @@
+import { CampaignHud } from './CampaignHud';
 import { SkyHud } from './SkyHud';
 import { usePlayPane } from './Studio';
 import { DiscoveryBadge, Excursion, IndividualCues } from './DiscoveryBadge';
@@ -303,6 +304,7 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
         </div>
       </div>
       {local && <SkyHud />}
+      {local && pane===undefined && <CampaignHud />}
       <IndividualCues />
       <AnimalPickers />
       {!adventure && <><RainbowSky /><PartyFlash /></>}

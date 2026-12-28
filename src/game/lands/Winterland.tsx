@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { finishRide } from '../expansion/rides';
 import * as T from 'three';
 import { assistance } from '../assist';
 import { playBell, playBoing, playCheep, playGiggle, playPoof, playSlideWhistle, playTwinkle, playXylo } from '../audio';
@@ -305,6 +306,7 @@ function Sleigh() {
         p.hold(null);
         s.riders.delete(p);
         if (valid) {
+          if (u >= 1) finishRide(p,'sled');
           s.out.set(g.position.x + seats[i][0] * 3, 0, g.position.z + 2.6 + seats[i][1] * 2);
           p.launchTo(s.out, 3.4);
           playBoing(p.position, 1.1);

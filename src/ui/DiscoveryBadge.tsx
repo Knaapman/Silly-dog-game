@@ -10,7 +10,8 @@ import { gameNow } from '../game/clock';
 import { getInput, type SourceId } from '../game/input';
 import { DREAM, useJourney, VILLAGE } from '../game/islands/journey';
 import { isPaused, useGame } from '../game/store';
-import { DREAM_COST, friends, keepsakes, useBook, type Find } from '../game/village/book';
+import { friends, keepsakes, useBook, type Find } from '../game/village/book';
+import { canEnter, canFastTravel, whyLocked } from '../game/campaign/state';
 import { narrate } from '../game/village/places';
 import { nearestSpot, stageX, stageZ } from '../game/village/home-spots';
 import { canReplay, replayCharge } from '../game/sky/replay';
@@ -88,7 +89,7 @@ const hints = {
   catchPail: 'Roep om de emmer!',
   home: 'Houd vast om naar huis te gaan',
   replay: 'Houd de roepknop vast om dit level opnieuw te spelen',
-  closed: 'Vind zes foto’s!',
+  closed: 'Volg het avontuur naar Dromenland!',
   moon: 'Roep om te dromen!',
   furniture: 'Roep voor een ander meubel!',
   ride: 'Toeter voor opa!',
@@ -96,7 +97,8 @@ const hints = {
   call: 'Houd vast voor je truc'
 };
 type Cue = keyof typeof hints | Find;
-const label = (id: Cue) => (id in hints ? hints[id as keyof typeof hints] : keepsakes[id as Find][1]);
+const label = (id: Cue) => id === 'closed' ? 'Dromenland · ' + whyLocked(DREAM)
+  : id in hints ? hints[id as keyof typeof hints] : keepsakes[id as Find][1];
 
 function CuePicture({ id }: { id: Cue }) {
   switch (id) {
@@ -133,11 +135,7 @@ function CuePicture({ id }: { id: Cue }) {
         </svg>
       );
     case 'closed':
-      return (
-        <>
-          <Photo filled />6
-        </>
-      );
+      return <span aria-hidden>{canEnter(DREAM) ? '👣' : '🔒'} 🌙</span>;
     case 'moon':
       return <FindArt id="dream" />;
     case 'furniture':
@@ -180,7 +178,7 @@ function nearby(p: PlayerRuntime, stage: number | null): Cue | null {
   if (stage === lands.carnival.id && Math.abs(x) < 5.9 && z >= -9 && z <= -2.27 && y < 3) return 'carnival';
   if (stage !== VILLAGE) return null;
   if ((x - 3.18) ** 2 + (y - 0.65) ** 2 + (z + 14.25) ** 2 <= 10) return 'bus';
-  if (Math.hypot(x, z - 18) < 1.86) return useBook.getState().found.length >= DREAM_COST ? 'moon' : 'closed';
+  if (Math.hypot(x, z - 18) < 1.86) return canFastTravel(-2) ? 'moon' : 'closed';
   if (Math.hypot(x + 13, z - 0.7) < 2.4) return 'portrait';
   if (Math.hypot(x + 21, z - 19) < 3.2 && y < 3) return 'disco';
   if (Math.hypot(x - 12, z - 1) < 2.55) return 'egg';
@@ -385,7 +383,7 @@ function useMoment() {
   const recent = last && gameNow() - last.at < 3200 ? last : null;
   useEffect(() => {
     if (!recent?.shared) return;
-    const token = window.setTimeout(() => narrate(recent.unlocked ? 'Dromenland is open!' : keepsakes[recent.id][0]), 420);
+    const token = window.setTimeout(() => narrate(keepsakes[recent.id][0]), 420);
     return () => window.clearTimeout(token);
   }, [recent]);
   return recent;
@@ -407,7 +405,7 @@ export function DiscoveryBadge() {
   const alert = useMoment();
   const split = useViews((s) => s.split);
   if (kids.some((p) => p.picking)) return null;
-  const story = alert?.unlocked ? 'Dromenland is open!' : alert ? keepsakes[alert.id][0] : target ? keepsakes[target][1] : '';
+  const story = alert ? keepsakes[alert.id][0] : target ? keepsakes[target][1] : '';
   const pet = alert?.shared && friends[alert.id];
   const book = () => {
     useBook.setState({ page: 'photos' });
@@ -424,18 +422,8 @@ export function DiscoveryBadge() {
         aria-label={'Foto’s en tips, ' + found.length + ' ontdekt'}
       >
         <BookIcon />
-        {found.length >= DREAM_COST ? (
-          <>
-            <Photo filled />
-            {found.length}
-          </>
-        ) : (
-          <span className="cue-photos">
-            {Array.from({ length: DREAM_COST }, (_, i) => (
-              <Photo key={i} filled={found.length > i} />
-            ))}
-          </span>
-        )}
+        <Photo filled />
+        {found.length}
       </button>
       {story && (
         <button
@@ -453,7 +441,7 @@ export function DiscoveryBadge() {
         >
           {kids.length > 1 && (alert ? <Owners slots={alert.slots} /> : owner !== null && <Owners slots={[owner]} />)}
           {pet ? <SpeciesIcon species={pet} /> : alert ? <FindArt id={alert.id} /> : target && <FindArt id={target} />}
-          <span className={alert?.unlocked ? 'cue-dream' : 'cue-story'}>{story}</span>
+          <span className="cue-story">{story}</span>
           {target && !alert && <CloseIcon size={19} />}
         </button>
       )}
@@ -470,7 +458,7 @@ export function Excursion() {
     <button className="trip-card" onClick={() => useBook.setState({ target: null, owner: null, last: null })}>
       {alert && <Owners slots={alert.slots} />}
       <FindArt id={id} />
-      {alert?.unlocked ? 'Dromenland is open!' : keepsakes[id][alert ? 0 : 1]}
+      {keepsakes[id][alert ? 0 : 1]}
       <CloseIcon size={16} />
     </button>
   );

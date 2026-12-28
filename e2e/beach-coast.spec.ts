@@ -8,6 +8,7 @@ test('Spetterbaai: walk onto the ship and lighthouse, share a raft and find the 
   await g.seconds(0.62);
   await g.join('kb2');
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=beach]').click();
   await g.seconds(1);
   // Start at the foot of the ramps. Both summits must be reachable without a jump.

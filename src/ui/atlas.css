@@ -147,6 +147,26 @@
   line-height: 1;
   gap: 0.2em;
 }
+.gate-lock small {
+  max-width: 10em;
+  line-height: 1.05;
+  font-size: .64em;
+  text-wrap: balance;
+  text-align: center;
+  text-shadow: 0 .11em .13em #241343;
+}
+.atlas .quest-picture {
+  display: grid;
+  place-items: center;
+  background-image: radial-gradient(ellipse at 50% 20%, #ffffff99, transparent);
+}
+.atlas .quest-picture span {
+  font-size: 2em;
+  filter: drop-shadow(0 .07em .03em #19345652);
+}
+.atlas .quest-cards button[aria-pressed='true'] {
+  background-color: #fff1ba;
+}
 .atlas b {
   font-weight: 400;
   font-size: 0.8em;

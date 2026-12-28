@@ -6,7 +6,7 @@ Zet het geluid uit. Begin in Dinovallei. Ga eerst schuin links naar het nest, da
 
 Kies daarna Dromenland. De walvis ligt recht vooruit, het grote konijn links achter je. Vraag alleen of ze samen bij het kasteel kunnen komen. Laat bij het tweede dier het andere kind voorgaan. Eindig bij de ster op de Sneeuwberg en laat ze zelf kiezen waar ze nog eens heen gaan.
 
-Een nieuw spel opent Dromenland na zes verschillende ontdekkingen. Een losse download kan eigen browseropslag krijgen. Bewaar de bestaande installatie en het oude bestand.
+Een nieuw spel opent Dromenland na de Lichttocht. Foto’s zijn optioneel. Start de speelproef met hetzelfde bestand en browserprofiel om verder te spelen.
 
 ## Nieuwe speelproef met de kinderen
 

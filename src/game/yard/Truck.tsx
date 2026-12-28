@@ -1,4 +1,5 @@
 import { useCargo } from '../play/WorldItems';
+import { driveStep, useRideSpot } from '../expansion/rides';
 import { groundPiece, special, changeLot, plots, useLot, lotTarget } from './lot';
 import { CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef } from 'react';
@@ -87,6 +88,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
     [home, quarry, bundles]
   );
   useCargo(cart, name, 6, 0.28);
+  useRideSpot('truck',cart,!quarry);
   const seat = useMemo(() => new T.Vector3(), []);
 
   useEffect(() => {
@@ -245,6 +247,7 @@ export function Truck({ game, blocks, quarry = false }: { game: BuildGame; block
       const side = s.riders.length < 2 ? 0 : i === 0 ? -0.556 : 0.556;
       seat.set(s.x + 0.321 * fx + side * fz, ground + 1.547 + 0.544 * p.size + bob, s.z + 0.321 * fz - side * fx);
       p.hold(seat, false, s.yaw, s);
+      driveStep(p,'truck',s);
     });
 
     // Entry is automatic. A horn tap from either seat can send a block

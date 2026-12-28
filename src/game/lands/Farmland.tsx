@@ -1,4 +1,5 @@
 import { useCargo } from '../play/WorldItems';
+import { driveStep, useRideSpot } from '../expansion/rides';
 import { FarmFields } from './FarmFields';
 import { LostAnimal } from './LostAnimal';
 import { fieldObstacle, farmMud } from './farm-fields';
@@ -162,6 +163,7 @@ function startTractor() {
 type Machine = ReturnType<typeof startTractor>;
 function Tractor({ machine: s }: { machine: Machine }) {
   useCargo(s, 'tractor', 4, 2.4);
+  useRideSpot('tractor',s);
   const body = useRef<T.Group>(null);
   const rear = useRef<T.Mesh>(null),
     front = useRef<T.Mesh>(null);
@@ -270,6 +272,7 @@ function Tractor({ machine: s }: { machine: Machine }) {
       }
       seat.set(s.x - 0.717 * Math.sin(s.yaw), 1.31 + 0.5 * p.size + 0.041 * Math.sin(s.spin * 2), s.z - 0.717 * Math.cos(s.yaw));
       p.hold(seat, false, s.yaw, s);
+      for (const child of s.riders) driveStep(child,'tractor',s);
     }
     // Two fans of droplets trace the reach of the sprinklers. All drops
     // share one draw call, even when both children can see the tractor.

@@ -4,6 +4,7 @@ import { routeCue } from '../game/sky/routeCue';
 import { layoutRects, useViews } from '../game/views';
 import { CrownIcon, StarIcon } from './Icons';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
+import { canEnter, useCampaign, whyLocked } from '../game/campaign/state';
 
 function tip({ id, level, checkpoint }: Run) {
   switch (id) {
@@ -50,6 +51,7 @@ function Prize({ secret = false, got, small = false }: { secret?: boolean; got: 
 const pill = 'flex items-center rounded-full bg-[#1b3156]/95 px-2 py-1 text-white shadow-md ring-2 ring-white/90';
 
 function Scoreboard() {
+  useCampaign(s => s.chapter);
   const best = useSky((s) => s.best);
   const crowns = useSky((s) => s.crowns);
   return (
@@ -62,10 +64,10 @@ function Scoreboard() {
           style={{ borderColor: hue }}
         >
           <span className="hidden pt-0.5 text-[13px] @min-[420px]:inline @min-[540px]:text-[15px]">{name}</span>
-          <div className="flex items-center gap-1" aria-label={'Niveau ' + unlocked(best, id) + ' open'}>
+          <div className="flex items-center gap-1" aria-label={canEnter(id) ? 'Niveau ' + unlocked(best, id) + ' open' : whyLocked(id)}>
             {levels.map((level) => {
               const count = best[scoreKey(id, level)] ?? 0;
-              const open = level <= unlocked(best, id);
+              const open = canEnter(id) && level <= unlocked(best, id);
               const hasCrown = crowns.includes(scoreKey(id, level));
               return (
                 <span
@@ -239,7 +241,7 @@ export function SkyHud() {
                         <CrownIcon size={18} /> 3 <StarIcon size={16} /> zonder vallen
                       </span>
                     )}
-                    {first.level < 3 ? '← Wolkenhaven' : '↑ Wolkenhaven'}
+                    {first.level < 3 ? '← Terug naar je poort' : '↑ Terug naar je poort'}
                     {first.level < 3 && <span className="text-[#ffdc70]">Niveau {first.level + 1} →</span>}
                   </span>
                 )}

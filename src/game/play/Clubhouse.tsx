@@ -1,3 +1,4 @@
+import { PartyAlbum } from '../campaign/PartyAlbum';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Vector3, type Mesh, type Group, type Sprite, type MeshLambertMaterial } from 'three';
 import { simpleControls } from '../assist';
@@ -200,6 +201,7 @@ function Room() {
 
   return (
     <group name="Ons clubhuis" position={[club.x, 0, club.z]}>
+      <PartyAlbum/>
       <group position={[-6.1, 0, -3.3]}><Easel /></group>
       <CinemaScreen />
       <mesh geometry={floor} receiveShadow><meshLambertMaterial vertexColors /></mesh>

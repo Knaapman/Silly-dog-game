@@ -4,7 +4,7 @@ import { gates } from '../src/game/lands/gates';
 import { Game } from './game';
 async function park(page: Page, unlock = true) {
   const g = new Game(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&fixture=complete');
   await page.waitForFunction(
     () => !!(window as any).__silly?.scene?.getObjectByName('World De buurt') && typeof (window as any).__silly?.step === 'function'
   );
@@ -85,6 +85,7 @@ test('the home tile is personal even when the map is centred on the farm', async
   const g = await park(page);
   await g.join('kb2');
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=farm]').click();
   await g.seconds(1.2);
   await g.teleport(0, 0, 1, 16);

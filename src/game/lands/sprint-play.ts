@@ -42,7 +42,7 @@ export function choirOffset(c: Course, i: number): [number, number] {
 }
 
 // Either voice gives the tune a tonic ending, an octave apart.
-const melody = [
+export const melody = [
   [0, 2, 1, 2, 0, 2, 1, 0],
   [4, 5, 4, 5, 4, 7, 4, 7]
 ];
@@ -165,7 +165,7 @@ export function aimIndex(c: Course, s: Round, i: number) {
 
 // Snap each chosen brick into place. A wide chest joins the arms and the
 // eighth brick is the only one with a face.
-const robotParts = [
+export const robotParts = [
   [-0.27, 0, 0.43, 0.35], [0.27, 0, 0.43, 0.35],
   [-0.27, 0.39, 0.45, 0.44], [0.27, 0.39, 0.45, 0.44],
   [-0.8, 0.72, 0.35, 0.5], [0.8, 0.72, 0.35, 0.5],

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { dreamOpen, readFinds, useBook, discover } from '../../src/game/village/book';
+import { useCampaign, canEnter, noteVisit, restoreCampaign } from '../../src/game/campaign/state';
+import { readFinds, useBook, discover } from '../../src/game/village/book';
 import { VILLAGE, DREAM, useJourney } from '../../src/game/islands/journey';
 import { unlockedSpecies } from '../../src/game/stickers';
 import { useProgress } from '../../src/game/progress';
@@ -20,13 +21,14 @@ beforeEach(() => {
   });
   useBook.getState().reset();
   useProgress.getState().reset();
+  useCampaign.setState(restoreCampaign());
   useJourney.getState().visit(VILLAGE);
 });
 test('rejects unknown pages, duplicates and corrupt data', () => {
   expect(readFinds(null)).toEqual([]);
   expect(readFinds(['wake', 'wake', 4, '__proto__', 'cat', 'xxx', null])).toEqual(['wake', 'cat']);
 });
-test('Six distinct discoveries anywhere unlock the moon. Changing regions does not clear the old islands or award twice.', () => {
+test('Six discoveries leave the moon closed until its chapter, with travel after the first visit. Changing regions does not clear the old islands or award twice.', () => {
   const journey = useJourney.getState;
   journey().visit(0);
   journey().find(1);
@@ -43,7 +45,12 @@ test('Six distinct discoveries anywhere unlock the moon. Changing regions does n
   journey().visit(DREAM);
   expect(journey().island).toBe(VILLAGE);
   discover('cat', 0);
-  expect(dreamOpen()).toBe(true);
+  expect(canEnter(DREAM)).toBe(false);
+  useCampaign.setState({ chapter: 5 });
+  expect(canEnter(DREAM)).toBe(true);
+  journey().visit(DREAM);
+  expect(journey().island).toBe(VILLAGE);
+  noteVisit(DREAM);
   expect(JSON.parse(saved.get('silly-park:village:v1')!)).toEqual(['ducks', 'farm', 'dig', 'cart', 'mud', 'cat']);
   expect(useProgress.getState().starsEver).toBe(2);
   journey().visit(DREAM);
@@ -76,7 +83,7 @@ test('both helpers see the sixth find together whichever child leads', () => {
     for(const id of ['wake','dig','mud','cart','ice'] as const) discover(id,first);
     expect(discover('water',first)).toBe(true);
     expect(discover('water',second)).toBe(false);
-    expect(useBook.getState().last).toMatchObject({shared:true,unlocked:true,slots:[first,second]});
+    expect(useBook.getState().last).toMatchObject({shared:true,slots:[first,second]});
     for(const slot of [0,1]) expect(useBook.getState().personal[slot]).toContain('water');
     expect(useProgress.getState().starsEver).toBe(2);
   }

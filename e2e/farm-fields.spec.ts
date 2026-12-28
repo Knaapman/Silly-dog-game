@@ -8,6 +8,7 @@ test('farm loop: drive beyond the old fence, share the gates, pick fruit and fee
   await g.seconds(0.6);
   await g.join('kb2');
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=farm]').click();
   await g.seconds(0.85);
   const showing = (name: string) => page.evaluate((name) => (window as any).__silly.scene.getObjectByName(name).visible, name);

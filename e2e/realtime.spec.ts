@@ -113,6 +113,7 @@ test('a silent renderer failure, manual recovery and travel keep both players', 
       s = w.__silly;
     s.useGame.getState().start('kb1', false, -1);
     s.useGame.getState().join('kb2');
+    s.useCampaign.setState({visited:[-1,-5]});
   });
   await page.waitForFunction(() => (window as any).__silly.runtime.players.size >= 2);
   await page.evaluate(() => {
@@ -122,8 +123,10 @@ test('a silent renderer failure, manual recovery and travel keep both players', 
   });
   await waitForReplacement(page);
   await page.keyboard.press('v');
-  await page.locator('[data-place=dino]').click();
-  await page.waitForFunction(() => (window as any).__silly.useJourney.getState().island === -4);
+  const groupTravel=page.getByTestId('family-trip');
+  if(await groupTravel.isVisible())await groupTravel.click();
+  await page.locator('[data-place=farm]').click();
+  await page.waitForFunction(() => (window as any).__silly.useJourney.getState().island === -5);
   await page.evaluate(() => {
     const w = window as any;
     w.oldGl = w.__silly.gl;
@@ -135,6 +138,6 @@ test('a silent renderer failure, manual recovery and travel keep both players', 
       const s = (window as any).__silly;
       return [s.useJourney.getState().island, s.runtime.players.get(0)?.source, s.runtime.players.get(1)?.source];
     })
-  ).toEqual([-4, 'kb1', 'kb2']);
+  ).toEqual([-5, 'kb1', 'kb2']);
   expect(errors).toEqual([]);
 });

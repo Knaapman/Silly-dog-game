@@ -19,7 +19,8 @@ import { useSeeThrough } from '../world/seeThrough';
 import { AnimalModel, createRig } from '../player/AnimalModel';
 import { coatOf } from '../coats';
 import { Sculpt } from '../player/sculpt';
-import { discover, DREAM_COST, useBook,type Find } from './book';
+import { discover, useBook,type Find } from './book';
+import { canFastTravel, useCampaign } from '../campaign/state';
 import { goal, homeOf, postman, travel } from './places';
 import { groundHeight } from '../terrain';
 import { hintLayer } from '../views';
@@ -209,8 +210,8 @@ export function PostCat() {
 }
 
 export function WishGate() {
-  const count = useBook((s) => s.found.length);
-  const open = count >= DREAM_COST;
+  const count = useCampaign((s) => Math.min(4, s.chapter - 1));
+  const open = useCampaign(() => canFastTravel(-2));
   const arch = useRef<T.Group>(null);
   const stars = useRef<T.Group>(null);
   useSeeThrough(arch, 0, 18, 3);
@@ -275,8 +276,8 @@ export function WishGate() {
         <meshLambertMaterial vertexColors />
       </mesh>
       <group ref={stars}>
-        {Array.from({ length: DREAM_COST }, (_, i) => (
-          <mesh key={i} position={[2.78 * Math.cos(0.32 + i * 0.5), 0.44 + 2.78 * Math.sin(0.32 + i * 0.5), 0.27]} geometry={star}>
+        {Array.from({ length: 4 }, (_, i) => (
+          <mesh key={i} position={[2.78 * Math.cos(0.43 + i * 0.76), 0.44 + 2.78 * Math.sin(0.43 + i * 0.76), 0.27]} geometry={star}>
             {i < count ? <meshBasicMaterial vertexColors /> : <meshLambertMaterial color="#503179" />}
           </mesh>
         ))}

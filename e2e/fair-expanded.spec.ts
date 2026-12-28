@@ -8,6 +8,7 @@ test('fairground: ride together, exit independently, then find the mirror and th
   await g.seconds(0.6);
   await g.join('kb2');
   await page.keyboard.press('v');
+  await page.getByTestId('family-trip').click();
   await page.locator('[data-place=quests]').click();
   await page.locator('[data-place=carnival]').click();
   await g.seconds(1.2);
@@ -57,6 +58,7 @@ test('two HORIPAD players choose the wheel, walk straight on and ride to the top
   await g.seconds(0.7);
   await g.join('pad1');
   await g.pad(0, 6);
+  await g.pad(0, 3); // HORI top button switches to a shared trip
   for (let i = 0; i < 2; i++) {
     await page.evaluate(() => {
       (window as any).__pads[0].axes[9] = 0.714;

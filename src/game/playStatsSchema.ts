@@ -1,4 +1,6 @@
+import { activities, label } from './campaign/catalog';
 export const events = [
+  'help',
   'start',
   'retry',
   'finish',
@@ -42,6 +44,7 @@ export const parkEventNames = {
   cloud: 'De regenboogwolk'
 };
 export const labels = new Set([
+  ...activities.map(q=>label(q.id)),
   ...Object.values(parkEventNames).map((name) => 'Verrassing · ' + name),
   'Kraan',
   'Eendjes',

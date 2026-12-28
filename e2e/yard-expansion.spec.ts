@@ -9,6 +9,7 @@ test('Bouwplaats: a digger sends material to a teammate and the village stays bu
   await g.join('kb2');
   const visit = async (name: string) => {
     await page.keyboard.press('v');
+    await page.getByTestId('family-trip').click();
     await page.locator('[data-place=' + name + ']').click();
     await g.seconds(1.1);
   };

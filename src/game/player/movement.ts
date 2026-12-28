@@ -1,4 +1,5 @@
 import {stunt} from '../play/Stunts';
+import { pedalSpeed } from '../expansion/pedals';
 import { assistance, bufferSeconds, ledgeSeconds, practice } from '../assist';
 import { playBoing, playJump, playSlideWhistle, playSplash } from '../audio';
 import { gameNow } from '../clock';
@@ -21,6 +22,8 @@ const random = randomStream('player.movement');
 export function movement(f: FrameCtx) {
   const { s, rb, col, t, lv, tmp, input, slot, source, surface, dt } = f;
   const v = f.v;
+  const pedal = pedalSpeed(f.rt, s.flopped || !!s.holdAt || f.riding || f.napping ||
+    input.pressed.jump || s.launched > 0 || f.rt?.grabbedBy != null || (f.rt && gameNow() - f.rt.rescuedAt < 250));
   if (s.flopped || s.holdAt || f.riding) {
     s.jumpOrigin = null;
     if (s.grip) {
@@ -36,7 +39,7 @@ export function movement(f: FrameCtx) {
   }
 
   const prefs = settings();
-  let speed: number = MOVE.speed;
+  let speed: number = MOVE.speed * pedal;
   if (s.swimming) speed = f.species === 'duck' ? TRICK.duckSwim : MOVE.swimSpeed;
   else if (s.inMud) speed = f.species === 'pig' ? TRICK.pigMud : MOVE.mudSpeed;
   else if (isInBallPit(s.pos.x, s.pos.y, s.pos.z)) speed = MOVE.ballPitSpeed;
