@@ -2,6 +2,7 @@ import { dinoGarden, nursery, pirateBay, stage } from '../campaign/catalog';
 import { club } from '../play/club-rewards';
 import { yard } from '../play/daycare-layout';
 import { roomX, roomZ } from '../village/bedroom-plan';
+import { balloonField } from '../world/balloon-flight';
 import { zone } from '../worldspace';
 import { bridge } from './bridge';
 
@@ -30,6 +31,7 @@ export const fields = [
 const plot=(x:number,z:number,w:number,d:number) => ({x,z,w,d});
 const plots=[
   ...rewards,
+  plot(balloonField.x,balloonField.z,5,5),
   // Stage, audience and the two rows of world-adventure tickets.
   plot(stage.x,stage.z+1,7.2,10.5),
   plot(stage.x,stage.z-7,9.4,3.65),

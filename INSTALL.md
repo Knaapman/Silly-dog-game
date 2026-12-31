@@ -14,6 +14,10 @@ Het spel werkt offline. Je hebt geen account, Git of Node.js nodig. Wil je het o
 
 Je kunt meteen naar elk gebied lopen of reizen. Tik op **ZL** of **LT** of druk op **V** om de kaart te openen. Kies gerust eerst het reuzenrad, de trein of het podium. Alle dieren en hoeden zijn vanaf de start beschikbaar.
 
+**Zelf de luchtballon sturen** · Loop in De buurt voorbij het speelveld rechts van de winkels naar de gekleurde cirkel. Op de wandelkaart staat daar een ballon. In het klassieke Speelpark staat de mand bij de T-rex.
+
+Loop de mand in. Na het opstijgen stuurt de eerste instapper met de linker stick of de richtingstoetsen. Laat los om stil te hangen. Druk op de roepknop om samen terug te vliegen en te landen. Met de springknop stap je zelf uit. Blijft er iemand aan boord, dan neemt die het stuur over. Zonder stuurbeweging maakt de ballon vanzelf een rondje. Een lege mand of een mand die een halve minuut stilhangt, vliegt vanzelf terug.
+
 **Zelf de parktrein sturen** · Zoek het ronde perron met de trein rechts van de winkels in De buurt. Op de wandelkaart staan alle negen haltes. Gebruik de roepknop op het perron om in te stappen. De eerste die instapt bestuurt de trein. Met de springknop stap je weer uit.
 
 Zodra de pijlen boven de trein verschijnen, tik je de linker stick of het stuurkruis in de richting van het plaatje. Het gele vak toont je keuze. Je kunt die nog veranderen zolang de trein stilstaat. Bij de Boerderij ga je met **←** naar de Bouwplaats, met **→** naar het Springbos en met **↑** naar De buurt. Gebruik op het toetsenbord **A**, **D** en **W** of de pijltjestoetsen van speler twee. Kies je niets, dan rijdt de trein uit zichzelf verder.

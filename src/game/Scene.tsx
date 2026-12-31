@@ -105,6 +105,7 @@ import { DinoPark } from './world/DinoPark';
 import { Farm } from './world/Farm';
 import { Forest } from './world/Forest';
 import { Hints } from './world/Hints';
+import { HotAirBalloon } from './world/HotAirBalloon';
 import { Hub } from './world/Hub';
 import { BubbleMachine } from './world/BubbleMachine';
 import { HamsterBalls } from './world/HamsterBalls';
@@ -814,6 +815,7 @@ function WorldPark({anchor,family,pockets}:{anchor:number;family:Family;pockets:
    <CompanionActions/><Stunts/><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/>
    <Contained><DrawingFriends anchor={anchor}/></Contained>
    <Contained><HomeFriends anchor={anchor}/></Contained>
+   <Contained><HotAirBalloon anchor={anchor}/></Contained>
    <WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/>
    <Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/>
    <StoryQuests anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>

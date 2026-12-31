@@ -13,7 +13,7 @@ import { parkEventNames } from '../game/playStatsSchema';
 import { RoundPicture } from './RoundPicture';
 import { useGame } from '../game/store';
 import { railPoint, terminus } from '../game/festival/rail';
-import { districtNames, east, liftName, mapObstacles, mapStations, placeMapBadges, south } from './walking-layout';
+import { districtNames, east, liftName, mapBalloon, mapObstacles, mapStations, placeMapBadges, south } from './walking-layout';
 
 const ink = '#273452',
   cream = '#fff9db';
@@ -316,6 +316,13 @@ export function WalkingMap({ back }: { back: () => void }) {
               <path d="M-5 0L0 -5L5 0M0 -5V5" stroke={cream} strokeWidth="3" fill="none"/>
             </g>
           ))}
+          <g transform={`translate(${mapBalloon.x} ${mapBalloon.y})`} data-balloon-pad="">
+            <title>Startveld van de luchtballon</title>
+            <path d="M-4 5 C-14 -5 -8 -12 0 -12 S14 -5 4 5Z" fill="#fa575e" stroke={cream} strokeWidth="3" />
+            <path d="M-4 5 C-14 -5 -8 -12 0 -12 S14 -5 4 5Z" fill="none" stroke={ink} strokeWidth="1.6" />
+            <path d="M-1.6 4 Q-5 -9 0 -11 Q5 -9 1.6 4Z" fill="#ffda54" />
+            <rect x="-3.6" y="7" width="7.2" height="5" rx="1.5" fill="#ffda54" stroke={ink} strokeWidth="1.5" />
+          </g>
           {mapStations.map(({ id, name, x, y }) => (
             <g key={id} transform={`translate(${x} ${y})`} data-station={id}>
               <title>{`Treinstation ${name}`}</title>

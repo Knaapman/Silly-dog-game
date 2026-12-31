@@ -1,3 +1,4 @@
+import { balloonField } from '../game/world/balloon-flight';
 import { stations } from '../game/festival/rail';
 import { districtGates } from '../game/lands/gates';
 import { lift } from '../game/sky/state';
@@ -19,6 +20,7 @@ export const districtNames = zones.map(area => ({
   length: 12 * area.name.length
 }));
 export const liftName = { x: east(lift.x), y: south(lift.z) - 45, length: 101 };
+export const mapBalloon = { x: east(balloonField.x), y: south(balloonField.z) };
 export const mapStations = stations.map(({id, name, x, z}) => ({ id, name, x: east(x), y: south(z) }));
 
 export const mapObstacles: Box[] = [
@@ -26,6 +28,7 @@ export const mapObstacles: Box[] = [
   { x: 724, y: 484, halfWidth: 60, halfHeight: 22 }, // back
   { x: east(lift.x), y: south(lift.z), halfWidth: 16, halfHeight: 16 },
   { x: liftName.x, y: liftName.y - 6, halfWidth: 55, halfHeight: 12 },
+  { ...mapBalloon, halfWidth: 11, halfHeight: 14 },
   ...mapStations.map(({ x, y }) => ({ x, y, halfWidth: 12, halfHeight: 12 })),
   ...districtGates.map(g => ({ x: east(g.x), y: south(g.z), halfWidth: 12, halfHeight: 12 })),
   ...districtNames.map(n => ({ x: n.x, y: n.y - 8, halfWidth: n.length / 2 + 5, halfHeight: 17 }))

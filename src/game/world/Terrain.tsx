@@ -539,8 +539,8 @@ function HotAirBalloons() {
   const refs = useRef<(THREE.Group | null)[]>([]);
   const balloons = useMemo(
     () => [
-      { r: 45, y: 26, speed: 0.03, phase: 0, colors: ['#ff4d5e', '#ffd23f', '#ff4d5e', '#ffd23f', '#ff4d5e', '#ffd23f'] },
-      { r: 30, y: 32, speed: -0.025, phase: 2.5, colors: ['#3b82f6', '#ffffff', '#22c55e', '#ffffff', '#3b82f6', '#ffffff'] }
+      { r: 45, y: 42, speed: 0.03, phase: 0, colors: ['#ff4d5e', '#ffd23f', '#ff4d5e', '#ffd23f', '#ff4d5e', '#ffd23f'] },
+      { r: 30, y: 48, speed: -0.025, phase: 2.5, colors: ['#3b82f6', '#ffffff', '#22c55e', '#ffffff', '#3b82f6', '#ffffff'] }
     ],
     []
   );

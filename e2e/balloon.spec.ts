@@ -77,6 +77,107 @@ test('climb in with a friend: up it goes, round over the park, back down, and ou
   game.expectNoErrors();
 });
 
+test('first aboard steers and hovers, then the remaining passenger takes over and calls the balloon home', async ({ page }) => {
+  const game = new Game(page);
+  await game.open(1, { off: ['cats', 'birds'] });
+  await game.start();
+  await game.join('kb2');
+  const { pad: [px, pz], height } = await pad(game);
+  // Board in reverse controller order. The passenger cannot divert the tour.
+  await game.teleport(1, px - 0.4, 0.1, pz - 0.4);
+  await game.seconds(0.4);
+  expect((await balloon(game)).riders).toContain(1);
+  await game.teleport(0, px + 0.4, 0.1, pz + 0.4);
+  await game.seconds(10.2);
+  expect((await balloon(game)).riders).toContain(0);
+  await game.hold('KeyA', 0.6);
+  const tour = await balloon(game);
+  expect(tour.mode).toBe('fly');
+
+  await game.hold('ArrowLeft', 1.8);
+  const west = await balloon(game);
+  expect(west.mode).toBe('pilot');
+  expect(west.x).toBeLessThan(tour.x - 3);
+  await game.seconds(1.6);
+  const stopped = await balloon(game);
+  await game.seconds(0.6);
+  const hover = await balloon(game);
+  expect(hover.mode).toBe('pilot');
+  expect(hover.y).toBeCloseTo(height, 0);
+  expect(Math.hypot(hover.x - stopped.x, hover.z - stopped.z)).toBeLessThan(0.75);
+
+  await game.tap('Enter');
+  await game.seconds(0.2);
+  const handover = await balloon(game);
+  expect(handover.riders).not.toContain(1);
+  expect(handover.riders).toContain(0);
+  await game.hold('KeyW', 1.7);
+  const north = await balloon(game);
+  expect(north.mode).toBe('pilot');
+  expect(north.z).toBeLessThan(handover.z - 3);
+  await game.tap('KeyR');
+  expect((await balloon(game)).mode).toBe('home');
+  expect(await until(game, 'land', 14)).toBe(true);
+  const landing = await balloon(game);
+  expect(landing.riders).toContain(0);
+  expect(Math.hypot(landing.x - px, landing.z - pz)).toBeLessThan(0.25);
+  await game.seconds(7.1);
+  const landed = await balloon(game);
+  expect(landed.mode).toBe('rest');
+  expect(landed.riders.every(r => r == null)).toBe(true);
+  game.expectNoErrors();
+});
+
+test('connected park: steer from Spetterbaai with a gamepad, jump to the ground and let the empty balloon return', async ({ page }) => {
+  const game = new Game(page);
+  await game.withPads();
+  await game.open();
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__addPad(0);
+    w.__silly.useSettings.getState().set({ quality: 'low', buddy: false });
+    w.__silly.useGame.getState().start('pad0', false, -7);
+  });
+  // Wait for the new world and its balloon, not the previous classic fixture.
+  const px = 48 - 128, pz = 27;
+  await game.seconds(0.25);
+  await page.waitForFunction(([x, z]) => {
+    const s = (window as any).__silly;
+    const pos = s?.runtime.debugInfo.balloon?.pos;
+    return !!s?.scene?.getObjectByName('World Spetterbaai') && pos?.x === x && pos?.z === z;
+  }, [px, pz]);
+  await game.seconds(0.75);
+  await game.teleport(0, px, 0.6, pz + 0.3);
+  await game.seconds(10.5);
+  const tour = await balloon(game);
+  expect(tour.riders).toContain(0);
+  expect(tour.mode).toBe('fly');
+  await game.seconds(1);
+  const cruising = await balloon(game);
+  expect(Math.hypot(cruising.x - tour.x, cruising.z - tour.z)).toBeGreaterThan(1);
+
+  await page.evaluate(() => { (window as any).__pads[0].axes[1] = 1; });
+  await game.seconds(2.4);
+  await page.evaluate(() => { (window as any).__pads[0].axes[1] = 0; });
+  const flown = await balloon(game);
+  expect(flown.mode).toBe('pilot');
+  expect(flown.z).toBeGreaterThan(cruising.z + 3);
+  await game.pad(0, 0);
+  const empty = await balloon(game);
+  expect(empty.riders.every(r => r == null)).toBe(true);
+  expect(empty.mode).toBe('home');
+  await game.seconds(4);
+  const child = await game.player(0);
+  expect(child.launched).toBe(false);
+  expect(await page.evaluate(() => (window as any).__silly.runtime.players.get(0).grounded)).toBe(true);
+  expect(Math.hypot(child.x - flown.x, child.z - flown.z)).toBeLessThan(7);
+  expect(await until(game, 'rest', 18)).toBe(true);
+  const returned = await balloon(game);
+  expect(Math.hypot(returned.x - px, returned.z - pz)).toBeLessThan(0.1);
+  expect(returned.flights).toBe(1);
+  game.expectNoErrors();
+});
+
 test('jump out on the way: down you drop; playing alone, the buddy rode along and jumps out after you', async ({ page }) => {
   const game = new Game(page);
   await game.open();
