@@ -275,7 +275,9 @@ export function Atlas() {
     setSelected(null);
     setZoom(null);
     const child = players.get(slot);
-    const here = sky ?? (child && location(useJourney.getState().island, child.position).id);
+    // The sky hub and the village both have id -1. In the sky show the
+    // overview with levels, stars and crowns unless resuming an adventure.
+    const here = !sky && child && location(useJourney.getState().island, child.position).id;
     const first = next === 'quests' ? pagesOfQuests.findIndex(p => {
       if (kid.active) return p.cards.some(q => q.id === kid.active);
       return done.length < activities.length && p.area === here;
