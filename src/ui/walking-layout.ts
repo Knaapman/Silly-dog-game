@@ -1,3 +1,4 @@
+import { stations } from '../game/festival/rail';
 import { districtGates } from '../game/lands/gates';
 import { lift } from '../game/sky/state';
 import { zones } from '../game/worldspace';
@@ -8,20 +9,24 @@ type Point = { x: number; y: number };
 type Box = Point & { halfWidth: number; halfHeight: number };
 
 // SVG textLength fixes the space taken by each name, including when a
-// fallback font is used. Kermis and Springbos have a gate on the right.
+// fallback font is used. Offset the names instead of moving a station
+// or gate away from its actual position.
+const nameShift: Record<number, number> = { [-1]: -12, [-8]: -20, [-9]: -18 };
 export const districtNames = zones.map(area => ({
   ...area,
-  x: east(area.x) - (area.id === -8 ? 24 : area.id === -9 ? 18 : 0),
-  y: south(area.z) + 45,
+  x: east(area.x) + (nameShift[area.id] ?? 0),
+  y: south(area.z) + (area.id === -6 ? 41 : 45),
   length: 12 * area.name.length
 }));
-export const liftName = { x: east(lift.x) + 36, y: south(lift.z) - 24, length: 101 };
+export const liftName = { x: east(lift.x), y: south(lift.z) - 45, length: 101 };
+export const mapStations = stations.map(({id, name, x, z}) => ({ id, name, x: east(x), y: south(z) }));
 
 export const mapObstacles: Box[] = [
   { x: 400, y: 23, halfWidth: 100, halfHeight: 21 }, // title
   { x: 724, y: 484, halfWidth: 60, halfHeight: 22 }, // back
   { x: east(lift.x), y: south(lift.z), halfWidth: 16, halfHeight: 16 },
   { x: liftName.x, y: liftName.y - 6, halfWidth: 55, halfHeight: 12 },
+  ...mapStations.map(({ x, y }) => ({ x, y, halfWidth: 12, halfHeight: 12 })),
   ...districtGates.map(g => ({ x: east(g.x), y: south(g.z), halfWidth: 12, halfHeight: 12 })),
   ...districtNames.map(n => ({ x: n.x, y: n.y - 8, halfWidth: n.length / 2 + 5, halfHeight: 17 }))
 ];

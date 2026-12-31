@@ -71,10 +71,13 @@ test('one visible ticket and separate, correctly mapped buttons together and apa
     (window as any).__addPad(0,'standard','HORI Switch Mini');
     (window as any).__silly.useSettings.getState().set({split:true});
   });
-  await stand(g,-34,1);
+  await stand(g,-34,9);
   const tickets=await page.evaluate(()=>(window as any).__silly.scene.getObjectByName('Het Grote Parkfeest')
     .children.filter((child:any)=>child.name.startsWith('Uitnodiging ')&&child.visible).length);
   expect(tickets).toBe(1);
+  // Walking down the avenue should not accidentally launch a world quest.
+  await g.tap('KeyR');
+  expect((await read(g)).players[0].active).toBeNull();
   await stand(g,5,13);
   await g.join('pad0');
   await stand(g,6.6,13,1);
@@ -146,7 +149,7 @@ test('children light the stage, play music and fire the last rocket without need
     players[0]={...players[0],progress:{feast:2}};
     api.useCampaign.setState({players});
   });
-  for (const x of [-38,-34,-30]){await stand(g,x,19);await g.tap('KeyR');await g.seconds(.2);}
+  for (const {x,z} of byId.get('feast')!.steps.slice(-3)){await stand(g,x,z);await g.tap('KeyR');await g.seconds(.2);}
   await g.screenshot(info.outputPath('parkfeest.png'));
   expect((await read(g)).done).toEqual(['feast']);
   expect(await page.evaluate(()=> (window as any).__silly.startQuest(0,'train'))).toBe(true);
@@ -202,7 +205,7 @@ test('one child can play all five finales on foot in reverse order without stars
         if((await target(g)).ready)await call();
         await g.seconds(.24);
       }
-      for(const x of [-38,-34,-30]){await visit(-1,x,19);await call();}
+      for(const {x,z} of byId.get('feast')!.steps.slice(-3)){await visit(-1,x,z);await call();}
     }
     const s=await read(g);
     expect(s.chapter,id).toBe(i+2);

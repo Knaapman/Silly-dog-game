@@ -11,11 +11,11 @@ import { makeToys } from '../lands/sprint-toys';
 import { playing, take } from '../play/Interactions';
 import { canBoard, players } from '../runtime';
 import { zone } from '../worldspace';
+import { beachStage } from './clearings';
 import { buttonX, choice, controls, festivalCue, stage } from './cues';
 import { Banner, showButton } from './Prompts';
 import { colors, garland, gold, podium, starburst } from './stage-art';
 
-export const beachStage = {x: zone(-7).x-16, z: zone(-7).z-26};
 export const newShow = () => ({slot:0, lights:-100, song:-100, fireworks:-100, note:-1, burst:-1});
 type Show = ReturnType<typeof newShow>;
 
@@ -67,7 +67,9 @@ function Performers({beach,show,x,z}: {beach:boolean; show:Show; x:number; z:num
       const side = i%2 ? 1 : -1;
       const pulse = singing && i%2===who ? .58:.14;
       const row = i>>1;
-      guest.position.set(side*(2.03+row*1.52+(1-arrival)*5),
+      // Approach from the back of the audience. The old ten-metre
+      // entrance from the sides ran through the puppy's practice route.
+      guest.position.set(side*(2.03+row*1.52+(1-arrival)),
         Math.abs(Math.sin(t*5+i))*pulse+.09, 6.43+row*.36+(1-arrival)*3);
       guest.rotation.y = Math.PI-side*.55+.21*Math.sin(t*3+i);
       guest.rotation.z = .1*Math.sin(t*5+i);

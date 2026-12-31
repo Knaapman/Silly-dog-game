@@ -1,4 +1,24 @@
 import type { Rect } from './view-layout';
+import { Vector3, type Camera } from 'three';
+
+const center = new Vector3();
+
+// Model positions are the centre of the physics body. Leave room above it
+// for the head and the player's coloured shape. This follows the camera's
+// actual crop, including while two cameras are separating.
+export function animalFrame(camera: Camera, position: Vector3, size: number): Rect | undefined {
+  center.copy(position);
+  center.y += .5 * size;
+  center.applyMatrix4(camera.matrixWorldInverse);
+  const depth = -center.z;
+  if (depth <= 0) return;
+  const projection = camera.projectionMatrix;
+  center.applyMatrix4(projection);
+  if (Math.abs(center.z) > 1) return;
+  const w = 1.7 * size * projection.elements[0] / (2 * depth);
+  const h = 2.4 * size * projection.elements[5] / (2 * depth);
+  return {x:(1+center.x-w)/2, y:(1-center.y-h)/2, w, h};
+}
 
 // All distances are fractions of one camera's image. The canvas pixel ratio
 // and the aspect ratio of a neighbouring camera must not affect the result.

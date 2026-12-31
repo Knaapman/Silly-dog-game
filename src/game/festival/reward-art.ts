@@ -74,7 +74,8 @@ export function lodge(hotel:boolean) {
 
 export function pirateCove() {
   const m = new Model();
-  m.oval('#ffc763',[0,-.05,0],[4.38,.17,3.2]);
+  // The cove has its own sandbar south of the musical stepping stones.
+  m.add('#ffe7a0',new CylinderGeometry(5.1,5.35,.16,32),[0,.045,0],[0,0,0]);
   for(const d of sides) {
     for(let i=0;i<3;i++) {
       m.oval(i%2 ? '#7d6a94':'#9586b3',[d*(3.25-.39*i),.6+i*.88,-1.08],[1.2,1.1,1.29]);

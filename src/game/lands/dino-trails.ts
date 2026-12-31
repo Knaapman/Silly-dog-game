@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { nursery } from '../campaign/catalog';
 import { Model } from '../village/market-models';
 import { seededRandom } from '../clock';
 import type { Vec2, Vec3 } from '../layout';
@@ -161,6 +162,7 @@ export function trails() {
     const x = r() * 96 - 48,
       z = r() * 86 - 43;
     if (Math.hypot(x, z) < 19 || Math.abs(x) < 4 || Math.abs(z) < 4) continue;
+    if (Math.abs(x-nursery.x)<5 && Math.abs(z-nursery.z)<4) continue;
     patch(m, i % 2 ? '#9ad257' : '#bee674', x, z, 1.6, 0.88, 0.012);
     for (const k of [-1, 1]) m.oval('#5eaf50', [x + k * 0.15, 0.22, z], [0.14, 0.36, 0.15], [0, 0, -0.55 * k], 5);
     if (i % 2) m.oval(i % 3 ? ivory : pink, [x, 0.6, z], [0.19, 0.18, 0.18], zero, 6);

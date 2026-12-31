@@ -13,6 +13,7 @@ import { Parts, sea, cherry, milk, ink, gold, sky } from '../yard/toys';
 import { decor, resident } from './gardenArt';
 import { makeToy } from './toyArt';
 import { hiddenKids } from './hidden';
+import { fields } from '../festival/clearings';
 import { inPlaySession } from './busy';
 
 const colors = [cherry, '#ff589c', gold, sea];
@@ -77,13 +78,8 @@ function leave(p: PlayerRuntime) {
   release(p);
 }
 export function PlaySessions({ area }: { area: number }) {
-  return area === -1 ? (
-    <Field x={38} z={14} area={area} />
-  ) : area === -3 ? (
-    <Field x={49} z={-13} area={area} />
-  ) : area === -9 ? (
-    <Field x={-46} z={-33} area={area} />
-  ) : null;
+  const field = fields.find(f => f.area === area);
+  return field ? <Field {...field} /> : null;
 }
 function Field({ x, z, area }: { x: number; z: number; area: number }) {
   const root = useRef<Group>(null),

@@ -1,5 +1,6 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { lanes, riverZ } from './park-plan';
+import { clearOfSigns } from './signposts';
 import { seededRandom } from '../clock';
 import { crossings } from '../worldspace';
 
@@ -65,7 +66,7 @@ export function verges() {
         // Broken cream cobbles, set into the shoulder.
         if (rand() > 0.16) beam(a, b, Math.atan2(dx, dz), -0.012, 0.16, 0.05, 0.38 + rand() * 0.55, '#fff2bf');
         const [fx, fz] = at(side * (3.25 + rand() * 0.66));
-        if (rand() > 0.71) {
+        if (rand() > 0.71 && clearOfSigns(fx, fz, .82)) {
           leaf(fx, -0.026, fz, 0.81, 0.04, 0.65, snow && fz < -55 ? '#c2e6ee' : '#67bb56', 9);
           for (let p = 0; p < 3; p++) {
             const angle = p * 2.1,
@@ -93,6 +94,7 @@ export function verges() {
       const sign = u < 0.5 ? -1 : 1,
         ang = Math.atan2(dx, dz);
       const [a, b] = at(sign * 4.25);
+      if (!clearOfSigns(a, b, d / 2)) continue;
       for (const y of [0.35, 0.72]) beam(a, b, ang, y, 0.14, 0.18, d + 0.065, '#eeaa61');
       if (j % 2 === 0 || offset < 7.8 || offset > 10.7) {
         beam(a, b, ang, 0.47, 0.29, 1.05, 0.29, '#c27b47');

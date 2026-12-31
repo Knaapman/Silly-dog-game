@@ -14,6 +14,10 @@ Het spel werkt offline. Je hebt geen account, Git of Node.js nodig. Wil je het o
 
 Je kunt meteen naar elk gebied lopen of reizen. Tik op **ZL** of **LT** of druk op **V** om de kaart te openen. Kies gerust eerst het reuzenrad, de trein of het podium. Alle dieren en hoeden zijn vanaf de start beschikbaar.
 
+**Zelf de parktrein sturen** · Zoek het ronde perron met de trein rechts van de winkels in De buurt. Op de wandelkaart staan alle negen haltes. Gebruik de roepknop op het perron om in te stappen. De eerste die instapt bestuurt de trein. Met de springknop stap je weer uit.
+
+Zodra de pijlen boven de trein verschijnen, tik je de linker stick of het stuurkruis in de richting van het plaatje. Het gele vak toont je keuze. Je kunt die nog veranderen zolang de trein stilstaat. Bij de Boerderij ga je met **←** naar de Bouwplaats, met **→** naar het Springbos en met **↑** naar De buurt. Gebruik op het toetsenbord **A**, **D** en **W** of de pijltjestoetsen van speler twee. Kies je niets, dan rijdt de trein uit zichzelf verder.
+
 Onder **Avonturen** kun je op elk moment een missie kiezen. Er zijn vijf opdrachten per gebied. Ook de vijf finales en de zeven wereldavonturen kun je in elke volgorde spelen. Het vinkje bij een opdracht hoort bij je eigen kleur. Ieder kind kan dezelfde opdracht spelen.
 
 Wil je Pluis helpen met de post? Ga naar het zwaaiende konijn bij de envelop. Druk bij **Speel mee!** op de roepknop, **X** op HORI of Switch, **Y** op Xbox of Stadia, **R** of **/** op het toetsenbord. Pak de brief, volg de lichtjes en repareer de brievenbus. Bij het stapelen druk je als de knop groen wordt. Mis je een paar keer, dan helpt het spel.

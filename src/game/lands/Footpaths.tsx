@@ -1,13 +1,14 @@
-import { LabelSprite } from '../nameplates';
+import { LabelSprite, labelDraw } from '../nameplates';
 import { verges } from './verges';
 import { BridgeStars } from './BridgeStars';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as T from 'three';
 import { Model } from '../village/market-models';
 import { makeParkTexture, width, depth } from './landscape';
 import { bridges, riverZ as river } from './park-plan';
-import { crossings, zone, zones, type Zone } from '../worldspace';
+import { zone, zones, type Zone } from '../worldspace';
+import { signposts } from './signposts';
 import { noteVisit, useCampaign } from '../campaign/state';
 import { insideDistrict } from './access';
 import { players } from '../runtime';
@@ -63,14 +64,19 @@ function signArt(b: Zone, dir: number) {
 }
 function Sign({ to, x, z, dir = 0 }: { to: Zone; x: number; z: number; dir?: number }) {
   const map = useMemo(() => signArt(to, dir), [to, dir]);
+  const face = useRef<T.Sprite>(null);
+  const wood = useRef<T.MeshLambertMaterial>(null);
   useEffect(() => () => map.dispose(), [map]);
   return (
     <group position={[x, 0, z]} name={'Wegwijzer · ' + to.name}>
-      <mesh position-y={1.12}>
-        <cylinderGeometry args={[0.13, 0.19, 2.24, 7]} />
-        <meshLambertMaterial color={timber} />
+      <mesh position-y={1.03} onBeforeRender={(gl, scene, camera) => {
+        // A hidden face must not leave a bare post across an animal.
+        if (wood.current && face.current) wood.current.opacity = labelDraw(face.current,gl,scene,camera)?.opacity ?? 0;
+      }}>
+        <cylinderGeometry args={[0.13, 0.19, 2.06, 7]} />
+        <meshLambertMaterial ref={wood} color={timber} transparent depthWrite={false} />
       </mesh>
-      <LabelSprite position-y={2.32} scale={[3.64, 1.34, 1]} kind="direction">
+      <LabelSprite ref={face} position-y={2.65} scale={[3.64, 1.34, 1]} kind="direction">
         <spriteMaterial map={map} toneMapped={false} transparent depthWrite={false} />
       </LabelSprite>
     </group>
@@ -149,15 +155,7 @@ export function Footpaths({ anchor }: { anchor: number }) {
         ))}
       </RigidBody>
       <BridgeStars anchor={anchor} />
-      {crossings.map((c) => {
-        const turn = c.east ? Math.PI / 2 : Math.PI;
-        return (
-          <group key={c.a.id + ':' + c.b.id}>
-            <Sign x={c.ax + (c.east ? -2 : -4.6)} z={c.az + (c.east ? -4.5 : -2)} dir={turn} to={c.b} />
-            <Sign x={c.bx + (c.east ? 2 : 4.6)} z={c.bz + (c.east ? 4.5 : 2)} dir={turn - Math.PI} to={c.a} />
-          </group>
-        );
-      })}
+      {signposts.map(p => <Sign key={p.x + ':' + p.z} {...p} />)}
     </group>
   );
 }

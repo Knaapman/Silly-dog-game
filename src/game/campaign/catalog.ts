@@ -17,6 +17,13 @@ function quest(id:string, title:string, icon:string,...steps:Step[]) {
 const here = (area:number) => (x:number,z:number,action:Action,icon:string,hint:string,y=0) => s(area,x,z,action,icon,hint,y);
 const v=here(-1), f=here(-5), b=here(-7), w=here(-3), t=here(-9), d=here(-4), i=here(-6), k=here(-8), m=here(-2);
 
+// Keep the stage, replay pads and the last stops of the quests together.
+export const stage = {x:-37, z:24};
+export const buttonX = (i:number) => (i-1)*4;
+export const dinoGarden = {x:-48, z:23.5};
+export const nursery = {x:30, z:14};
+export const pirateBay = {x:24, z:37};
+
 quest('post','De eerste uitnodiging','💌',
   v(5,13,'carry','💌','Pak de feestbrief'), v(9,34,'build','📮','Zet de brievenbus recht'),
   v(-9,34,'call','🧑‍🍳','Nodig de kok uit'));
@@ -99,13 +106,13 @@ quest('treehouse','Een huis in de boom','🛖',
 
 quest('eggs','De verloren eieren','🥚',
   d(13,15,'carry','🪹','Breng een mandje'),d(9,3,'race','🥚','Speel de Vulkaansprong'),
-  d(21,23,'call','🦕','Roep de kleintjes naar huis'));
+  d(nursery.x,nursery.z,'call','🦕','Roep de kleintjes naar huis'));
 quest('saddle','Mijn eerste zadel','🦖',
   d(-18,8,'catch','🍎','Vang appels'),d(-27,13,'build','🧵','Maak het zadel'),
   d(-16,20,'run','🐾','Loop een proefrit'));
 quest('safari','Op reuzensafari','🔎',
   d(7,21,'carry','🔎','Haal het vergrootglas'),d(16,28,'run','🐾','Volg de grote poten'),
-  d(32,21,'play','🥁','Stamp als een dino'),d(21,23,'call','🦕','Roep de kudde'));
+  d(32,21,'play','🥁','Stamp als een dino'),d(nursery.x,nursery.z,'call','🦕','Roep de kudde'));
 quest('fossils','Het skelet','🦴',
   d(-12,-14,'carry','⛏️','Haal een pikhouweel'),d(-23,-19,'jump','🪨','Breek de stenen open'),
   d(-30,-10,'catch','🦴','Verzamel botten'),d(-17,-5,'build','🦖','Zet het skelet in elkaar'));
@@ -168,17 +175,19 @@ quest('chick','Het Kuikenpad','🐥',f(-7,-7,'story','🐥','Zoek het kuiken op 
 quest('lights','Lichttocht','🏮',b(19,-23,'story','🏮','Ontsteek de drie lichten'));
 quest('feast','Het Grote Parkfeest','🎉',
   m(-7,8,'catch','⭐','Vang het laatste sterrenlicht'),m(9,-7,'build','🌌','Herstel de sterrenhemel'),
-  v(-38,19,'lights','💡','Doe de feestlichten aan'),v(-34,19,'music','🎵','Start je eigen lied'),
-  v(-30,19,'fireworks','🎆','Laat het vuurwerk knallen'));
+  v(stage.x+buttonX(0),stage.z+4,'lights','💡','Doe de feestlichten aan'),
+  v(stage.x+buttonX(1),stage.z+4,'music','🎵','Start je eigen lied'),
+  v(stage.x+buttonX(2),stage.z+4,'fireworks','🎆','Laat het vuurwerk knallen'));
 
 quest('homesick','De dino met heimwee','🦕',
-  d(-18,10,'run','🐾','Volg de sporen'),d(10,12,'play','🦕','Stamp het antwoord'),d(21,23,'carry','🥚','Draag het kleine ei'),
+  d(-18,10,'run','🐾','Volg de sporen'),d(10,12,'play','🦕','Stamp het antwoord'),d(nursery.x,nursery.z,'carry','🥚','Draag het kleine ei'),
   f(-17,-18,'build','🌱','Zaai dinogras'),f(16,12,'catch','💧','Vang de regen'),f(12,21,'carry','🌿','Neem het gras mee'),
-  v(22,41,'carry','🪵','Haal hout bij de winkel'),v(-46,23,'build','🏡','Bouw de dinotuin'),v(-48,18,'call','🦕','Roep de familie'));
+  v(22,41,'carry','🪵','Haal hout bij de winkel'),v(dinoGarden.x+1,dinoGarden.z+5,'build','🏡','Bouw de dinotuin'),
+  v(dinoGarden.x,dinoGarden.z,'call','🦕','Roep de familie'));
 quest('train','Bouw de parktrein','🚂',
-  w(-20,17,'catch','⚙️','Hijs de wielen'),t(-21,16,'build','🌉','Bouw de spoorbrug'),v(7,29,'build','🚉','Open het spoor naar de Boerderij'),
-  f(9,-38,'build','🛤️','Leg het spoor naar de kraan'),w(37,-34,'play','🚦','Sein naar Dinovallei'),d(31,34,'build','🚂','Verbind Dromenland'),
-  m(39,34,'play','🚦','Open de bergpas'),i(-31,33,'build','🛤️','Leg de lijn naar de Kermis'),k(-36,35,'call','🚉','Open de kustlijn en de boslus'));
+  w(-20,17,'catch','⚙️','Hijs de wielen'),t(-21,16,'build','🌉','Bouw de spoorbrug'),v(38,35,'build','🚉','Open het spoor naar de Boerderij'),
+  f(11,-36,'build','🛤️','Leg het spoor naar de kraan'),w(37,-32,'play','🚦','Sein naar Dinovallei'),d(55,29,'build','🚂','Verbind Dromenland'),
+  m(45,47,'play','🚦','Open de bergpas'),i(-17,57,'build','🛤️','Leg de lijn naar de Kermis'),k(-38,36,'call','🚉','Open de kustlijn en de boslus'));
 quest('cake','De grootste taart ter wereld','🎂',
   f(16,-28,'catch','🍎','Oogst de appels'),f(-17,9,'carry','🥚','Haal eieren'),f(-12,21,'build','🌾','Maal het meel'),
   i(18,9,'catch','❄️','Vang sneeuwvlokken'),i(-20,18,'run','🛷','Glijd naar de ijsberg'),i(-29,21,'carry','🧊','Neem een ijsblok mee'),
@@ -186,7 +195,7 @@ quest('cake','De grootste taart ter wereld','🎂',
 quest('treasure','De verdwenen schat','🏴‍☠️',
   b(21,-33,'catch','🐚','Duik naar de schelpen'),b(-35,25,'carry','🗺️','Zoek de wrakkaart'),b(-43,25,'play','🧭','Stem het kompas af'),
   d(-23,-19,'jump','🪨','Breek de steen'),d(-30,-10,'catch','🦴','Verzamel de fossielen'),d(-17,-5,'build','🧩','Leg het skelet in elkaar'),
-  m(-14,-14,'carry','🔭','Haal een sterrenkijker'),m(-24,-23,'play','🌟','Richt de sterren'),b(34,26,'build','🔑','Open de geheime baai'));
+  m(-14,-14,'carry','🔭','Haal een sterrenkijker'),m(-24,-23,'play','🌟','Richt de sterren'),b(pirateBay.x,pirateBay.z,'build','🔑','Open de geheime baai'));
 quest('concert','Het wereldconcert','🎤',
   k(-12,12,'carry','🎤','Pak de microfoon'),k(-6,7,'race','👻','Neem je lied op'),k(-18,16,'play','🎼','Oefen het refrein'),
   w(17,14,'carry','🔋','Laad de accu op'),w(8,5,'race','🤖','Kies een podiumrobot'),w(-18,18,'build','🔊','Maak de boxen'),
@@ -197,7 +206,7 @@ quest('rocket','Reis naar de sterren','🚀',
   m(9,8,'run','🌌','Stuur langs de sterren'),m(31,-17,'catch','🪐','Vang het maanlicht'),m(21,22,'call','🚀','Klaar voor lancering'));
 quest('hotel','Het grote dierenhotel','🐾',
   v(22,41,'build','🛏️','Maak de logeerkamers'),f(21,15,'carry','🐑','Breng een lammetje mee'),t(19,22,'play','🦉','Zing de uil in slaap'),
-  w(20,25,'catch','🐭','Red de muisjes'),d(21,23,'jump','🦕','Speel met de dino'),i(-22,27,'run','🐧','Waggel met de pinguïn'),
+  w(20,25,'catch','🐭','Red de muisjes'),d(nursery.x,nursery.z,'jump','🦕','Speel met de dino'),i(-22,27,'run','🐧','Waggel met de pinguïn'),
   k(0,-5.7,'toss','🦆','Raak een eendje voor het hotel'),m(-26,18,'play','🐇','Zing voor het konijn'),b(10,-29,'call','🐠','Nodig de vissen uit'));
 export const byId = new Map(activities.map(q=>[q.id,q]));
 export const label = (id:string) => 'Parkfeest · ' + byId.get(id)!.title;

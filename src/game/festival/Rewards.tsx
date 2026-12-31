@@ -9,26 +9,16 @@ import { playing, take } from '../play/Interactions';
 import { canBoard, players } from '../runtime';
 import { bunnyModel } from '../village/market-models';
 import { zone } from '../worldspace';
+import type { RewardSite } from './clearings';
 import { Banner, showButton } from './Prompts';
 import { Rocket } from './Rocket';
 import { bakery, cake, coin, lodge, pirateCove } from './reward-art';
 import { colors, coral, gold, jade } from './stage-art';
 
-type Award = 'homesick'|'rescued'|'hotel'|'rocket'|'treasure'|'cake';
-function landmark(id:Award,area:number,x:number,z:number,title:string) {
-  const origin=zone(area);
-  return {id,x:origin.x+x,z:origin.z+z,title};
-}
-export const rewards=[
-  landmark('rescued',-4,21,23,'Babydino’s'),
-  landmark('homesick',-1,-48,18,'Dinotuin'),
-  landmark('hotel',-1,-48,10,'Dierenhotel'),
-  landmark('cake',-1,-6,42,'Bakkerij'),
-  landmark('treasure',-7,34,26,'Piratenbaai'),
-  landmark('rocket',-2,21,22,'Sterrenvlucht')
-];
+type Award = RewardSite['id'];
+const nurseryQuests = new Set(['hotel','homesick','eggs','safari']);
 
-export function Reward({reward,anchor}:{reward:ReturnType<typeof landmark>; anchor:number}) {
+export function Reward({reward,anchor}:{reward:RewardSite; anchor:number}) {
   const origin=zone(anchor);
   const x = reward.x-origin.x, z = reward.z-origin.z;
   return <group name={reward.title} position={[reward.x,0,reward.z]}>
@@ -68,7 +58,7 @@ function Kiosk({x,z,id,title}:{x:number;z:number;id:Award;title:string}) {
       }
       if(Math.hypot(dx,dz-.66)>2.43 || s.coins || t-s.at<.46) continue;
       const active=useCampaign.getState().players[p.slot]?.active;
-      if(active===id || (id==='rescued' && (active==='hotel'||active==='homesick'))) continue;
+      if(active===id || (id==='rescued' && active && nurseryQuests.has(active))) continue;
       showButton(p,x,2.1,z+.8);
       if(!take(p,'noise')) continue;
       s.at=t;

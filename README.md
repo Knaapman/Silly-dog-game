@@ -18,6 +18,8 @@ Het spel werkt offline. Je hebt geen account of extra software nodig.
 
 **Zin in een missie?** Onder **Avonturen** vind je 45 opdrachten, vijf finales en zeven wereldavonturen. Kies er eentje in de kaart of druk bij **Speel mee!** op de bovenste actieknop, **X** op HORI of Switch en **Y** op Xbox of Stadia. Op het toetsenbord gebruik je **R** of **/**. Kies de actieve opdracht nog eens om te pauzeren. Je kunt altijd vrij verder spelen.
 
+**Zelf de trein besturen?** Zoek het ronde perron rechts van de winkels. Stap in met de roepknop. De machinist kiest bij de Boerderij met de stick of het stuurkruis tussen **← Bouwplaats**, **↑ De buurt** en **→ Springbos**. Zonder keuze rijdt de trein vanzelf verder.
+
 **Een wereldavontuur proberen?** Kijk achter het podium in De buurt. Help mee aan de spoorlijn met negen stations, zorg voor dieren in het hotel of breng je eigen spooklied naar het strand. De medailles in het clubhuis laten zien wat jullie al hebben gedaan. [Bekijk de spelgids](INSTALL.md#het-grote-parkfeest).
 
 **Waar is opa’s hoed?** Ontdek [elf spontane verrassingen](INSTALL.md#spontane-verrassingen) in alle negen gebieden. Help samen, in je eentje of loop gewoon door. Al begonnen? Kies op de kaart het plaatje bij **Ga verder**.

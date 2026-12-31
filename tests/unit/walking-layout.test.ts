@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { districtNames, mapObstacles, placeMapBadges } from '../../src/ui/walking-layout';
+import { stations } from '../../src/game/festival/rail';
+import { districtNames, east, mapObstacles, mapStations, placeMapBadges, south } from '../../src/ui/walking-layout';
 
 type Box = typeof mapObstacles[number];
 
@@ -13,8 +14,18 @@ function clear(boxes: Box[]) {
 }
 
 describe('walking map labels', () => {
-  it('keeps names, gates, the lift, title and back button apart', () => {
+  it('keeps names, gates, stations, the lift, title and back button apart', () => {
     clear(mapObstacles);
+  });
+
+  it('keeps each station on the track and visible when walkers gather there', () => {
+    expect(mapStations).toHaveLength(stations.length);
+    for (const [i, station] of stations.entries()) {
+      const { x, y } = mapStations[i];
+      expect([x, y]).toEqual([east(station.x), south(station.z)]);
+      const pins = placeMapBadges(Array(4).fill({ x, y }), mapObstacles, 18, 24);
+      clear([{ x, y, halfWidth: 12, halfHeight: 12 }, ...pins.map(p => p.box)]);
+    }
   });
 
   it('separates three unfinished rounds and four walkers in one neighbourhood', () => {

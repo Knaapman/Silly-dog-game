@@ -2,7 +2,7 @@ import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import type { ThreeElements } from '@react-three/fiber';
 import { MathUtils, Vector3, type Camera, type Scene, type Sprite, type WebGLRenderer } from 'three';
 import { cueRects } from '../ui/cue-placement';
-import { placeLabel } from './label-layout';
+import { animalFrame, overlaps, placeLabel } from './label-layout';
 import { players } from './runtime';
 import { hintLayer } from './views';
 import type { Rect } from './view-layout';
@@ -85,10 +85,13 @@ function project(sprite: Sprite, {kind,hasButton}: Spec, camera: Camera, last?: 
 
 function arrange(camera: Camera, scene: Scene, plan: Plan) {
   const occupied: Rect[] = [];
+  const animals: Rect[] = [];
   for (const p of players.values()) {
-    if (p.bot || p.asleep || !camera.layers.isEnabled(hintLayer(p.slot))) continue;
-    occupied.push(...cueRects(p.slot));
-    break; // cueRects covers the entire group, including shared vehicles
+    if (p.asleep) continue;
+    const body = animalFrame(camera,p.position,p.size);
+    if (body) animals.push(body);
+    // cueRects covers the entire group, including shared vehicles.
+    if (!occupied.length && !p.bot && camera.layers.isEnabled(hintLayer(p.slot))) occupied.push(...cueRects(p.slot));
   }
   const visible: Candidate[] = [];
   for (const [sprite, spec] of signs) {
@@ -103,6 +106,7 @@ function arrange(camera: Camera, scene: Scene, plan: Plan) {
   plan.last = undefined;
   for (const {sprite,kind,alpha,rect} of visible) {
     if (kind==='name' && plan.last) continue;
+    if ((kind==='name' || kind==='direction') && animals.some(body => overlaps(body,rect))) continue;
     const fit = placeLabel(rect,occupied,kind==='action');
     if (!fit) continue;
     if (kind==='name') plan.last = sprite;
@@ -113,7 +117,7 @@ function arrange(camera: Camera, scene: Scene, plan: Plan) {
   }
 }
 
-function drawLabel(this: Sprite, gl: WebGLRenderer, scene: Scene, camera: Camera) {
+export function labelDraw(sprite: Sprite, gl: WebGLRenderer, scene: Scene, camera: Camera) {
   let plan = plans.get(camera);
   if (!plan) {
     plan = {frame:-1, draws:new Map()};
@@ -123,7 +127,11 @@ function drawLabel(this: Sprite, gl: WebGLRenderer, scene: Scene, camera: Camera
     plan.frame = gl.info.render.frame;
     arrange(camera,scene,plan);
   }
-  const draw = plan.draws.get(this);
+  return plan.draws.get(sprite);
+}
+
+function drawLabel(this: Sprite, gl: WebGLRenderer, scene: Scene, camera: Camera) {
+  const draw = labelDraw(this,gl,scene,camera);
   this.material.opacity = draw?.opacity ?? 0;
   this.center.set(draw?.cx ?? .5, draw?.cy ?? .5);
 }

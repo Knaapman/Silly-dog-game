@@ -1,13 +1,16 @@
 import { create } from 'zustand';
-import { activities, type ActivityDefinition, type Step } from './catalog';
+import { activities, stage, type ActivityDefinition, type Step } from './catalog';
 import { district, type Point } from '../worldspace';
 
 export const sideTrips = activities.filter(q=>q.kind==='extra');
 export function invitation(q:ActivityDefinition):Step {
   if(q.kind!=='extra')return q.steps[0];
   const i=sideTrips.indexOf(q);
-  // A fan of seven tickets just through the stage door.
-  return {...q.steps[0],area:-1,x:-34+(i-3)*3.65,y:0,z:10-Math.cos((i-3)*.52)*4};
+  // Two staggered rows behind the stage. Leave the west avenue open and
+  // more than two activation radii between any pair of tickets.
+  const back=i<4;
+  const x=stage.x+(back ? i-1.5 : i-5)*5.3;
+  return {...q.steps[0],area:-1,x,y:0,z:stage.z-(back?9.25:4.5)};
 }
 export function localPoint(anchor:number,step:Step): Point {
   const offset=district(anchor,step.area);

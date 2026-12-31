@@ -11,9 +11,8 @@ export function festivalCue(slot: number, kind: FestivalCue) {
   for (const listener of listeners) listener(slot, kind);
 }
 
-export const stage = {x: -34, z: 15};
+export { stage, buttonX } from '../campaign/catalog';
 export const controls = ['lights', 'music', 'fireworks'] as const;
-export const buttonX = (i: number) => (i - 1) * 4;
 const example = [0, 0, 1, 0, 1, 1, 0, 1];
 // The two sprints are optional. A child who skipped one still gets a full
 // eight-note show. A choice of zero is meaningful (blue).

@@ -7,8 +7,9 @@ import { listenToFestival, stage } from './cues';
 import { Prompts } from './Prompts';
 import { Projects } from './Projects';
 import { Railway } from './Railway';
-import { beachStage, newShow, Stage } from './Stage';
-import { rewards, Reward } from './Rewards';
+import { newShow, Stage } from './Stage';
+import { Reward } from './Rewards';
+import { beachStage, rewards } from './clearings';
 
 function Nearby({anchor,x,z,children}:{anchor:number;x:number;z:number;children:ReactNode}) {
   const [present,setPresent] = useState(false);
@@ -52,19 +53,23 @@ export function Festival({anchor}:{anchor:number}) {
       show.burst=-1;
     }
   }),[shows,origin]);
-  return <group position={[-origin.x,0,-origin.z]}>
-    <Nearby anchor={anchor} {...stage}>
-      <Stage show={shows.park} anchor={anchor}/>
-    </Nearby>
-    <Nearby anchor={anchor} {...beachStage}>
-      <Stage show={shows.beach} anchor={anchor} beach/>
-    </Nearby>
-    {rewards.map(r=>
-      <Nearby key={r.id} anchor={anchor} x={r.x} z={r.z}>
-        <Reward reward={r} anchor={anchor}/>
-      </Nearby>)}
-    <Railway anchor={anchor} rail={9}/>
-    <Projects anchor={anchor}/>
+  // Prompt coordinates already follow the local players, even when the
+  // park was loaded from another district. Offset only the fixed scenery.
+  return <>
+    <group position={[-origin.x,0,-origin.z]}>
+      <Nearby anchor={anchor} {...stage}>
+        <Stage show={shows.park} anchor={anchor}/>
+      </Nearby>
+      <Nearby anchor={anchor} {...beachStage}>
+        <Stage show={shows.beach} anchor={anchor} beach/>
+      </Nearby>
+      {rewards.map(r=>
+        <Nearby key={r.id} anchor={anchor} x={r.x} z={r.z}>
+          <Reward reward={r} anchor={anchor}/>
+        </Nearby>)}
+      <Railway anchor={anchor} rail={9}/>
+      <Projects anchor={anchor}/>
+    </group>
     <Prompts/>
-  </group>;
+  </>;
 }

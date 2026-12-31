@@ -12,13 +12,23 @@ import { unfinishedRounds } from '../game/play/ParkEvents';
 import { parkEventNames } from '../game/playStatsSchema';
 import { RoundPicture } from './RoundPicture';
 import { useGame } from '../game/store';
-import { districtNames, east, liftName, mapObstacles, placeMapBadges, south } from './walking-layout';
+import { railPoint, terminus } from '../game/festival/rail';
+import { districtNames, east, liftName, mapObstacles, mapStations, placeMapBadges, south } from './walking-layout';
 
 const ink = '#273452',
   cream = '#fff9db';
 const drawRoute = (p: [number,number][]) => 'M'+p.map(([x,z])=>east(x).toFixed(1)+' '+south(z).toFixed(1)).join('L');
 const river=drawRoute(creek)
 const trails=[...lanes,...branches].map(drawRoute);
+// The train and map use the same curves. Only sample them once, even
+// when children are walking around with a private map open.
+const railway = mapStations.map((_, edge) => {
+  const to = terminus(edge);
+  return drawRoute(Array.from({ length: 25 }, (_, i): [number, number] => {
+    const { x, z } = railPoint(edge, to, i / 24);
+    return [x, z];
+  }));
+}).join(' ');
 const roundObstacles = [
   ...mapObstacles,
   ...zones.map(b => ({ x: east(b.x), y: south(b.z) - 21, halfWidth: 61, halfHeight: 42 }))
@@ -269,6 +279,11 @@ export function WalkingMap({ back }: { back: () => void }) {
               <path d="M-8 -12H8M-8 -4H8M-8 4H8M-8 12H8" stroke="#ffce80" strokeWidth="5" />
             </g>
           ))}
+          <g fill="none" strokeLinecap="butt" opacity=".84" aria-hidden="true">
+            <path d={railway} stroke={cream} strokeWidth="8" />
+            <path d={railway} stroke="#514760" strokeWidth="5.5" />
+            <path d={railway} stroke={cream} strokeWidth="2.6" strokeDasharray="5 3" />
+          </g>
           {copses.map(([x, y], i) => (
             <g key={i}>
               <Pine x={x} y={y} s={0.92} snow={i === 4 || i === 5} />
@@ -301,8 +316,20 @@ export function WalkingMap({ back }: { back: () => void }) {
               <path d="M-5 0L0 -5L5 0M0 -5V5" stroke={cream} strokeWidth="3" fill="none"/>
             </g>
           ))}
+          {mapStations.map(({ id, name, x, y }) => (
+            <g key={id} transform={`translate(${x} ${y})`} data-station={id}>
+              <title>{`Treinstation ${name}`}</title>
+              <rect x="-11" y="-11" width="22" height="22" rx="6" fill={ink} stroke={cream} strokeWidth="2" />
+              <rect x="-6.5" y="-8" width="13" height="13" rx="3" fill={cream} />
+              <rect x="-4.5" y="-5.5" width="9" height="5" rx="1" fill={ink} />
+              <path d="M-3.5 2h.1M3.5 2h.1" stroke="#cf4035" strokeWidth="2.5" />
+              <path d="M-3 5l-3 3M3 5l3 3" stroke="#ffcb44" strokeWidth="2" />
+            </g>
+          ))}
           <g transform={`translate(${east(lift.x)} ${south(lift.z)})`}>
             <title>Lift naar Wolkenhaven</title>
+            <path d="M0 -15V-37" stroke={cream} strokeWidth="6" />
+            <path d="M0 -15V-37" stroke="#6040ac" strokeWidth="2.5" />
             <circle r="14" fill="#6040ac" stroke={cream} strokeWidth="3"/>
             <path d="M-7 0L0 -7L7 0M0 -7V8" stroke={cream} strokeWidth="4" fill="none"/>
           </g>

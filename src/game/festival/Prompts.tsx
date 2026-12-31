@@ -42,7 +42,7 @@ export function Prompts() {
       icons[slot][index % 2].paint(hint.source, slot);
     });
   });
-  return <group ref={objects}>
+  return <group ref={objects} name="Festivalacties">
     {icons.flat().map((icon,i) => <LabelSprite key={i} visible={false} renderOrder={90} scale={[i % 2 ? 2 : 1, 1, 1]}>
       <spriteMaterial map={icon.map} transparent depthWrite={false} depthTest={false} />
     </LabelSprite>)}

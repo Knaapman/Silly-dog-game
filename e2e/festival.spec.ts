@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { Game } from './game';
+import { stations } from '../src/game/festival/rail';
 
 async function park(game:Game, anchor=-1) {
   await game.open(22, {fresh:true});
@@ -20,11 +21,12 @@ test('children board the new train separately, drive to the farm and hop off wit
   const g=new Game(page);
   await park(g);
   await g.join('kb2');
-  await move(g,4,30.6);
+  const village=stations[0];
+  await move(g,village.x,village.z+1.6);
   expect((await train(g)).riders).toEqual([]);
   await g.tap('KeyR');
   expect((await train(g)).riders).toEqual([0]);
-  await move(g,4,31,1);
+  await move(g,village.x,village.z+2,1);
   await g.tap('Slash');
   expect((await train(g)).riders).toEqual([0,1]);
   await g.screenshot(info.outputPath('train.png'));
@@ -33,6 +35,10 @@ test('children board the new train separately, drive to the farm and hop off wit
   expect((await g.player(0)).y).toBeGreaterThan(5);
   await g.hold('KeyS',2.45);
   expect(await train(g)).toMatchObject({from:1,to:2,riders:[0,1]});
+  await g.hold('ArrowRight',.2); // a passenger cannot steer
+  expect((await train(g)).to).toBe(2);
+  await g.hold('KeyD',.18);
+  expect((await train(g)).to).toBe(8);
   await g.tap('Space');
   await g.seconds(1.2);
   expect((await train(g)).riders).toEqual([1]);
@@ -95,5 +101,56 @@ test('the spaceship lands automatically in the same district even with the stick
   expect(landed.launched).toBe(false);
   expect(landed.y).toBeLessThan(2);
   expect(Math.hypot(landed.x-21,landed.z-22)).toBeLessThan(6);
+  g.expectNoErrors();
+});
+
+test('the driver sees the farm fork, can change direction, and actually rides the chosen leg',async({page},info)=>{
+  const g=new Game(page);
+  await g.withPads();
+  await g.open(22,{fresh:true});
+  await page.evaluate(()=>{
+    const w=window as any;
+    w.__addPad(0);
+    w.__silly.useSettings.getState().set({quality:'low',buddy:false});
+    w.__silly.useGame.getState().start('pad0',false,-5);
+  });
+  // Enter from the farm (non-zero world offset). Its call button must be
+  // next to the platform even in a game that did not start in the village.
+  const farm=stations[1], z=farm.z-110;
+  await g.seconds(1);
+  await move(g,farm.x,z+1.6);
+  await g.seconds(.2,true);
+  const marker=await page.evaluate(()=>{
+    const w=(window as any).__silly, a=w.scene.getObjectByName('Festivalacties').children[0];
+    const v=a.getWorldPosition(a.position.clone());
+    return {visible:a.visible,x:v.x,z:v.z};
+  });
+  expect(marker.visible).toBe(true);
+  expect(marker.x).toBeCloseTo(farm.x);
+  expect(marker.z).toBeCloseTo(z+1.65);
+  await g.pad(0,3);
+  await g.seconds(.3,true);
+  expect(await train(g)).toMatchObject({from:1,to:2,riders:[0]});
+  await g.pad(0,12); // up to the village
+  expect((await train(g)).to).toBe(0);
+  await g.pad(0,14); // left to the yard
+  expect((await train(g)).to).toBe(2);
+  const steer=(x:number)=>page.evaluate(x=>{(window as any).__pads[0].axes[0]=x;},x);
+  await steer(1);
+  await g.seconds(.25);
+  await steer(0);
+  await g.seconds(.9,true);
+  expect((await train(g)).to).toBe(8);
+  expect(await page.evaluate(()=>{
+    const sign=(window as any).__silly.scene.getObjectByName('Treinrichting');
+    return sign.visible&&sign.material.opacity>.9;
+  })).toBe(true);
+  await g.screenshot(info.outputPath('farm-switch.png'));
+  await g.seconds(4.5);
+  expect((await g.player(0)).x).toBeGreaterThan(farm.x+4);
+  expect((await train(g)).speed).toBeGreaterThan(0);
+  await steer(1);
+  await g.seconds(4.8);
+  expect(await train(g)).toMatchObject({from:8,to:7,riders:[0]});
   g.expectNoErrors();
 });
