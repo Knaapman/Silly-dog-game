@@ -5,8 +5,10 @@ describe('friend arrows', () => {
   it('uses the screen direction in a tall viewport', () => {
     const p = edgePoint(1, 1, 400, 800, [])!;
     expect(p.angle).toBeCloseTo(Math.atan2(-800, 400));
-    expect(p.x).toBe(367);
-    expect(p.y).toBeGreaterThanOrEqual(101);
+    // The top HUD cuts the diagonal before it can reach the right edge.
+    expect(p.y).toBeCloseTo(101);
+    expect(p.x - 200).toBeCloseTo((400 - p.y) / 2);
+    expect(p.x).toBeLessThan(367);
   });
 
   it('keeps friends in a line separate, clear of the divider and HUD', () => {
