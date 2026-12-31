@@ -21,7 +21,9 @@ import { lands } from '../game/lands/themes';
 import { canBoard, players, debugInfo, type PlayerRuntime } from '../game/runtime';
 import { callFriend, regroupTarget } from '../game/player/rescue';
 import { useStudio } from '../game/play/studio';
-import { useViews, views, viewFor } from '../game/views';
+import { useViews, views } from '../game/views';
+import { inPlaySession, racing, sprintInvitation } from '../game/play/busy';
+import { clearCueRects, placeCues, type CueTarget } from './cue-placement';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
 import { FindArt } from './FindArt';
 import { ACTION_UI } from './actions';
@@ -207,10 +209,26 @@ function CueIcon({ slot, source, id }: { slot: number; source: SourceId; id: Cue
 }
 
 const sharedRect = { x: 0, y: 0, w: 1, h: 1 };
-const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
 
-/** Draw DOM hints above their owners, with one projection per player.
- * Only crossing a trigger boundary causes React to update. */
+// The same noise button operates many attractions. A held-button tip is
+// useful only if no mission, ride, sprint or nearby activity owns that input.
+function localCue(p:PlayerRuntime, source:SourceId, mission:boolean) {
+  const stage=location(useJourney.getState().island,p.position).id;
+  let id=nearby(p,stage);
+  let fill=id==='replay'?replayCharge(p.slot):id==='home'?returnCharge(p.slot):0;
+  if (!id && !mission && getInput(source).held.noise && canBoard(p) && p.noiseAt>0 &&
+      p.power!=='chili' && !(stage===VILLAGE && reservedCall(p))) {
+    const age=gameNow()-p.noiseAt;
+    if (age>=0 && age<720) {
+      id='call';
+      fill=Math.min(1,age/320);
+    }
+  }
+  return {id,fill};
+}
+
+/** One placement pass per camera for both in-world mission buttons and
+ * personal cues. React only needs another render when an icon changes. */
 export function IndividualCues() {
   const roster = useGame((s) => s.players);
   const { editing, watching } = useStudio();
@@ -222,91 +240,88 @@ export function IndividualCues() {
   const anchor = useJourney(s => s.island);
   useEffect(() => {
     if (paused) return;
-    let raf = 0;
-    const projected = new Vector3();
-    let prev: (Cue | null)[] = [];
+    let raf=0;
+    const projected=new Vector3();
+    const slots=roster.map(p=>p.slot);
+    let prev:(Cue|null)[]=[];
     function layout() {
-      raf = requestAnimationFrame(layout);
-      const root = box.current;
-      if (!root) return;
-      const W = root.clientWidth,
-        H = root.clientHeight;
-      const anchor = useJourney.getState().island;
-      let next = prev;
-      const occupied: { x: number; y: number }[] = [];
-      for (const kid of roster) {
-        const { slot, source } = kid;
-        if (kid.bot || kid.asleep || kid.picking) continue;
-        const el = root.querySelector<HTMLElement>('[data-player-cue="' + slot + '"]');
-        const p = players.get(slot),
-          view = viewFor(slot),
-          cam = view?.cam ?? views.shared,
-          r = view?.rect ?? sharedRect;
-        if (!el) continue;
-        if (!p || !cam || isPaused() || useGame.getState().mapSlot === slot || useHints.getState()[slot]?.button) {
-          el.style.visibility = 'hidden';
-          continue;
-        }
-        const stage=location(anchor,p.position).id;
-        let id = nearby(p, stage);
-        let fill = id === 'replay' ? replayCharge(slot) : id === 'home' ? returnCharge(slot) : 0;
-        const held = getInput(source).held.noise;
-        const age = gameNow() - p.noiseAt;
-        if (
-          !id &&
-          held &&
-          canBoard(p) &&
-          p.noiseAt > 0 &&
-          age >= 0 &&
-          age < 720 &&
-          p.power !== 'chili' &&
-          !(stage === VILLAGE && reservedCall(p))
-        ) {
-          id = 'call';
-          fill = Math.min(1, age / 320);
-        }
-        if (id !== prev[slot]) {
-          if (next === prev) next = prev.slice();
-          next[slot] = id;
-        }
-        if (!id) {
-          el.style.visibility = 'hidden';
-          continue;
-        }
-        projected.copy(p.position);
-        if (id === 'water') projected.x += 2.45 * ((debugInfo.fireTruck as { riders: PlayerRuntime[] }).riders[0] === p ? -1 : 1);
-        projected.y += 1.24 * p.size;
-        projected.project(cam);
-        if (projected.z > 1 || projected.z < -1) {
-          el.style.visibility = 'hidden';
-          continue;
-        }
-        const margin = Math.min(55, Math.max(42, H * 0.066));
-        const minY = r.y * H + (view ? (r.h * H < 320 ? 48 : 68) : margin + 8);
-        const maxY = (r.y + r.h) * H - margin;
-        const minX = r.x * W + 48,
-          maxX = (r.x + r.w) * W - 48;
-        let y = clamp((r.y + ((1 - projected.y) * r.h) / 2) * H - margin, minY, maxY);
-        let x = clamp((r.x + ((1 + projected.x) * r.w) / 2) * W, minX, maxX);
-        for (const other of occupied) {
-          if (Math.abs(y - other.y) < margin && Math.abs(x - other.x) < 90) {
-            if (y - margin >= minY) y -= margin;
-            else x = clamp(other.x + (other.x + 90 <= maxX ? 90 : -90), minX, maxX);
-          }
-        }
-        occupied.push({ x, y });
-        el.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0) translateX(-50%)';
-        el.style.visibility = 'visible';
-        if (id === 'onward') el.style.setProperty('--cue-turn', Math.atan2(1 - p.position.z, 12 - p.position.x) + 'rad');
-        el.style.setProperty('--cue-charge', Math.round(fill * 360) + 'deg');
+      raf=requestAnimationFrame(layout);
+      clearCueRects();
+      const root=box.current, hud=root?.parentElement;
+      if (!root || !hud) return;
+      const W=root.clientWidth,H=root.clientHeight;
+      const hints=useHints.getState(), mapSlot=useGame.getState().mapSlot;
+      const next:(Cue|null)[]=[];
+      const buttons=hud.querySelectorAll<HTMLElement>('[data-mission-key], [data-player-cue]');
+      const missions:HTMLElement[]=[], personal:HTMLElement[]=[];
+      for (const button of buttons) {
+        const {missionKey,playerCue}=button.dataset;
+        if (missionKey!==undefined) missions[Number(missionKey)]=button;
+        else personal[Number(playerCue)]=button;
       }
-      if (next !== prev) {
-        prev = next;
+      const progress:number[]=[];
+      for (const row of hud.querySelectorAll<HTMLElement>('[data-progress-for]')) {
+        for (const slot of row.dataset.progressFor!.split(' ')) progress[Number(slot)]=row.offsetHeight;
+      }
+      const shown=new Set<HTMLElement>();
+      const panes=views.split?views.list:[{members:slots,cam:views.shared,rect:sharedRect}];
+      for (const {members,cam,rect} of panes) {
+        if (!cam) continue;
+        const width=Math.round(rect.w*W),height=Math.round(rect.h*H);
+        const requests:CueTarget[]=[];
+        const nodes:{el:HTMLElement; x:number; y:number; left:number; top:number}[]=[];
+        let progressHeight=0;
+        for (const slot of members) {
+          progressHeight=Math.max(progressHeight,progress[slot]??0);
+          const p=players.get(slot), kid=roster.find(k=>k.slot===slot);
+          if (!p || !kid || !personal[slot] || slot===mapSlot || isPaused()) continue;
+          const hint=hints[slot];
+          const mission=hint?.button&&hint.point;
+          const el=mission?missions[slot]:personal[slot];
+          if (!el) continue;
+          let kind:CueTarget['kind'];
+          if (mission) {
+            kind=hint.timing==='go'?'now':hint.inviting?'ticket':'mission';
+            projected.set(mission.x,mission.y,mission.z).project(cam);
+            if (Math.max(Math.abs(projected.x),Math.abs(projected.y),Math.abs(projected.z))>1)
+              projected.copy(p.position).setY(p.position.y+1.25*p.size).project(cam);
+          } else {
+            if (racing.has(p) || sprintInvitation.has(p) || inPlaySession.has(p)) continue;
+            const {id,fill}=localCue(p,kid.source,!!hint);
+            next[slot]=id;
+            if (!id || el.dataset.action!==id) continue;
+            kind=id==='call'?'extra':'local';
+            projected.copy(p.position);
+            if (id==='water') projected.x+=2.45*((debugInfo.fireTruck as {riders:PlayerRuntime[]}).riders[0]===p?-1:1);
+            projected.y+=1.24*p.size;
+            projected.project(cam);
+            if (id==='onward') el.style.setProperty('--cue-turn',Math.atan2(1-p.position.z,12-p.position.x)+'rad');
+            el.style.setProperty('--cue-charge',Math.round(fill*360)+'deg');
+          }
+          if (Math.abs(projected.z)>1) continue;
+          // Personal badges have a shape outside the upper left corner. Both
+          // bubble types also have a speech tail below their measured body.
+          const left=mission?5:19,top=mission?5:10;
+          const w=el.offsetWidth+left+5,h=el.offsetHeight+top+13;
+          requests.push({slot,kind,x:(1+projected.x)*width/2-(left-5)/2,y:(1-projected.y)*height/2,w,h});
+          nodes[slot]={el,left,top,x:mission?0:rect.x*W,y:mission?0:rect.y*H};
+        }
+        for (const pos of placeCues(members,width,height,progressHeight,requests)) {
+          const {el,left,top,x,y}=nodes[pos.slot];
+          const dx=Math.round(x+pos.x+left*pos.scale),dy=Math.round(y+pos.y+top*pos.scale);
+          el.style.transformOrigin='top left';
+          el.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+pos.scale+')';
+          shown.add(el);
+        }
+      }
+      for (const el of buttons) el.style.visibility=shown.has(el)?'visible':'hidden';
+      if ([0,1,2,3].some(i=>prev[i]!==next[i])) {
+        prev=next;
         setIcons(next);
       }
     }
     layout();
-    return () => cancelAnimationFrame(raf);
+    return ()=>{cancelAnimationFrame(raf);clearCueRects();};
   }, [roster, paused, editing, watching]);
   if (paused) return null;
   return (

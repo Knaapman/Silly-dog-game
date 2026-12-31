@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { FreeBuild } from './FreeBuild';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef, useEffect } from 'react';
@@ -86,9 +87,9 @@ function Builder({ slot, models, fleet }: { slot: number; models: T.BufferGeomet
       <mesh renderOrder={2} ref={preview} visible={false} geometry={models[0]}>
         <meshBasicMaterial vertexColors transparent opacity={0.45} depthWrite={false} />
       </mesh>
-      <sprite renderOrder={3} ref={button} visible={false} scale={[0.97, 0.97, 1]}>
+      <LabelSprite renderOrder={3} ref={button} visible={false} scale={[0.97, 0.97, 1]}>
         <spriteMaterial map={cue.map} depthWrite={false} />
-      </sprite>
+      </LabelSprite>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { assistance } from '../assist';
@@ -164,7 +165,7 @@ function Lanterns({ e }: { e: ParkRound }) {
       <group ref={guides}>
         {art.cues.map((cue, i) => (
           <group key={i}>
-            <sprite scale={1.44} renderOrder={22}><spriteMaterial map={cue.map} depthTest={false} depthWrite={false} /></sprite>
+            <LabelSprite scale={1.44} renderOrder={22}><spriteMaterial map={cue.map} depthTest={false} depthWrite={false} /></LabelSprite>
             <mesh geometry={art.arrow} scale={1.33}><meshLambertMaterial vertexColors /></mesh>
           </group>
         ))}

@@ -1,4 +1,4 @@
-import { fadeDirection } from '../nameplates';
+import { LabelSprite } from '../nameplates';
 import { verges } from './verges';
 import { BridgeStars } from './BridgeStars';
 import { useEffect, useMemo } from 'react';
@@ -70,9 +70,9 @@ function Sign({ to, x, z, dir = 0 }: { to: Zone; x: number; z: number; dir?: num
         <cylinderGeometry args={[0.13, 0.19, 2.24, 7]} />
         <meshLambertMaterial color={timber} />
       </mesh>
-      <sprite position-y={2.32} scale={[3.64, 1.34, 1]} onBeforeRender={fadeDirection}>
+      <LabelSprite position-y={2.32} scale={[3.64, 1.34, 1]} kind="direction">
         <spriteMaterial map={map} toneMapped={false} transparent depthWrite={false} />
-      </sprite>
+      </LabelSprite>
     </group>
   );
 }

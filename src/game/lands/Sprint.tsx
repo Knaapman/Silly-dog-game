@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { gameClock, useGameFrame } from '../clock';
@@ -402,9 +403,9 @@ function Racer({ id, slot, toys, running }: Props & { slot: number }) {
             ))}
           </group>
         )}
-        <sprite ref={timer} renderOrder={30}>
+        <LabelSprite ref={timer} renderOrder={30}>
           <spriteMaterial map={cue.map} depthTest={false} depthWrite={false} toneMapped={false} />
-        </sprite>
+        </LabelSprite>
         <mesh ref={pointer} renderOrder={20}>
           <coneGeometry args={[0.39, 1, 5]} />
           <meshBasicMaterial color={color} depthTest={false} transparent />

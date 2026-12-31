@@ -5,6 +5,7 @@ import { gameClock, useGameFrame } from '../clock';
 import { burstConfetti, emit } from '../fx';
 import type { SourceId } from '../input';
 import { makeCue } from '../noiseCue';
+import { LabelSprite } from '../nameplates';
 import { canBoard, players, vehicleOf, type PlayerRuntime } from '../runtime';
 import { hintLayer } from '../views';
 import { useWorldOffset } from '../worldspace';
@@ -155,7 +156,9 @@ export function BridgeRepair() {
         <mesh geometry={art.car} rotation-y={Math.PI / 2}><meshLambertMaterial vertexColors /></mesh>
         <mesh geometry={art.block} position-x={waiting}><meshLambertMaterial vertexColors /></mesh>
         <group>{cues.map((cue, i) => (
-          <sprite key={i} position={[waiting, 3.8, 0]} scale={1.18}><spriteMaterial map={cue.map} depthTest={false} /></sprite>
+          <LabelSprite key={i} visible={false} position={[waiting, 3.8, 0]} scale={1.18}>
+            <spriteMaterial map={cue.map} depthTest={false} depthWrite={false} />
+          </LabelSprite>
         ))}</group>
       </group>
       <DeliveryGuide name="bridge" goal={goal} />

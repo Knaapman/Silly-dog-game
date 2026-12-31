@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import {water as splashPlay} from '../play/WorldItems';
 import { finishRide, useRideSpot } from '../expansion/rides';
 import {globalVector} from '../worldspace';
@@ -356,9 +357,9 @@ export function FireTruck() {
         <sphereGeometry args={[1, 8, 5]} />
         <meshBasicMaterial />
       </instancedMesh>
-      <sprite ref={dashboard} name="Fire engine roles" visible={false} scale={[4.2, 0.945, 1]}>
+      <LabelSprite ref={dashboard} name="Fire engine roles" visible={false} scale={[4.2, 0.945, 1]}>
         <spriteMaterial map={panel.texture} transparent depthWrite={false} toneMapped={false} />
-      </sprite>
+      </LabelSprite>
       <group ref={flowers}>
         {s.blooms.map((f, i) => (
           <group position={[f.x, 0, f.z]} key={i}>

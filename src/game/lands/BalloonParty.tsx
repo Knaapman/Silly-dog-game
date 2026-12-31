@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useEffect, useMemo, useRef } from 'react';
 import { Group, MathUtils, Vector3 } from 'three';
 import { playBoing, playCheer, playWhoosh, playXylo } from '../audio';
@@ -147,9 +148,9 @@ function Pump({ event }: { event: ParkRound }) {
       </group>
       <group>
         {art.buttons.map((b, i) => (
-          <sprite visible={false} key={i} scale={[2.22, 1.11, 1]} renderOrder={24}>
+          <LabelSprite visible={false} key={i} scale={[2.22, 1.11, 1]} renderOrder={24}>
             <spriteMaterial map={b.map} depthTest={false} depthWrite={false} />
-          </sprite>
+          </LabelSprite>
         ))}
       </group>
       <mesh position={[-2.2, 0.13, -1.78]} rotation={[Math.PI / 2, 0.87, 0, 'YXZ']}>

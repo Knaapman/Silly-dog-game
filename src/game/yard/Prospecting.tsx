@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useMemo, useRef, useEffect } from 'react';
 import * as T from 'three';
 import { gameClock, useGameFrame } from '../clock';
@@ -90,9 +91,9 @@ export function Prospecting({ machine: s, index, z }: { machine: Operator; index
       <mesh geometry={models.sight} ref={cross} visible={false}>
         <meshLambertMaterial />
       </mesh>
-      <sprite renderOrder={3} ref={cue} visible={false} scale={[1.14, 1.14, 1]}>
+      <LabelSprite renderOrder={3} ref={cue} visible={false} scale={[1.14, 1.14, 1]}>
         <spriteMaterial map={models.hint.map} depthWrite={false} />
-      </sprite>
+      </LabelSprite>
       <group ref={row} position={[machineX - 4.1, 1.57, z - 6.8]}>
         {jewels.map((c, i) => (
           <mesh key={c} position={[(i - 1) * 1.02, 0, 0]} geometry={models.jewel}>

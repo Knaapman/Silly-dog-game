@@ -5,6 +5,7 @@ import { gameClock, useGameFrame } from '../clock';
 import { burstConfetti, emit, ring } from '../fx';
 import type { SourceId } from '../input';
 import { makeCue } from '../noiseCue';
+import { LabelSprite } from '../nameplates';
 import { canBoard, players, vehicleOf, type PlayerRuntime } from '../runtime';
 import { hintLayer } from '../views';
 import { useWorldOffset } from '../worldspace';
@@ -154,7 +155,11 @@ export function RescueClinic() {
           <meshBasicMaterial color="#ffec62" />
         </mesh>
         <group>
-          {art.cues.map((cue, i) => <sprite key={i} scale={1.2}><spriteMaterial map={cue.map} depthTest={false} /></sprite>)}
+          {art.cues.map((cue, i) => (
+            <LabelSprite key={i} visible={false} scale={1.2}>
+              <spriteMaterial map={cue.map} depthTest={false} depthWrite={false} />
+            </LabelSprite>
+          ))}
         </group>
       </group>
       <DeliveryGuide name="bear" goal={goal} />

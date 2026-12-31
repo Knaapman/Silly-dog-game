@@ -4,7 +4,8 @@ import { gameClock, useGameFrame } from '../clock';
 import { players, canBoard, type PlayerRuntime } from '../runtime';
 import { playGiggle, playBoing, playPop } from '../audio';
 import { emit, burstConfetti, ring } from '../fx';
-import { viewFor } from '../views';
+import { hintLayer, viewFor } from '../views';
+import { LabelSprite } from '../nameplates';
 import { makeCue } from '../noiseCue';
 import type { SourceId } from '../input';
 import { controls, take, playing } from './Interactions';
@@ -87,7 +88,7 @@ export function PlaySessions({ area }: { area: number }) {
 function Field({ x, z, area }: { x: number; z: number; area: number }) {
   const root = useRef<Group>(null),
     s = useMemo(session, []);
-  const cue = useMemo(() => makeCue(), []);
+  const cues = useMemo(() => [0, 1, 2, 3].map(() => makeCue()), []);
   const art = useMemo(() => [...seats.map((_, i) => invitation(i)), resident(gold), ...Array.from({ length: 3 }, (_, i) => cover(i))], []);
   const veil = useMemo(() => document.createElement('div'), []);
   useEffect(() => {
@@ -97,14 +98,14 @@ function Field({ x, z, area }: { x: number; z: number; area: number }) {
     return () => {
       s.join.forEach(leave);
       veil.remove();
-      cue.map.dispose();
+      cues.forEach(cue => cue.map.dispose());
       art.forEach((a) => a.dispose());
     };
-  }, [art, cue, s, veil]);
+  }, [art, cues, s, veil]);
   const spots = useMemo(() => islands.map((v) => v.clone().add(new Vector3(x, 0, z))), [x, z]);
   useGameFrame((_, dt) => {
     if (!root.current) return;
-    const [signs, hint, lava, rocks, balls, hat, bot, hides, meter] = root.current.children;
+    const [signs, hints, lava, rocks, balls, hat, bot, hides, meter] = root.current.children;
     const t = gameClock.time;
     if (veil.style.display !== 'none') veil.style.display = 'none';
     if (!dt) return;
@@ -113,7 +114,13 @@ function Field({ x, z, area }: { x: number; z: number; area: number }) {
       return;
     }
     root.current.visible = true;
-    hint.visible = false;
+    for (const hint of hints.children) hint.visible = false;
+    const showHint = (p: PlayerRuntime, dx: number, dz: number) => {
+      const hint = hints.children[p.slot];
+      hint.position.set(dx, 3, dz);
+      hint.visible = true;
+      cues[p.slot].paint(p.source as SourceId, p.slot);
+    };
     for (const p of s.join) {
       if (players.get(p.slot) !== p || !playing(p) || Math.hypot(p.position.x - x, p.position.z - z) > 14) {
         leave(p);
@@ -135,9 +142,7 @@ function Field({ x, z, area }: { x: number; z: number; area: number }) {
       if (!playing(p) || !canBoard(p) || s.join.has(p)) continue;
       const n = seats.findIndex((dx) => Math.hypot(p.position.x - x - dx, p.position.z - z - 8) < 2.05);
       if (n < 0 || (area !== -1 && n !== 0)) continue;
-      hint.position.set(seats[n], 3, 8);
-      hint.visible = true;
-      cue.paint(p.source as SourceId, p.slot);
+      showHint(p, seats[n], 8);
       if (!take(p, 'noise')) continue;
       if (s.mode < 0) {
         s.mode = n;
@@ -280,9 +285,7 @@ function Field({ x, z, area }: { x: number; z: number; area: number }) {
         if (n === undefined) {
           const i = spots.findIndex((v) => p.position.distanceTo(v) < 2.05);
           if (i >= 0 && canBoard(p)) {
-            hint.visible = true;
-            hint.position.set(spots[i].x - x, 3, spots[i].z - z);
-            cue.paint(p.source as SourceId, p.slot);
+            showHint(p, spots[i].x - x, spots[i].z - z);
           }
           if (i >= 0 && canBoard(p) && take(p, 'noise')) {
             s.mask.set(p, i);
@@ -332,9 +335,13 @@ function Field({ x, z, area }: { x: number; z: number; area: number }) {
           </group>
         ))}
       </group>
-      <sprite visible={false} scale={[1.4, 1.4, 1]}>
-        <spriteMaterial map={cue.map} depthTest={false} />
-      </sprite>
+      <group>
+        {cues.map((cue, slot) => (
+          <LabelSprite key={slot} visible={false} scale={[1.4, 1.4, 1]} layers-mask={1 << hintLayer(slot)}>
+            <spriteMaterial map={cue.map} depthTest={false} depthWrite={false} />
+          </LabelSprite>
+        ))}
+      </group>
       <mesh visible={false} position-y={0.05}>
         <cylinderGeometry args={[8.2, 8.2, 0.06, 36]} />
         <meshBasicMaterial color="#ff793a" />

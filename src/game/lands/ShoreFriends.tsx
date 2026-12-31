@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { assistance } from '../assist';
@@ -186,9 +187,9 @@ function Trio({ e }: { e: ParkRound }) {
       ))}
       <group ref={hints}>
         {cues.map((cue, i) => (
-          <sprite key={i} visible={false} scale={band ? 1.16 : [2.28, 1.14, 1]}>
+          <LabelSprite key={i} visible={false} scale={band ? 1.16 : [2.28, 1.14, 1]}>
             <spriteMaterial map={cue.map} depthTest={false} transparent depthWrite={false} />
-          </sprite>
+          </LabelSprite>
         ))}
       </group>
       {!band && <mesh position={[0, 0.058, -0.51]} scale={[5.8, 0.043, 4.16]} receiveShadow>

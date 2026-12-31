@@ -1,5 +1,5 @@
 import { lift,skyAt } from '../game/sky/state';
-import { useId } from 'react';
+import { useEffect, useId, useReducer } from 'react';
 import {bridges,creek,lanes,branches,riverZ} from '../game/lands/park-plan';
 import { zone, zones } from '../game/worldspace';
 import { useJourney } from '../game/islands/journey';
@@ -11,14 +11,18 @@ import { titleFor } from '../game/sky/state';
 import { unfinishedRounds } from '../game/play/ParkEvents';
 import { parkEventNames } from '../game/playStatsSchema';
 import { RoundPicture } from './RoundPicture';
+import { useGame } from '../game/store';
+import { districtNames, east, liftName, mapObstacles, placeMapBadges, south } from './walking-layout';
 
 const ink = '#273452',
   cream = '#fff9db';
-const east = (x: number) => 400 + 1.78 * x,
-  south = (z: number) => 275 + 1.25 * z;
 const drawRoute = (p: [number,number][]) => 'M'+p.map(([x,z])=>east(x).toFixed(1)+' '+south(z).toFixed(1)).join('L');
 const river=drawRoute(creek)
 const trails=[...lanes,...branches].map(drawRoute);
+const roundObstacles = [
+  ...mapObstacles,
+  ...zones.map(b => ({ x: east(b.x), y: south(b.z) - 21, halfWidth: 61, halfHeight: 42 }))
+];
 function Pine({ x, y, s = 1, snow = false }: { x: number; y: number; s?: number; snow?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -177,6 +181,14 @@ function Landmark({ id }: { id: number }) {
   }
 }
 export function WalkingMap({ back }: { back: () => void }) {
+  const privateMap = useGame(s => s.mapSlot != null);
+  const [, refresh] = useReducer(n => n + 1, 0);
+  useEffect(() => {
+    if (!privateMap) return;
+    // Other children can walk past each other while one studies the map.
+    const timer = window.setInterval(refresh, 300);
+    return () => window.clearInterval(timer);
+  }, [privateMap]);
   const anchor = useJourney((s) => s.island),
     a = anchor !== null && anchor < 0 ? zone(anchor) : null;
   const uid = useId();
@@ -186,6 +198,11 @@ export function WalkingMap({ back }: { back: () => void }) {
         .filter((p) => !p.bot)
         .map((p) => skyAt(a.x+p.position.x)?{slot:p.slot,x:east(lift.x),y:south(lift.z)}:{ slot: p.slot, x: east(a.x + p.position.x), y: south(a.z + p.position.z) })
     : [];
+  const rounds = placeMapBadges(unfinishedRounds().map(({ id, place }) => {
+    const area = zone(place.id);
+    return { id, area, x: east(area.x) - 85, y: south(area.z) - 39 };
+  }), roundObstacles, 21);
+  const pins = placeMapBadges(walkers, [...mapObstacles, ...rounds.map(r => r.box)], 18, 24);
   return (
     <div className="travel-overlay" role="dialog" aria-label="Wandelkaart" onClick={back}>
       <svg
@@ -262,10 +279,20 @@ export function WalkingMap({ back }: { back: () => void }) {
             <g key={b.id} transform={`translate(${east(b.x)} ${south(b.z)})`}>
               <ellipse cy="12" rx="50" ry="9" fill="#3c6547" opacity=".24" />
               <Landmark id={b.id} />
-              <text y="41" textAnchor="middle" fill={ink} fontSize={23} stroke={cream} strokeWidth={7} paintOrder="stroke">
-                {b.name}
-              </text>
             </g>
+          ))}
+          {pins.map(({ item, box }) => (
+            <g key={item.slot} stroke={ink} strokeWidth={3} fill="white">
+              <path d={`M${item.x} ${item.y} L${box.x} ${box.y}`} strokeWidth={6} />
+              <path d={`M${item.x} ${item.y} L${box.x} ${box.y}`} stroke="white" />
+              <circle cx={item.x} cy={item.y} r="4" fill={PLAYER_COLORS[item.slot]} />
+            </g>
+          ))}
+          {districtNames.map(({ id, x, y, name, length }) => (
+            <text key={id} x={x} y={y} textLength={length} lengthAdjust="spacingAndGlyphs"
+              textAnchor="middle" fill={ink} fontSize={23} stroke={cream} strokeWidth={7} paintOrder="stroke">
+              {name}
+            </text>
           ))}
           {districtGates.map(g => (
             <g key={g.to} transform={`translate(${east(g.x)} ${south(g.z)})`}>
@@ -278,8 +305,9 @@ export function WalkingMap({ back }: { back: () => void }) {
             <title>Lift naar Wolkenhaven</title>
             <circle r="14" fill="#6040ac" stroke={cream} strokeWidth="3"/>
             <path d="M-7 0L0 -7L7 0M0 -7V8" stroke={cream} strokeWidth="4" fill="none"/>
-            <text y="-19" fontSize="16" textAnchor="middle" stroke={cream} strokeWidth="5" paintOrder="stroke" fill={ink}>Wolkenhaven</text>
           </g>
+          <text x={liftName.x} y={liftName.y} textLength={liftName.length} lengthAdjust="spacingAndGlyphs"
+            fontSize="16" textAnchor="middle" stroke={cream} strokeWidth="5" paintOrder="stroke" fill={ink}>Wolkenhaven</text>
           <text x="400" y="34" fontSize="30" textAnchor="middle" stroke={cream} strokeWidth="8" paintOrder="stroke" fill={ink}>
             Wandelkaart
           </text>
@@ -287,36 +315,22 @@ export function WalkingMap({ back }: { back: () => void }) {
           <text x="724" y="491" textAnchor="middle" fontSize="22" fill={cream}>
             ‹ Terug
           </text>
-          {unfinishedRounds().map(({ id, place }) => {
-            const area = zone(place.id);
-            return (
-              <g key={id} data-unfinished={id}>
-                <title>{parkEventNames[id]} · {area.name}</title>
-                <svg x={east(area.x) - 87} y={south(area.z) - 54} width="42" height="42">
-                  <RoundPicture id={id} />
-                </svg>
+          {rounds.map(({ item: { id, area }, box }) => (
+            <g key={id} data-unfinished={id}>
+              <title>{parkEventNames[id]} · {area.name}</title>
+              <svg x={box.x - 21} y={box.y - 21} width="42" height="42">
+                <RoundPicture id={id} />
+              </svg>
+            </g>
+          ))}
+          {pins.map(({ item: { slot }, box }) => (
+            <g key={slot} data-walker={slot} transform={`translate(${box.x} ${box.y})`}>
+              <circle r="16" fill="white" stroke={ink} strokeWidth="3" />
+              <g transform="translate(-12 -12)">
+                <PlayerShapeIcon shape={PLAYER_SHAPES[slot]} color={PLAYER_COLORS[slot]} size={24} />
               </g>
-            );
-          })}
-          {walkers.map(({ slot, x, y }) => {
-            // Fan out the badges while keeping each pointer on its actual position.
-            const group = walkers
-              .filter((other) => Math.hypot(x - other.x, y - other.y) < 36)
-              .sort((a, b) => a.x - b.x || a.slot - b.slot);
-            const rank = group.findIndex((other) => other.slot === slot);
-            const dx = (rank - (group.length - 1) / 2) * 36;
-            return (
-              <g key={slot} data-walker={slot} transform={`translate(${x} ${y})`}>
-                <path d={`M0 0L${dx - 8} -18h16Z`} fill="white" stroke={ink} strokeWidth="3" />
-                <g transform={`translate(${dx} -23)`}>
-                  <circle r="16" fill="white" stroke={ink} strokeWidth="3" />
-                  <g transform="translate(-12 -12)">
-                    <PlayerShapeIcon shape={PLAYER_SHAPES[slot]} color={PLAYER_COLORS[slot]} size={24} />
-                  </g>
-                </g>
-              </g>
-            );
-          })}
+            </g>
+          ))}
         </g>
         <rect x="3" y="3" width="794" height="514" rx="30" stroke={cream} strokeWidth="6" fill="none" />
       </svg>

@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, Group, Sprite, SRGBColorSpace } from 'three';
 import { useGameFrame, gameClock, gameNow } from '../clock';
@@ -79,7 +80,7 @@ function Invitation({offer}:{offer:Offer}){
     <mesh rotation-x={-Math.PI/2} position-y={.08}>
       <ringGeometry args={[1.18,1.36,28]}/><meshBasicMaterial color={color} side={2}/>
     </mesh>
-    <sprite scale={[1.8,1.8,1]}><spriteMaterial map={card.map} depthWrite={false}/></sprite>
+    <LabelSprite kind="ticket" scale={[1.8,1.8,1]}><spriteMaterial map={card.map} depthWrite={false}/></LabelSprite>
     <group position-y={.76}>
       {Array.from({length:5},(_,i)=><mesh key={i} rotation-z={i*Math.PI*.4} position={[Math.sin(-i*Math.PI*.4)*.24,Math.cos(i*Math.PI*.4)*.24,0]}>
         <coneGeometry args={[.25,.57,5]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={.38}/>
@@ -309,9 +310,9 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
       </mesh>
     </group>
     <group>
-      <sprite ref={icon} scale={[1.46,1.46,1]} layers-mask={mask} renderOrder={10}>
+      <LabelSprite kind="ticket" ref={icon} scale={[1.46,1.46,1]} layers-mask={mask} renderOrder={10}>
         <spriteMaterial map={card.map} depthTest={false} depthWrite={false}/>
-      </sprite>
+      </LabelSprite>
       <mesh rotation-x={-Math.PI/2} position-y={.09} layers-mask={mask}>
         <ringGeometry args={[1.1,1.32,32]}/><meshBasicMaterial color={color} side={2}/>
       </mesh>

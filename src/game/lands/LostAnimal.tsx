@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { assistance } from '../assist';
@@ -198,9 +199,9 @@ export function LostAnimal({ kind, tractor }: { kind: Family; tractor?: Tractor 
       <group ref={hints}>
         {art.cues.map((c, i) => (
           <group key={i}>
-            <sprite scale={1.42} renderOrder={22}>
+            <LabelSprite scale={1.42} renderOrder={22}>
               <spriteMaterial map={c.map} depthTest={false} depthWrite={false} />
-            </sprite>
+            </LabelSprite>
             <mesh geometry={art.pointer} scale={1.44}>
               <meshLambertMaterial vertexColors />
             </mesh>

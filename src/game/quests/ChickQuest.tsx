@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { finishClassic, onQuest } from '../campaign/state';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -248,8 +249,8 @@ function Button({ slot, goal, stage }: { slot: number; goal: T.Vector3; stage: n
     texture.needsUpdate = true;
   });
   return (
-    <sprite ref={ref} visible={false} scale={[2.26, 1.18, 1]} renderOrder={24} layers-mask={1 << hintLayer(slot)}>
+    <LabelSprite ref={ref} visible={false} scale={[2.26, 1.18, 1]} renderOrder={24} layers-mask={1 << hintLayer(slot)}>
       <spriteMaterial map={texture} depthTest={false} depthWrite={false} />
-    </sprite>
+    </LabelSprite>
   );
 }

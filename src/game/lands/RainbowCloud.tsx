@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { assistance } from '../assist';
@@ -131,9 +132,9 @@ function Cushions({ e }: { e: ParkRound }) {
       </group>
       <group ref={hints}>
         {art.cues.map((cue, i) => (
-          <sprite key={i} scale={[2.22, 1.11, 1]} renderOrder={22}>
+          <LabelSprite key={i} scale={[2.22, 1.11, 1]} renderOrder={22}>
             <spriteMaterial map={cue.map} depthTest={false} depthWrite={false} />
-          </sprite>
+          </LabelSprite>
         ))}
       </group>
     </group>

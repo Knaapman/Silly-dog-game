@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { stunt } from '../play/Stunts';
 import { useEffect, useMemo, useRef } from 'react';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
@@ -307,9 +308,9 @@ export function FreeBuild({ fleet, models: bricks }: { fleet: TruckState[]; mode
             <mesh geometry={models[0]}>
               <meshBasicMaterial vertexColors transparent depthWrite={false} />
             </mesh>
-            <sprite scale={1.04}>
-              <spriteMaterial map={cue.map} depthTest={false} toneMapped={false} />
-            </sprite>
+            <LabelSprite scale={1.04}>
+              <spriteMaterial map={cue.map} depthTest={false} depthWrite={false} toneMapped={false} />
+            </LabelSprite>
           </group>
         ))}
       </group>

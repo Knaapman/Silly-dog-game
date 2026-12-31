@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { CylinderCollider, RigidBody, type RapierCollider, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -244,9 +245,9 @@ function Flyer({ slot, state, wing, arrow }: { slot: number; state: Flight; wing
       <mesh ref={pointer} geometry={arrow} visible={false}>
         <meshBasicMaterial vertexColors />
       </mesh>
-      <sprite ref={sign} visible={false} scale={[3.55, 1.04, 1]}>
+      <LabelSprite ref={sign} visible={false} scale={[3.55, 1.04, 1]}>
         <spriteMaterial map={cue.map} depthTest={false} depthWrite={false} />
-      </sprite>
+      </LabelSprite>
     </>
   );
 }

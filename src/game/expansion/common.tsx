@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, SRGBColorSpace, type BufferGeometry, type MeshLambertMaterial, type Sprite } from 'three';
 import { gameClock, useGameFrame } from '../clock';
@@ -100,8 +101,8 @@ export function Actions({ find }: {find: Finder}) {
       if (a.run && !a.key && take(p,'noise')) a.run();
     }
   });
-  return <>{cues.map(({ map },i) => <sprite key={i} ref={s => { signs.current[i] = s; }}
+  return <>{cues.map(({ map },i) => <LabelSprite key={i} ref={s => { signs.current[i] = s; }}
     visible={false} renderOrder={850} scale={[3.64,.85,1]}>
     <spriteMaterial map={map} transparent depthWrite={false} depthTest={false}/>
-  </sprite>)}</>;
+  </LabelSprite>)}</>;
 }

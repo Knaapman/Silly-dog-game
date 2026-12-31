@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import {recordPlay} from '../playStats';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useMemo, useRef, useEffect } from 'react';
@@ -401,9 +402,9 @@ function Crane({ game, blocks }: { game: BuildGame; blocks: T.BufferGeometry[] }
     <>
       <group ref={buttons}>
         {cues.map((cue, i) => (
-          <sprite key={i} name={'Crane cue ' + i} visible={false} renderOrder={4}>
+          <LabelSprite key={i} name={'Crane cue ' + i} visible={false} renderOrder={4}>
             <spriteMaterial map={cue.map} depthTest={false} depthWrite={false} transparent />
-          </sprite>
+          </LabelSprite>
         ))}
       </group>
       <mesh ref={target} visible={false} rotation-x={-Math.PI / 2}>

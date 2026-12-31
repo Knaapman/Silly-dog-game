@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { finishClassic, onQuest } from '../campaign/state';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -94,9 +95,9 @@ function Guide({ slot, target, anchor }: { slot: number; target: Point; anchor: 
           <meshBasicMaterial color={PLAYER_COLORS[slot]} />
         </mesh>
       </group>
-      <sprite ref={button} scale={[1.36, 1.36, 1]} renderOrder={12} layers-mask={1 << hintLayer(slot)}>
+      <LabelSprite ref={button} scale={[1.36, 1.36, 1]} renderOrder={12} layers-mask={1 << hintLayer(slot)}>
         <spriteMaterial map={icon} depthTest={false} depthWrite={false} />
-      </sprite>
+      </LabelSprite>
     </group>
   );
 }

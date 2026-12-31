@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { finishClassic, onQuest } from '../campaign/state';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -220,10 +221,10 @@ function Adventure({ anchor, id }: { anchor: number; id: Story }) {
                 <meshLambertMaterial vertexColors />
               </mesh>
             </group>
-            <sprite position-y={1.91} scale={action === 'jump' ? [2.4, 1.2, 1] : [1.32, 1.32, 1]}
+            <LabelSprite position-y={1.91} scale={action === 'jump' ? [2.4, 1.2, 1] : [1.32, 1.32, 1]}
               renderOrder={22} layers-mask={1 << hintLayer(slot)}>
               <spriteMaterial map={map} depthTest={false} depthWrite={false} />
-            </sprite>
+            </LabelSprite>
           </group>
         ))}
       </group>

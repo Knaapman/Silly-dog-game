@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useRapier } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Color, Group, InstancedMesh, MathUtils, MeshLambertMaterial, Object3D, type BufferGeometry } from 'three';
@@ -80,9 +81,9 @@ function JumpButtons({ weather }: { weather: Forecast }) {
     }
   });
   return <group name="Springknoppen weer" ref={root}>
-    {buttons.map((button, slot) => <sprite key={slot} visible={false} scale={[2.22, 1.11, 1]} renderOrder={24}>
+    {buttons.map((button, slot) => <LabelSprite key={slot} visible={false} scale={[2.22, 1.11, 1]} renderOrder={24}>
       <spriteMaterial map={button.map} depthTest={false} depthWrite={false} />
-    </sprite>)}
+    </LabelSprite>)}
   </group>;
 }
 

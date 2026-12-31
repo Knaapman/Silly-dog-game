@@ -1,4 +1,4 @@
-import { fadeName, useNameplate } from '../nameplates';
+import { LabelSprite } from '../nameplates';
 import { useEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, Group, SRGBColorSpace } from 'three';
 import { gameClock, useGameFrame } from '../clock';
@@ -43,16 +43,15 @@ export function Prompts() {
     });
   });
   return <group ref={objects}>
-    {icons.flat().map((icon,i) => <sprite key={i} visible={false} renderOrder={90} scale={[i % 2 ? 2 : 1, 1, 1]}>
+    {icons.flat().map((icon,i) => <LabelSprite key={i} visible={false} renderOrder={90} scale={[i % 2 ? 2 : 1, 1, 1]}>
       <spriteMaterial map={icon.map} transparent depthWrite={false} depthTest={false} />
-    </sprite>)}
+    </LabelSprite>)}
   </group>;
 }
 
 const atRide = (slot: number) => requests[slot]?.frame >= gameClock.frame - 1;
 
 export function Banner({title, color, y, width = 4}: {title: string; color: string; y: number; width?: number}) {
-  const ref = useNameplate(atRide);
   const map = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -75,7 +74,7 @@ export function Banner({title, color, y, width = 4}: {title: string; color: stri
     return texture;
   }, [title, color]);
   useEffect(() => () => map.dispose(), [map]);
-  return <sprite ref={ref} name={title} onBeforeRender={fadeName} scale={[width, width / 4, 1]} position={[0,y,0]}>
+  return <LabelSprite name={title} kind="name" hasButton={atRide} scale={[width, width / 4, 1]} position={[0,y,0]}>
     <spriteMaterial map={map} transparent depthWrite={false} />
-  </sprite>;
+  </LabelSprite>;
 }

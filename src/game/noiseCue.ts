@@ -71,8 +71,8 @@ export function makeJumpCue() {
   let last = '';
   function paint(source: SourceId, slot: number) {
     const key = jumpKey(source);
-    if (key === last) return;
-    last = key;
+    if (key + slot === last) return;
+    last = key + slot;
     ctx.clearRect(0, 0, 224, 112);
     const width = key.length > 1 ? 204 : 96;
     ctx.beginPath();

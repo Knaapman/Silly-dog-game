@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as T from 'three';
 import { gameClock, useGameFrame } from '../clock';
@@ -329,9 +330,9 @@ export function DreamMount({ kind, children }: { kind: Kind; children: ReactNode
       </mesh>
       <group ref={signs}>
         {cues.map(({ map }, i) => (
-          <sprite key={i} visible={false} scale={[4.92, 0.77, 1]} renderOrder={31}>
+          <LabelSprite key={i} visible={false} scale={[4.92, 0.77, 1]} renderOrder={31}>
             <spriteMaterial map={map} depthTest={false} depthWrite={false} toneMapped={false} />
-          </sprite>
+          </LabelSprite>
         ))}
       </group>
     </>

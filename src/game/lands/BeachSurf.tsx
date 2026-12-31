@@ -1,3 +1,5 @@
+import { hintLayer } from '../views';
+import { LabelSprite } from '../nameplates';
 import { recordPlay } from '../playStats';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
@@ -210,9 +212,9 @@ function SurfRider({ slot, color }: { slot: number; color: string }) {
       <mesh ref={board} name={'Surfplank ' + slot} visible={false} geometry={s.model} castShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
-      <sprite ref={cue} visible={false}>
+      <LabelSprite layers-mask={1 << hintLayer(slot)} ref={cue} visible={false}>
         <spriteMaterial map={s.map} transparent depthWrite={false} />
-      </sprite>
+      </LabelSprite>
     </>
   );
 }

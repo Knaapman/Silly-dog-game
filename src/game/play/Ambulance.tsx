@@ -6,6 +6,8 @@ import { playHonk } from '../audio';
 import { emit } from '../fx';
 import { settings, SPEED_FACTOR, LEASH_RADIUS } from '../settings';
 import { makeCue } from '../noiseCue';
+import { LabelSprite } from '../nameplates';
+import { hintLayer } from '../views';
 import type { SourceId } from '../input';
 import { playing, controls, take } from './Interactions';
 import { medic } from './shopArt';
@@ -13,7 +15,7 @@ import { useCargo } from './WorldItems';
 
 export function Ambulance() {
   const model = useRef<Group>(null),
-    cue = useMemo(() => makeCue(), []),
+    cues = useMemo(() => [0, 1, 2, 3].map(() => makeCue()), []),
     art = useMemo(medic, []);
   const car = useMemo(
     () => ({
@@ -31,19 +33,19 @@ export function Ambulance() {
   useCargo(car, 'ambulance', 3, 1.52);
   useEffect(
     () => () => {
-      cue.map.dispose();
+      cues.forEach(cue => cue.map.dispose());
       art.dispose();
       vehicleMotion.delete(car);
       for (const p of car.riders) if (vehicleOf.get(p) === car) p.hold(null);
     },
-    [art, car, cue]
+    [art, car, cues]
   );
   useGameFrame((_, dt) => {
     if (!model.current || !dt) return;
     const t = gameClock.time,
       view = model.current;
-    const [, light, sign] = view.children;
-    sign.visible = false;
+    const [, light, signs] = view.children;
+    for (const sign of signs.children) sign.visible = false;
     for (const p of [...car.riders]) {
       if (
         players.get(p.slot) === p &&
@@ -71,8 +73,8 @@ export function Ambulance() {
         Math.hypot(p.position.x - car.x, p.position.z - car.z) > 2.58
       )
         continue;
-      cue.paint(p.source as SourceId, p.slot);
-      sign.visible = true;
+      cues[p.slot].paint(p.source as SourceId, p.slot);
+      signs.children[p.slot].visible = true;
       if (!take(p, 'noise') && !(p.velocity.y < 0 && p.position.y > 1.2 && t - p.jumpedAt * 0.001 < 1.2)) continue;
       boarded(p);
       car.riders.push(p);
@@ -136,9 +138,13 @@ export function Ambulance() {
         <sphereGeometry args={[0.21, 10, 7]} />
         <meshBasicMaterial color="#6ffaff" />
       </mesh>
-      <sprite visible={false} position-y={3.26} scale={1.2}>
-        <spriteMaterial map={cue.map} depthTest={false} />
-      </sprite>
+      <group position-y={3.26}>
+        {cues.map((cue, slot) => (
+          <LabelSprite key={slot} visible={false} scale={1.2} layers-mask={1 << hintLayer(slot)}>
+            <spriteMaterial map={cue.map} depthTest={false} depthWrite={false} />
+          </LabelSprite>
+        ))}
+      </group>
     </group>
   );
 }

@@ -1,3 +1,4 @@
+import { LabelSprite } from '../nameplates';
 import { useEffect, useMemo, useRef } from 'react';
 import { BallCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import * as T from 'three';
@@ -144,9 +145,9 @@ function Friend({ slot, anchor, sketch }: { slot: number; anchor: number; sketch
       angularDamping={.6} linearDamping={.2}>
       <BallCollider args={[radius]} collisionGroups={companionGroups} density={.5} friction={.32} restitution={.08} />
       <primitive object={model.group} name={'Tekenvriend ' + slot} dispose={null} />
-      <sprite ref={sign} position-y={2.25} visible={false}>
+      <LabelSprite ref={sign} position-y={2.25} visible={false}>
         <spriteMaterial map={state.harness.cue.map} depthTest={false} depthWrite={false} />
-      </sprite>
+      </LabelSprite>
     </RigidBody>
   );
 }
