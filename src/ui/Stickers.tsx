@@ -120,7 +120,8 @@ const CLOSE_KEYS = new Set(['Backspace', 'KeyB', 'Numpad4']);
  * pick a sticker you haven't got to be shown where to earn it; B (or Esc, or a tap outside)
  * closes it.
  */
-export function StickerAlbum({ onBack, onWorld }: { onBack?: () => void; onWorld?: () => void } = {}) {
+export function StickerAlbum({ onBack, onWorld, paneWidth }: { onBack?: () => void; onWorld?: () => void; paneWidth?: number } = {}) {
+  const stickerSize = paneWidth == null ? 64 : Math.min(64, Math.max(20, Math.floor((paneWidth - 68) / COLS) - 16));
   const close = useCallback(() => {
     const game = useGame.getState();
     if (game.mapOpen) game.setMapOpen(false);
@@ -152,7 +153,7 @@ export function StickerAlbum({ onBack, onWorld }: { onBack?: () => void; onWorld
   // keep the highlighted sticker in view on small screens (controller or keyboard moving)
   useEffect(() => {
     grid.current?.querySelector('[data-focused="true"]')?.scrollIntoView?.({ block: 'nearest' });
-  }, [focus]);
+  }, [focus, stickerSize]);
 
   const pick = useCallback(
     (i: number) => {
@@ -264,7 +265,7 @@ export function StickerAlbum({ onBack, onWorld }: { onBack?: () => void; onWorld
               data-focused={i === focus}
               title={s.id}
             >
-              <StickerFace sticker={s} got={got.includes(s.id)} size={64} />
+              <StickerFace sticker={s} got={got.includes(s.id)} size={stickerSize} />
               {FRIEND_STICKERS.includes(s.id) && (
                 <span
                   className="emoji absolute -bottom-1 -left-1 rounded-full bg-white px-0.5 text-base leading-none shadow"

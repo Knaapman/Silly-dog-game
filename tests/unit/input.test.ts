@@ -477,6 +477,55 @@ describe('Joining and sharing an atlas', () => {
     expect(allowed('ArrowRight')).toBe(false);
     expect(allowed('Enter')).toBe(false);
   });
+
+  it('lets the other pad move and use a bumper even on the frame a private atlas closes', async () => {
+    const pads = [standardPad(), standardPad(1)];
+    const t = await loadInput(pads);
+    let open = true;
+    t.input.bindNavigation(() => ({
+      mapOpen: open, albumOpen: false, mapSource: 'pad0', mapSlot: open ? 0 : null,
+      players: [{source: 'pad0'}, {source:'pad1'}], claimMap: vi.fn()
+    }));
+    const nav: string[] = [];
+    t.input.onUiNav(action => {
+      nav.push(action);
+      if (action === 'back') {
+        open = false;
+        t.input.discardPendingPresses('pad0');
+      }
+    });
+    t.frame();
+    pads[0].axes[0] = 1;
+    pads[1].axes[0] = -1;
+    press(pads[1], 4, true);
+    t.tick(48);
+    expect(t.frame().x).toBe(0);
+    expect(t.input.getInput('pad1').x).toBe(-1);
+    press(pads[0], 1, true);
+    press(pads[1], 0, true);
+    press(pads[1], 4, false);
+    t.tick(48);
+    expect(t.input.pollInputs()).toEqual(['pad1']);
+    expect(nav).toEqual(['right', 'back']);
+    expect(t.input.getInput('pad0').pressed.bonk).toBe(false);
+    expect(t.input.getInput('pad1').pressed.jump).toBe(true);
+    expect(t.input.getInput('pad1').companion).toBe(true);
+  });
+
+  it('routes the other keyboard to gameplay during private sticker browsing', async () => {
+    const t = await loadInput([]);
+    t.input.bindNavigation(() => ({
+      mapOpen: false, albumOpen: true, mapSource: 'kb1', mapSlot: 0,
+      players: [{source:'kb1'}, {source:'kb2'}], claimMap: vi.fn()
+    }));
+    t.key('Space', true);
+    t.key('ArrowRight', true);
+    t.key('Enter', true);
+    expect(t.input.pollInputs()).toEqual(['kb2']);
+    expect(t.input.getInput('kb1').pressed.jump).toBe(false);
+    expect(t.input.getInput('kb2').x).toBe(1);
+    expect(t.input.getInput('kb2').pressed.jump).toBe(true);
+  });
 });
 
 it('does not feed atlas confirmation back into gameplay or let a simultaneous second input reopen the menu', async () => {

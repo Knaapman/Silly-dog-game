@@ -1,3 +1,4 @@
+import { fadeName, useNameplate } from '../nameplates';
 import { useEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, Group, SRGBColorSpace } from 'three';
 import { gameClock, useGameFrame } from '../clock';
@@ -48,7 +49,10 @@ export function Prompts() {
   </group>;
 }
 
+const atRide = (slot: number) => requests[slot]?.frame >= gameClock.frame - 1;
+
 export function Banner({title, color, y, width = 4}: {title: string; color: string; y: number; width?: number}) {
+  const ref = useNameplate(atRide);
   const map = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -71,7 +75,7 @@ export function Banner({title, color, y, width = 4}: {title: string; color: stri
     return texture;
   }, [title, color]);
   useEffect(() => () => map.dispose(), [map]);
-  return <sprite scale={[width, width / 4, 1]} position={[0,y,0]}>
+  return <sprite ref={ref} name={title} onBeforeRender={fadeName} scale={[width, width / 4, 1]} position={[0,y,0]}>
     <spriteMaterial map={map} transparent depthWrite={false} />
   </sprite>;
 }

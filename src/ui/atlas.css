@@ -732,3 +732,103 @@
   line-height: 1.15;
   text-wrap: balance;
 }
+
+/* A reader occupies exactly one camera viewport. The other pane remains
+   interactive. Size cards and labels against this pane, even in a 2×2 grid. */
+.personal-map {
+  position: absolute;
+  z-index: 45;
+  overflow: clip;
+  container-type: size;
+  isolation: isolate;
+}
+.personal-map .travel-overlay {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  backdrop-filter: none;
+  background-color: #16376170;
+}
+.personal-map .atlas,
+.personal-map .atlas:has(.quest-cards) {
+  width: min(96cqw, 47em);
+  max-height: 94cqh;
+  padding: .55em .72em .35em;
+  font-size: clamp(13px, min(3.2cqw, 4.65cqh), 27px);
+  scroll-padding-block: 3.8em;
+  overscroll-behavior: contain;
+}
+.personal-map .atlas :is(header, footer) {
+  position: sticky;
+  z-index: 2;
+  background: #fff8e6;
+}
+.personal-map .atlas header {
+  top: -.55em;
+  margin-bottom: .48em;
+  padding-block: .2em;
+}
+.personal-map .atlas h2 { font-size: 1.2em; }
+.personal-map .atlas footer {
+  bottom: -.35em;
+  font-size: .93em;
+  gap: .47em;
+  min-height: max(42px, 2.85em);
+}
+.personal-map .atlas :is(.destinations, .snap-list) { gap: .56em .45em; }
+.personal-map .atlas :is(.destinations, .snap-list) b {
+  font-size: .94em;
+  overflow-wrap: anywhere;
+}
+.personal-map .atlas .postmark,
+.personal-map .atlas .snap-list .snapshot {
+  aspect-ratio: 2.18;
+  max-height: 15cqh;
+}
+.personal-map .atlas .quest-cards .postmark {
+  height: 2.6em;
+  aspect-ratio: auto;
+}
+.personal-map .atlas .quest-route { min-height: 1.2em; }
+.personal-map .atlas .quest-clue { font-size: .87em; }
+.personal-map .atlas .resume-rounds { margin-top: .5em; }
+.personal-map .atlas .film-large img { max-height: 62cqh; }
+.personal-map .shared-trip {
+  width: min(94cqw, 24em);
+  text-align: center;
+  padding: 1.15em .55em;
+}
+.shared-trip .trip-friends {
+  display: flex;
+  justify-content: center;
+  gap: .3em;
+  margin-bottom: .5em;
+}
+.shared-trip footer button {
+  width: auto;
+  padding: .3em .65em;
+  font: inherit;
+  background-color: #108669;
+}
+.shared-trip footer button + button { background-color: #c53540; }
+.shared-trip strong {
+  border: .1em solid white;
+  padding: .12em .3em;
+  border-radius: 2em;
+}
+.personal-map [data-testid='sticker-album'] [data-sticker] span {
+  font-size: min(5.2cqw, 32px) !important;
+}
+.personal-map [data-testid='sticker-album'] [data-sticker] span + span {
+  font-size: min(3.2cqw, 19px) !important;
+}
+@container (max-width: 560px) {
+  .personal-map .atlas header .turn-page > span,
+  .personal-map .atlas footer .chapter span,
+  .personal-map .resume-rounds button span,
+  .personal-map [data-testid='sticker-album'] span[aria-label] { display: none; }
+  .personal-map .atlas header .album-owners button {
+    width: clamp(22px, 6cqw, 34px);
+    height: clamp(22px, 6cqw, 34px);
+  }
+  .personal-map .atlas .turn-page { padding-inline: .5em; }
+  .personal-map .atlas .resume-rounds button { padding: .16em; }
+}

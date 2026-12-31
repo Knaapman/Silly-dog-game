@@ -319,14 +319,16 @@ repeat rounds. Tap it again to stop. A counter, a sticker or a new trail replace
 
 Press a controller button or select **Spelen**. The first controller can take over a mouse start. Every extra controller joins by pressing any button,
 so friends can drop in and out at any time. All players share one camera that zooms out to keep everyone on screen.
-**Split screen:** when the children wander so far apart that the camera would have to zoom right out, the screen
-splits into views for individual animals or groups travelling together (two side by side; three: two on top and one along the bottom;
-four: a 2×2 grid), framed in the child's colour with their shape in the corner. Come back together and it joins up
-again, but only once they've been together a few seconds, and never while someone is whizzing past on the zipline
-or flying through the air (so it doesn't flick back and forth). The buddy never gets a view of
-its own. In each view, a friend who's out of sight gets a little arrow at the edge, in their colour with their
-shape on it, pointing the way to them like a compass (gone again as soon as you can see them; never for the buddy,
-which always comes to you). Grown-ups can turn split screen off; then friends are gently pulled back together instead.
+**Split screen** follows the animals as they separate. Two groups share the TV equally, or 60/40 for three children
+together and one apart. A pair beside two solo players gets a half with two quarters alongside. Three solo players
+get two quarters and a half. Four get a 2×2 grid. Cameras preserve seats where possible and reunite after a few
+seconds together, so crossing paths or flying past on a zipline keeps the views steady.
+
+In the connected park, each view has its own portraits, arrival name, discoveries and action cues. The button for a
+mission appears at its point of interaction. In split screen one child at a time can browse a personal map or album
+while others play. A shared screen or a click on the central map button opens a map for everyone.
+Edge arrows show friends in the same playable space. The buddy always comes to you. Grown-ups can turn split
+screen off to gently pull friends back together.
 Each player has a colour *and* a shape (red ▼, blue ●, green ◆, yellow ★), shown over their animal and on their
 badge, so colour-blind kids can tell who is who.
 

@@ -162,7 +162,7 @@ function LiftPostcard() {
   );
 }
 
-export function Atlas() {
+export function Atlas({ paneWidth, narrow }: { paneWidth?: number; narrow?: boolean } = {}) {
   const { found: shared, personal, page } = useBook();
   const connected = useJourney((s) => s.island !== null && s.island < 0);
   const world: readonly Destination[] = connected ? parkWorld : legacy;
@@ -210,6 +210,7 @@ export function Atlas() {
   const slot = caller?.slot ?? 0;
   const split = useSettings(s => s.split);
   const [family, setFamily] = useState(false);
+  const [sharedTrip, setSharedTrip] = useState<{ name: string; go: () => void } | null>(null);
   const independent = connected && kids.length > 1 && split;
   const tripSlot = independent && !family ? slot : undefined;
   const kid = useCampaign(s => s.players[slot]);
@@ -263,9 +264,10 @@ export function Atlas() {
           : cards.length;
   const tabsForWalk = world.length + 1;
   const resumeStart = tabsForWalk + 1;
-  const portrait = window.matchMedia('(max-aspect-ratio:4/5)').matches;
+  const portrait = narrow ?? window.matchMedia('(max-aspect-ratio:4/5)').matches;
   const columns = home && connected ? (portrait ? 3 : 6)
     : portrait ? 2 : home ? 5 : quests && spread?.area ? 3 : 4;
+  const grid = { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` };
   function set(n: number) {
     moved.current = true;
     cursor.current = n;
@@ -319,7 +321,14 @@ export function Atlas() {
     }
     useGame.getState().setMapOpen(false);
   }
-  const go = (id: Find) => travel(homeOf(id), id, kids.some((k) => k.slot === owner) ? owner : null, false, tripSlot);
+  // The old park and island scenes replace the world for everyone. Make
+  // this explicit before a child enters one from a private screen.
+  const checkTogether = paneWidth != null && kids.length > 1 && !family;
+  const go = (id: Find) => {
+    const visit = () => travel(homeOf(id), id, kids.some((k) => k.slot === owner) ? owner : null, false, tripSlot);
+    if (checkTogether && !connected) return setSharedTrip({ name: placeName(homeOf(id)), go: visit });
+    visit();
+  };
   function playQuest(id: string) {
     const child = players.get(slot);
     const paused = kid.active === id;
@@ -341,7 +350,7 @@ export function Atlas() {
     const n = kid.progress[q.id] ?? 0;
     return kid.active === q.id ? 'Even pauze' : !n && kid.earned.includes(q.id) ? 'Nog eens spelen' : q.steps[n]?.hint ?? q.title;
   }
-  function choose(i: number) {
+  function choose(i: number, together = false) {
     if (selected) return go(selected);
     if (zoom !== null) return close();
     if (home && i === tabsForWalk) return show('walk');
@@ -371,6 +380,9 @@ export function Atlas() {
     }
     if (home) {
       const place = world[i];
+      if (!together && checkTogether && (!connected || place === 'islands' || place === 'park')) {
+        return setSharedTrip({ name: destinationName(place), go: () => choose(i, true) });
+      }
       if (place === 'wheel') return travel('carnival', null, null, true, tripSlot);
       if (place === 'quests' || place === 'park' || place === 'islands') return show(place);
       travel(place, null, null, false, tripSlot);
@@ -449,11 +461,35 @@ export function Atlas() {
               ? keepsakes[cards[focus]][found.includes(cards[focus]) ? 0 : 1]
               : null;
   useEffect(() => {
-    if (!spoken || detail || !moved.current || !(book || home || park || quests || camera)) return;
+    if (sharedTrip || !spoken || detail || !moved.current || !(book || home || park || quests || camera)) return;
     const token = window.setTimeout(() => narrate(spoken), 680);
     return () => window.clearTimeout(token);
-  }, [spoken, detail, book, home, park, quests, camera]);
+  }, [spoken, detail, book, home, park, quests, camera, sharedTrip]);
+  const agree = () => {
+    setSharedTrip(null);
+    sharedTrip?.go();
+  };
   useEffect(() => {
+    if (sharedTrip) {
+      const navigate = (dir: UiNav) => {
+        if (dir === 'confirm') agree();
+        if (dir === 'back' || dir === 'map') setSharedTrip(null);
+      };
+      const off = onUiNav(navigate);
+      const key = (e: KeyboardEvent) => {
+        if (e.repeat || !canNavigateMap(e)) return;
+        const action = e.code === 'Escape' ? 'back' : keyNav[e.code];
+        if (!action) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        navigate(action);
+      };
+      window.addEventListener('keydown', key, true);
+      return () => {
+        off();
+        window.removeEventListener('keydown', key, true);
+      };
+    }
     if (panel === 'walk') {
       const back = () => show('main', tabsForWalk);
       const off = onUiNav((dir) => {
@@ -548,13 +584,29 @@ export function Atlas() {
   });
   useEffect(() => {
     document.querySelector('.atlas [data-focus="true"]')?.scrollIntoView?.({ block: 'nearest' });
-  }, [panel, focus, sheet]);
+  }, [panel, focus, sheet, columns, paneWidth, sharedTrip]);
+  if (sharedTrip) return (
+    <div className="travel-overlay" role="dialog" aria-label="Samen op reis?">
+      <section className="atlas shared-trip" data-testid="shared-trip">
+        <div className="trip-friends">
+          {kids.map(k => <PlayerShapeIcon key={k.slot} color={k.color} shape={PLAYER_SHAPES[k.slot]} size={36} />)}
+        </div>
+        <h2>Samen op reis?</h2>
+        <p>Iedereen gaat mee naar {sharedTrip.name}.</p>
+        <footer>
+          <button onClick={agree}><strong>{keys?.[0] ?? (source === 'kb2' ? 'Enter' : 'Spatie')}</strong> Samen gaan</button>
+          <button onClick={() => setSharedTrip(null)}><strong>{keys?.[1] ?? 'Esc'}</strong> Terug</button>
+        </footer>
+      </section>
+    </div>
+  );
   if (panel === 'walk') return <WalkingMap back={() => show('main', tabsForWalk)} />;
   if (panel === 'islands') return <IslandMap onBack={() => show('main', world.indexOf('islands'))} />;
   if (panel === 'trail') return <ParkMap onBack={() => show('park', parkCards.length - 1)} />;
   if (panel === 'stickers')
     return (
       <StickerAlbum
+        paneWidth={paneWidth}
         onBack={() => show('main')}
         onWorld={() => {
           useBook.setState({ page: 'places' });
@@ -566,7 +618,7 @@ export function Atlas() {
     <div
       className="travel-overlay"
       role="dialog"
-      aria-modal
+      aria-modal={paneWidth == null}
       aria-label="Avonturenboek"
       onClick={() => useGame.getState().setMapOpen(false)}
     >
@@ -648,7 +700,7 @@ export function Atlas() {
               </button>
             </div>
           ) : film.length ? (
-            <div className="snap-list film-strip">
+            <div className="snap-list film-strip" style={grid}>
               {film.map((photo, i) => (
                 <button key={photo.id} data-focus={i === focus} onClick={() => choose(i)} onMouseEnter={() => set(i)}>
                   <span className="snapshot">
@@ -668,7 +720,7 @@ export function Atlas() {
             </div>
           )
         ) : quests ? (
-          <div className="destinations quest-cards" style={{ gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))' }}>
+          <div className="destinations quest-cards" style={grid}>
             {spread ? spread.cards.map((q, i) => {
               const step = kid.progress[q.id] ?? 0;
               const active = kid.active === q.id;
@@ -709,7 +761,7 @@ export function Atlas() {
               ))}
             </div>
           ) : park ? (
-          <div className="destinations park-cards">
+          <div className="destinations park-cards" style={grid}>
             {parkCards.map(([id, label], i) => (
               <button
                 key={id}
@@ -727,7 +779,7 @@ export function Atlas() {
             ))}
           </div>
         ) : home ? (
-          <div className="destinations" data-park-map={connected} style={{ gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))' }}>
+          <div className="destinations" data-park-map={connected} style={grid}>
             {world.map((place, i) => {
               if (place === 'wheel' || place === 'quests')
                 return (
@@ -769,7 +821,7 @@ export function Atlas() {
             })}
           </div>
         ) : (
-          <div className="snap-list">
+          <div className="snap-list" style={grid}>
             {cards.map((id, i) => (
               <button
                 key={id}

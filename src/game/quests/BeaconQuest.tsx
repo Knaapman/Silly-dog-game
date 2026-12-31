@@ -11,9 +11,10 @@ import { racing } from '../play/busy';
 import { useGame } from '../store';
 import { playBell, playCheer, playXylo } from '../audio';
 import { emit, burstConfetti, ring } from '../fx';
-import { getInput, padIdOf, type SourceId } from '../input';
+import { getInput, type SourceId } from '../input';
 import { PLAYER_COLORS } from '../config';
-import { labels } from '../../ui/padLabels';
+import { callKey } from '../noiseCue';
+import { hintLayer } from '../views';
 
 const route = [
   { id: -7, x: 40.5, y: 6.8, z: -22.67, color: '#34ecff' },
@@ -41,7 +42,7 @@ function Guide({ slot, target, anchor }: { slot: number; target: Point; anchor: 
   useEffect(() => () => icon.dispose(), [icon]);
   useGameFrame(() => {
     const p = players.get(slot);
-    ref.current.visible = !!p && onQuest(slot,'lights') && !p.asleep && !racing.has(p);
+    ref.current.visible = !!p && onQuest(slot,'lights') && !p.asleep && !racing.has(p) && useGame.getState().mapSlot!==slot;
     if (!ref.current.visible || !p) return;
     ref.current.position.copy(p.position);
     const close = ready(p, target);
@@ -61,7 +62,7 @@ function Guide({ slot, target, anchor }: { slot: number; target: Point; anchor: 
       return;
     }
     const source = p.source as SourceId;
-    const text = source === 'kb1' ? 'R' : source === 'kb2' ? '/' : source === 'touch' ? '📢' : labels(padIdOf(source))[3];
+    const text = callKey(source);
     button.current.position.y = 2 + 0.13 * Math.sin(gameClock.time * 5);
     if (last.current === text) return;
     last.current = text;
@@ -84,16 +85,16 @@ function Guide({ slot, target, anchor }: { slot: number; target: Point; anchor: 
   return (
     <group ref={ref} visible={false}>
       <group ref={arrow}>
-        <mesh position={[0, 0, 1.45]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh position={[0, 0, 1.45]} rotation={[Math.PI / 2, 0, 0]} layers-mask={1 << hintLayer(slot)}>
           <coneGeometry args={[0.34, 0.72, 5]} />
           <meshBasicMaterial color="#fff4b1" />
         </mesh>
-        <mesh position={[0, 0, 1.19]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh position={[0, 0, 1.19]} rotation={[Math.PI / 2, 0, 0]} layers-mask={1 << hintLayer(slot)}>
           <cylinderGeometry args={[0.31, 0.31, 0.26, 5]} />
           <meshBasicMaterial color={PLAYER_COLORS[slot]} />
         </mesh>
       </group>
-      <sprite ref={button} scale={[1.15, 1.15, 1]} renderOrder={12}>
+      <sprite ref={button} scale={[1.36, 1.36, 1]} renderOrder={12} layers-mask={1 << hintLayer(slot)}>
         <spriteMaterial map={icon} depthTest={false} depthWrite={false} />
       </sprite>
     </group>
@@ -157,7 +158,7 @@ export function BeaconQuest({ anchor }: { anchor: number }) {
     if (stage !== useBeacon.getState().stage || useBeacon.getState().paused) return;
     for (const child of roster) {
       const p = players.get(child.slot);
-      if (!onQuest(child.slot,'lights')) continue;
+      if (!onQuest(child.slot,'lights')||useGame.getState().mapSlot===child.slot) continue;
       if (!p || child.bot || child.picking || p.asleep || racing.has(p) || !ready(p, target) || !getInput(p.source as SourceId).pressed.noise) continue;
       ring(target, { color: target.color, radius: 4 });
       playBell(p.position);

@@ -216,7 +216,7 @@ const shortcuts = new Map<number, Shortcut>();
 function canUseShortcut(source: SourceId) {
   const game = context?.();
   if (!game) return true;
-  if (game.mapOpen || game.albumOpen || game.menuOpen) return false;
+  if (game.menuOpen || ((game.mapOpen || game.albumOpen) && (game.mapSlot == null || game.mapSource === source))) return false;
   return game.players.some(p => p.source === source && !p.picking && !p.asleep);
 }
 
@@ -279,7 +279,7 @@ export function installInput() {
     if (PREVENT_DEFAULT.has(e.code)) e.preventDefault();
     // A capture handler may have already closed the atlas. Do not feed that
     // same confirmation to gameplay as a jump or player joining.
-    if (mapEvents.has(e) || navigationOwner() !== undefined) return;
+    if (mapEvents.has(e) || (navigationOwner() !== undefined && !playingKey(e.code))) return;
     if (!e.repeat) {
       keysPressed.set(e.code, (keysPressed.get(e.code) ?? 0) + 1);
       anyKeyListener?.(e.code);
@@ -299,15 +299,32 @@ export function consumeKeyPresses() {
   keysPressed.clear();
 }
 
-/** Forget every press not yet handled (keys, touch, controllers): used after the controller tester. */
-export function discardPendingPresses() {
+/** A private reader must never discard another player's pending input. */
+export function discardPendingPresses(source?: SourceId | null) {
+  navigationCancelled = true;
+  if (source) {
+    frames.delete(source);
+    if (source.startsWith('pad')) {
+      const index = Number(source.slice(3));
+      pressEdges.delete(index);
+      navEdges.delete(index);
+      shoulderDown.delete(index);
+      shortcuts.delete(index);
+      for (const button of [8, 9]) holdStart.delete(`${index}:${button}`);
+    } else if (source === 'touch') {
+      touch.presses.clear();
+    } else {
+      for (const code of keysPressed.keys()) if (mapKeySource(code) === source) keysPressed.delete(code);
+      for (const code of keysHeld) if (mapKeySource(code) === source) keysHeld.delete(code);
+    }
+    return;
+  }
   keysPressed.clear();
   touch.presses.clear();
   pressEdges.clear();
   navEdges.clear();
   shoulderDown.clear();
   shortcuts.clear();
-  navigationCancelled = true;
 }
 
 /** Called for every fresh key press (used by the title screen). */
@@ -488,6 +505,7 @@ let navigationCancelled = false;
 // the game (and graphics) in input-only clients such as the controller tester.
 type NavigationContext = {
   mapSource: SourceId | null;
+  mapSlot?: number | null;
   mapOpen: boolean;
   albumOpen: boolean;
   menuOpen?: boolean;
@@ -503,7 +521,20 @@ function navigationOwner() {
   const game = context?.();
   if (!game || !(game.mapOpen || game.albumOpen)) return undefined;
   const owner = game.mapSource;
-  return owner && isSourceConnected(owner) ? owner : null;
+  // A private map closes on disconnection. Never pass it to the other pad
+  // while that disconnection is still being processed.
+  return owner && (game.mapSlot != null || isSourceConnected(owner)) ? owner : null;
+}
+
+function mapKeySource(code: string) {
+  return code === 'KeyH' ? 'kb1' : code === 'KeyN' ? 'kb2' : keyboardSourceForKey(code) ?? (code.startsWith('Numpad') ? 'kb2' : null);
+}
+
+function playingKey(code: string) {
+  const game = context?.();
+  if (game?.mapSlot == null) return false;
+  const source = mapKeySource(code);
+  return source !== game.mapSource && game.players.some(p => p.source === source && !p.asleep);
 }
 
 const mapEvents = new WeakSet<KeyboardEvent>();
@@ -511,10 +542,11 @@ export function canNavigateMap(e: KeyboardEvent): boolean {
   const owner = navigationOwner();
   // Escape remains an emergency exit on a computer.
   if (owner === undefined || e.code === 'Escape') return true;
+  if (playingKey(e.code)) return false;
   mapEvents.add(e);
   const game = context?.();
   if (!game) return false;
-  const source = e.code === 'KeyH' ? 'kb1' : e.code === 'KeyN' ? 'kb2' : keyboardSourceForKey(e.code) ?? (e.code.startsWith('Numpad') ? 'kb2' : null);
+  const source = mapKeySource(e.code);
   const twoKeyboards = game.players.filter((p) => p.source === 'kb1' || p.source === 'kb2').length > 1;
   if (owner === null) {
     // A pointer-opened map can be taken over by moving first. A stray jump
@@ -608,24 +640,27 @@ export function pollInputs(): SourceId[] {
   navigationCancelled = false;
   const pressedSources: SourceId[] = [];
   frames.clear();
-
-  for (const source of ['kb1', 'kb2'] as const) {
-    const frame = readKeyboard(source);
+  // Snapshot before navigation. A confirm/back can close the map mid-poll,
+  // but that same button must not reach gameplay in this frame.
+  const game = context?.();
+  const reader = game?.mapSlot != null ? game.mapSource : null;
+  const record = (source: SourceId, frame: InputFrame) => {
+    if (source === reader) return;
     frames.set(source, frame);
     if (frame.anyPressed) pressedSources.push(source);
+  };
+
+  for (const source of ['kb1', 'kb2'] as const) {
+    record(source, readKeyboard(source));
   }
   keysPressed.clear();
 
-  const t = readTouch();
-  frames.set('touch', t);
-  if (t.anyPressed) pressedSources.push('touch');
+  record('touch', readTouch());
 
   samplePads();
   for (const gp of getConnectedPads()) {
     const source: SourceId = `pad${gp.index}`;
-    const frame = readPad(gp);
-    frames.set(source, frame);
-    if (frame.anyPressed) pressedSources.push(source);
+    record(source, readPad(gp));
     readPadNav(gp);
   }
   return pressedSources;

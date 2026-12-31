@@ -1,0 +1,143 @@
+/* Each camera owns its own safe area, including two friends sharing a view. */
+.play-pane {
+  position:absolute;
+  pointer-events:none;
+  z-index:21;
+  overflow:hidden;
+  container: seat / size;
+  font: 18px/1 'Lilita One', system-ui, sans-serif;
+}
+.seat-corner {
+  --inset: clamp(10px,2.4cqw,20px);
+  position:absolute;
+  inset: clamp(9px,2.4cqh,17px) var(--inset) auto;
+  display:flex;
+  align-items:flex-start;
+  flex-direction:column;
+}
+.seat-head {
+  width:100%;
+  display:flex;
+  gap:clamp(7px,2cqw,13px);
+  align-items:center;
+}
+.play-pane[data-side=right] .seat-corner { align-items:flex-end }
+.play-pane[data-side=right] .seat-head,
+.play-pane[data-side=right] .player-row { flex-direction:row-reverse }
+.seat-head .player-row { display:flex; flex:none; gap:7px; pointer-events:auto }
+.seat-head .player-row button {
+  width:clamp(34px,min(9cqw,11cqh),56px);
+  height:clamp(34px,min(9cqw,11cqh),56px);
+  box-shadow:0 0 0 2px white,0 4px 8px #13264745!important;
+  cursor:pointer;
+}
+.seat-head .player-row .emoji:first-child {font-size:clamp(21px,min(6cqw,7cqh),38px)}
+.seat-head .player-row [data-shape] {left:auto; right:-6px; bottom:-6px; border-radius:100%; background:#fff}
+.seat-head .player-row [data-shape] svg {width:clamp(14px,4cqw,21px);height:auto}
+.seat-head .player-row .emoji:not(:first-child) {font-size:14px}
+.arrival-name {
+  font-size:clamp(14px,3.2cqw,21px);
+  line-height:1;
+  background:#1b3355f5;
+  color:#fff;
+  padding:.55em .85em;
+  border-radius:2em;
+  box-shadow:0 0 0 2px white,0 4px 8px #21355240;
+  animation:welcome-area 2.7s ease both;
+}
+@keyframes welcome-area { 0%,88% {opacity:1} 100% {opacity:0} }
+.play-pane .discovery-widget, .play-pane .discovery-widget button.discovery-toast {position:static;transform:none}
+.play-pane .discovery-widget {
+  min-width:0;
+  max-width:100%;
+  font-size:clamp(14px,3cqw,20px);
+  color:inherit;
+}
+.play-pane .discovery-widget button.discovery-toast {
+  max-width:min(16em,100%);min-width:0;min-height:0;
+  box-shadow:0 0 0 2px white,0 4px 8px #21355240;
+  border:3px solid currentColor;
+  padding:.28em .55em;
+  cursor:pointer;
+}
+.play-pane .discovery-widget[data-compact=true] .cue-story {
+  position:static;
+  display:-webkit-box;
+  width:auto;height:auto;
+  clip-path:none;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  color:#193758;
+  overflow:hidden;
+  font-size:1em;
+  line-height:1.04;
+}
+.play-pane .discovery-toast > svg:last-child {color:#193758;flex:none}
+.play-pane .pet-controls {position:static;display:flex;gap:4px;margin-top:10px}
+.play-pane .pet-controls button {display:flex; padding:3px 6px; border-radius:3em; font-size:14px}
+.play-pane .cue-rejoins {
+  left:clamp(9px,2.4cqw,20px);bottom:clamp(9px,2cqh,16px);
+  gap:6px;transform:none;
+}
+.play-pane[data-side=right] .cue-rejoins {left:auto;right:clamp(9px,2.4cqw,20px)}
+.play-pane .cue-rejoins button {
+  min-width:0; height:clamp(29px,9cqh,37px);
+  padding:0 7px; border-width:2px; gap:3px;
+  background:#1c3455ee; color:white;
+  font:clamp(12px,2.5cqw,16px)/1 'Lilita One',system-ui,sans-serif;
+  box-shadow:0 0 0 1.5px white,0 3px 6px #19345633;
+}
+.play-pane .cue-rejoins button svg {width:clamp(15px,4cqw,21px)}
+.play-pane .cue-rejoins button:disabled {opacity:.48}
+.play-pane .cue-rejoins button:only-child > svg:first-child {display:none}
+.play-pane .cue-rejoins button:not(:only-child) .hold-label {display:none}
+@container seat (width < 560px) {
+  .seat-head:has(.discovery-toast) .arrival-name {display:none}
+  .play-pane .cue-rejoins .hold-label {display:none}
+  .play-pane .pet-controls button {font-size:12px;padding:2px 4px}
+}
+@container seat (width < 355px) {
+  .seat-head .arrival-name {font-size:13px}
+  .play-pane .discovery-widget .cue-story, .play-pane .pet-controls button {font-size:0!important}
+  .play-pane .discovery-toast > svg {width:17px}
+  .play-pane .cue-rejoins button {padding:0 3px;gap:1px}
+  .play-pane .cue-rejoins {gap:3px}
+}
+@container seat (height < 320px) {
+  .play-pane .discovery-widget button.discovery-toast {font-size:13px;padding:2px 5px}
+  .seat-head .arrival-name {font-size:14px}
+  .play-pane .pet-controls {margin-top:7px}
+}
+/* Leave the corners to the players. Shared mouse controls sit on the seam. */
+.park-hud.adventure[data-split-dock=true] {
+  position:absolute; inset:auto auto max(9px,env(safe-area-inset-bottom)) 50%;
+  transform:translateX(-50%);
+  display:flex; align-items:center; gap:4px;
+  border-radius:40px; padding:3px 6px;
+  border:2px solid white;
+  background:#183052ed;color:white;
+  box-shadow:0 3px 7px #172f5340;
+}
+.park-hud[data-split-dock=true] .park-tools {display:flex;flex-wrap:nowrap;gap:4px}
+.park-hud[data-split-dock=true] button {
+  background:transparent;
+  box-shadow:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  border:none;
+  width:clamp(28px,4vmin,38px);
+  height:clamp(28px,4vmin,38px);
+  min-height:0;
+  pointer-events:auto;
+}
+.park-hud[data-split-dock=true] button svg {width:clamp(19px,3vmin,25px);height:auto}
+.park-hud[data-split-dock=true] button.read-book {font-size:0}
+.park-hud[data-split-dock=true] .read-book svg:not(:first-child) { display:none }
+.park-hud[data-split-dock=true] .park-tools[data-quiet=true] {opacity:1}
+.park-hud[data-split-dock=true] button:hover {background:#fff3}
+@media (max-width:660px),(max-height:430px) {
+  .park-hud.adventure[data-split-dock=true] {gap:0; padding:2px 4px}
+  .park-hud[data-split-dock=true] .park-tools {gap:0}
+}

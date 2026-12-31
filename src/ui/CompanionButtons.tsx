@@ -56,9 +56,9 @@ function CompanionButton({ child }: { child: PlayerInfo }) {
   );
 }
 
-export function CompanionButtons() {
+export function CompanionButtons({ members }: { members?: number[] }) {
   const kids = useGame(s => s.players);
   return <div className="pet-controls">
-    {kids.map(child => !child.picking && !child.bot && !child.asleep && <CompanionButton key={child.slot} child={child} />)}
+    {kids.map(child => (!members || members.includes(child.slot)) && !child.picking && !child.bot && !child.asleep && <CompanionButton key={child.slot} child={child} />)}
   </div>;
 }

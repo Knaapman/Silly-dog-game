@@ -25,25 +25,79 @@ test('a fresh park offers a real letter, three aligned blocks and a delivery, on
   expect(await page.evaluate(()=>(window as any).__silly.scene.getObjectByName('Parkfeest 0').visible)).toBe(false);
   await stand(g,5,13);
   await g.screenshot(info.outputPath('letter.png'));
+  const action=page.getByTestId('quest-action-0');
+  await expect(action).toBeVisible();
+  await expect(action.locator('b')).toHaveText('R');
+  await expect(action).toContainText('Speel mee!');
+  await expect(page.getByTestId('parkquest-0')).toHaveCount(0);
   expect((await target(g)).id).toBe('post');
   await g.tap('Space');await g.seconds(.9);
   expect((await read(g)).players[0].active).toBeNull();
   await g.tap('KeyR');
   expect((await read(g)).players[0].active).toBe('post');
+  await expect(action).toContainText('Pak');
   await g.tap('KeyR');
   expect((await read(g)).players[0].progress.post).toBe(1);
+  await expect(action).toHaveCount(0);
   await stand(g,9,34);
   await g.screenshot(info.outputPath('building.png'));
+  const timings=new Set<string>();
   for(let i=0;i<30&&(await read(g)).players[0].progress.post===1;i++){
-    if((await target(g)).ready)await g.tap('KeyR');
+    const ready=(await target(g)).ready;
+    const timing=ready?'go':'wait';
+    if(!timings.has(timing)){
+      await expect(action).toHaveAttribute('data-timing',timing);
+      await expect(action).toContainText(ready?'Nu!':'Wacht');
+      timings.add(timing);
+    }
+    if(ready)await g.tap('KeyR');
     await g.seconds(.24);
   }
+  expect(timings.size).toBe(2);
   expect((await read(g)).players[0].progress.post).toBe(2);
   await stand(g,-9,34);
   await g.tap('KeyR');
   expect((await read(g)).done).toEqual(['post']);
   await g.seconds(.4,true);
   await expect(page.getByTestId('parkquest-0')).toContainText('Goed gedaan');
+  g.expectNoErrors();
+});
+
+test('one visible ticket and separate, correctly mapped buttons together and apart',async({page})=>{
+  const g=new Game(page);
+  await g.withPads();
+  await village(g);
+  await page.evaluate(()=>{
+    (window as any).__addPad(0,'standard','HORI Switch Mini');
+    (window as any).__silly.useSettings.getState().set({split:true});
+  });
+  await stand(g,-34,1);
+  const tickets=await page.evaluate(()=>(window as any).__silly.scene.getObjectByName('Het Grote Parkfeest')
+    .children.filter((child:any)=>child.name.startsWith('Uitnodiging ')&&child.visible).length);
+  expect(tickets).toBe(1);
+  await stand(g,5,13);
+  await g.join('pad0');
+  await stand(g,6.6,13,1);
+  await g.seconds(.3,true);
+  const cues=[0,1].map(i=>page.getByTestId('quest-action-'+i));
+  await expect(cues[0].locator('b')).toHaveText('R');
+  await expect(cues[1].locator('b')).toHaveText('X');
+  await expect(cues[1].getByLabel('Bovenste knop')).toBeVisible();
+  const a=(await cues[0].boundingBox())!,b=(await cues[1].boundingBox())!;
+  expect(a.y+a.height<=b.y||b.y+b.height<=a.y).toBe(true);
+  await g.teleport(0,-18,.65,17);
+  await g.teleport(1,20,.65,-12);
+  await g.seconds(1.3,true);
+  for(const [slot,cue] of cues.entries()){
+    const view=page.getByTestId('split-view-'+slot);
+    await expect(view).toBeVisible();
+    await expect(cue).toBeVisible();
+    const pane=(await view.boundingBox())!,key=(await cue.boundingBox())!;
+    expect(key.x).toBeGreaterThanOrEqual(pane.x);
+    expect(key.x+key.width).toBeLessThanOrEqual(pane.x+pane.width);
+    expect(key.y).toBeGreaterThanOrEqual(pane.y+48);
+    expect(key.y+key.height).toBeLessThanOrEqual(pane.y+pane.height-42);
+  }
   g.expectNoErrors();
 });
 

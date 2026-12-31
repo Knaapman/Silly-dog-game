@@ -1,3 +1,4 @@
+import { fadeName, useNameplate } from '../nameplates';
 import { useEffect, useMemo, useRef } from 'react';
 import * as T from 'three';
 import { playCheep, playGhost } from '../audio';
@@ -115,7 +116,7 @@ export function SprintHost({ course, toys, running }: Props) {
   const banner = useMemo(() => speech(game), [game]);
   const models = useMemo(() => cast(game, toys), [game, toys]);
   const actors = useRef<T.Group>(null!);
-  const invitation = useRef<T.Sprite>(null!);
+  const invitation = useNameplate();
   const greeting = useRef({ near: false, last: -100, reply: false });
   useEffect(() => () => stage.dispose(), [stage]);
   useEffect(() => () => banner.map.dispose(), [banner]);
@@ -179,8 +180,8 @@ export function SprintHost({ course, toys, running }: Props) {
           </mesh>
         ))}
       </group>
-      <sprite name="Speel mee" ref={invitation} position={[stand * 0.77, 4.25, 0]} visible={false}>
-        <spriteMaterial map={banner.map} toneMapped={false} depthWrite={false} />
+      <sprite name="Speel mee" ref={invitation} onBeforeRender={fadeName} position={[stand * 0.77, 4.25, 0]} visible={false}>
+        <spriteMaterial map={banner.map} transparent toneMapped={false} depthWrite={false} />
       </sprite>
     </group>
   );

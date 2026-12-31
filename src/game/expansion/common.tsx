@@ -8,6 +8,7 @@ import { playing, take } from '../play/Interactions';
 import { callKey, jumpKey } from '../noiseCue';
 import type { SourceId } from '../input';
 import { useCampaign } from '../campaign/state';
+import { useHints } from '../campaign/guide';
 import { slots } from './keepsakes';
 import type { Vec3 } from '../layout';
 
@@ -88,7 +89,7 @@ export function Actions({ find }: {find: Finder}) {
       if (!sign) continue;
       sign.visible = false;
       const p = players.get(slot);
-      if (!p || !playing(p) || !canBoard(p) || useCampaign.getState().players[slot].active) continue;
+      if (!p || !playing(p) || !canBoard(p) || useCampaign.getState().players[slot].active || useHints.getState()[slot]?.button) continue;
       const a = find(p);
       if (!a) continue;
       sign.visible = true;

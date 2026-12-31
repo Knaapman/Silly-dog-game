@@ -173,6 +173,10 @@ Via **Avonturen** kies je per kind een opdracht. Blader met de pijltjes, stuur n
 
 Open **V** of tik op **ZL** of **LT** en kies **Wandelkaart** om te zien waar iedereen is. Loop gerust ieder een andere kant op. Met splitscreen reis je zelf. Druk op de bovenste actieknop, **Y** op het toetsenbord of tik op **Ik reis zelf** om **Samen op reis** te kiezen. Zonder splitscreen reist de groep samen.
 
+In gesplitst beeld zie je je dier, kleur en vorm in je eigen hoek. Bij een opdracht verschijnt de knop bij het voorwerp of personage. Het gekleurde stipje laat zien waar die knop zit op je controller. Speel je met het toetsenbord, dan zie je je eigen toets.
+
+De kaart en het fotoboek openen in je eigen vak als je in gesplitst beeld je controller of toetsenbord gebruikt. De ander kan doorlopen. Er kan één kaart tegelijk open. Met de centrale kaartknop of bij één gedeeld beeld bekijk je de kaart samen. Het Speelpark en de losse eilanden zijn uitstapjes voor iedereen. De persoonlijke kaart vraagt daarom eerst of jullie samen willen gaan.
+
 ## Door de poorten
 
 Kies op de kaart **Avonturen → Overzicht → Wolkenhaven** of loop in **De buurt** rechts langs de markt. Stap op het blauwe plateau met vleugels. Je kunt alle vier de poorten meteen gebruiken. Je vindt ze ook buiten, op de wandelkaart bij de paarse pijltjes.

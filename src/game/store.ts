@@ -14,6 +14,7 @@ import { after, gameNow } from './clock';
 import { useProgress } from './progress';
 import { earnSticker, unlockedSpecies } from './stickers';
 import { randomStream } from './rng';
+import { useViews } from './viewState';
 
 const random = randomStream('store');
 
@@ -51,10 +52,11 @@ interface GameStore {
   stars: boolean[];
   lastStarAt: number;
   menuOpen: boolean;
-  /** The sticker album is open (the game waits, like with the grown-ups menu). */
   albumOpen: boolean;
   mapOpen: boolean;
   mapSource: SourceId | null;
+  /** Private reader in a split view. A null slot means a shared menu. */
+  mapSlot: number | null;
   setMapOpen: (open: boolean, source?: SourceId | null) => void;
   claimMap: (source: SourceId) => void;
   provisional: boolean;
@@ -98,6 +100,24 @@ function pickRandomHat(current: HatId): HatId {
 }
 
 export const useGame = create<GameStore>((set, get) => {
+  function openBook(source: SourceId | null, album: boolean) {
+    const game = get();
+    if (game.mapSlot != null && game.mapSource !== source) return;
+    const views = useViews.getState();
+    const reader = game.players.find(p => p.source === source && !p.bot && !p.asleep && !p.picking);
+    const personal = reader && views.split && views.groups.some(group => group.includes(reader.slot)) &&
+      game.players.some(p => p !== reader && !p.bot && !p.asleep);
+    if (personal) discardPendingPresses(reader.source);
+    set({ mapOpen: !album, albumOpen: album, menuOpen: false, mapSource: source, mapSlot: personal ? reader.slot : null });
+  }
+
+  function closeBook() {
+    const game = get();
+    discardPendingPresses(game.mapSlot != null ? game.mapSource : null);
+    if (game.mapOpen) useBook.setState({page:'places'});
+    set({ mapOpen: false, albumOpen: false, mapSource: null, mapSlot: null });
+  }
+
   const startParty = (durationMs: number) => {
     const now = gameNow();
     set((state) => ({
@@ -128,6 +148,7 @@ export const useGame = create<GameStore>((set, get) => {
     mapOpen: false,
     provisional: false,
     mapSource: null,
+    mapSlot: null,
     resetToken: 0,
     touchUi: false,
 
@@ -196,6 +217,7 @@ export const useGame = create<GameStore>((set, get) => {
         {...k,slot:next,color:PLAYER_COLORS[next],species,coat:favouriteCoat(next,species),hat:'none' as const}:k).sort((a,b)=>a.slot-b.slot)}));
     },
     leave: (slot) => {
+      if (get().mapSlot === slot) closeBook();
       if(useBook.getState().owner===slot)useBook.setState({owner:null,target:null});
       set((state) => ({ players: state.players.filter((p) => p.slot !== slot) }));
     },
@@ -214,13 +236,15 @@ export const useGame = create<GameStore>((set, get) => {
 
     removeBuddy: () => set((state) => ({ players: state.players.filter((p) => !p.bot) })),
 
-    setAsleep: (slot, asleep) =>
-      set((state) => ({ players: state.players.map((p) => (p.slot === slot && !!p.asleep !== asleep ? { ...p, asleep } : p)) })),
+    setAsleep: (slot, asleep) => {
+      if (asleep && get().mapSlot === slot) closeBook();
+      set((state) => ({ players: state.players.map((p) => (p.slot === slot && !!p.asleep !== asleep ? { ...p, asleep } : p)) }));
+    },
 
     reattach: (slot, source) =>
       set((state) => ({ players: state.players.map((p) => (p.slot === slot ? { ...p, source, asleep: false, padId: padIdOf(source) ?? p.padId } : p)) })),
 
-    backToTitle: () => set({ phase: 'title', provisional: false, mapSource: null, players: [], menuOpen: false, albumOpen: false, mapOpen: false }),
+    backToTitle: () => set({ phase: 'title', provisional: false, mapSource: null, mapSlot: null, players: [], menuOpen: false, albumOpen: false, mapOpen: false }),
 
     cycleSpecies: (slot, dir = 1) => {
       const p = get().players.find((x) => x.slot === slot);
@@ -301,22 +325,17 @@ export const useGame = create<GameStore>((set, get) => {
     // key that picks a sticker is also player two's jump / join key).
     setMenuOpen: (open) => {
       if (!open && get().menuOpen) discardPendingPresses();
-      set(open ? { menuOpen: true, albumOpen: false, mapOpen: false, mapSource: null } : { menuOpen: false });
+      set(open ? { menuOpen: true, albumOpen: false, mapOpen: false, mapSource: null, mapSlot: null } : { menuOpen: false });
     },
 
     setAlbumOpen: (open, source = null) => {
-      if (!open && get().albumOpen) discardPendingPresses();
-      set(open ? { albumOpen: true, menuOpen: false, mapOpen: false, mapSource: source }
-        : { albumOpen: false, mapSource: get().mapOpen ? get().mapSource : null });
+      if (open) openBook(source, true);
+      else if (get().albumOpen) closeBook();
     },
 
     setMapOpen: (open, source = null) => {
-      if (!open && get().mapOpen) {
-        discardPendingPresses();
-        useBook.setState({page:'places'});
-      }
-      set(open ? { mapOpen: true, albumOpen: false, menuOpen: false, mapSource: source }
-        : { mapOpen: false, mapSource: get().albumOpen ? get().mapSource : null });
+      if (open) openBook(source, false);
+      else if (get().mapOpen) closeBook();
     },
 
     setTouchUi: (enabled) => set({ touchUi: enabled })
@@ -325,12 +344,21 @@ export const useGame = create<GameStore>((set, get) => {
 
 bindNavigation(useGame.getState);
 
+// If the last playmate leaves, the remaining reader has the full screen
+// again. Never leave a private menu active with no viewport to close it in.
+useViews.subscribe(({ groups }) => {
+  const { mapSlot } = useGame.getState();
+  if (mapSlot != null && !groups.some(group => group.includes(mapSlot))) {
+    useGame.setState({ mapSlot: null });
+  }
+});
+
 export function isPartyTime() {
   return gameNow() < useGame.getState().partyUntil;
 }
 
-/** The game waits while a grown-up menu or the sticker album is open. */
-export function isPaused(state: { menuOpen: boolean; albumOpen: boolean; mapOpen: boolean } = useGame.getState()) {
+/** Only shared menus and the finale stop the simulation for everybody. */
+export function isPaused(state: { menuOpen: boolean; albumOpen: boolean; mapOpen: boolean; mapSlot?: number | null } = useGame.getState()) {
   // (and the finale's night screen: the park sleeps until "play again")
-  return state.menuOpen || state.albumOpen || state.mapOpen || finaleAsleep();
+  return state.menuOpen || ((state.albumOpen || state.mapOpen) && state.mapSlot == null) || finaleAsleep();
 }

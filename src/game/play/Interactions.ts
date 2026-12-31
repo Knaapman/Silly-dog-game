@@ -6,7 +6,7 @@ import { gameClock } from '../clock';
 
 export function playing(p: PlayerRuntime) {
   const game = useGame.getState();
-  return game.phase === 'play' && !p.bot && !p.asleep && game.players.some((c) => c.slot === p.slot && !c.picking && !c.asleep);
+  return game.phase === 'play' && game.mapSlot !== p.slot && !p.bot && !p.asleep && game.players.some((c) => c.slot === p.slot && !c.picking && !c.asleep);
 }
 export const controls = (p: PlayerRuntime) => getInput(p.source as SourceId);
 const claims = new WeakMap<PlayerRuntime, number>();

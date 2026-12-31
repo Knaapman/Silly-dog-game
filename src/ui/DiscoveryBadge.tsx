@@ -1,6 +1,7 @@
 import {labels, layout} from './padLabels';
 import {padIdOf} from '../game/input';
 import {location} from '../game/worldspace';
+import { useHints } from '../game/campaign/guide';
 import { canCatchPail } from '../game/lands/partners';
 import { useEffect, useRef, useState } from 'react';
 import { Vector3 } from 'three';
@@ -11,7 +12,7 @@ import { getInput, type SourceId } from '../game/input';
 import { DREAM, useJourney, VILLAGE } from '../game/islands/journey';
 import { isPaused, useGame } from '../game/store';
 import { friends, keepsakes, useBook, type Find } from '../game/village/book';
-import { narrate } from '../game/village/places';
+import { districtFor, homeOf, narrate } from '../game/village/places';
 import { nearestSpot, stageX, stageZ } from '../game/village/home-spots';
 import { canReplay, replayCharge } from '../game/sky/replay';
 import { byDoor, returnCharge } from '../game/village/return';
@@ -216,8 +217,9 @@ export function IndividualCues() {
   const kids = roster.filter((k) => !k.bot && !k.asleep && !k.picking && !editing.includes(k.slot) && !watching.includes(k.slot));
   const box = useRef<HTMLDivElement>(null);
   const [icons, setIcons] = useState<(Cue | null)[]>([]);
-  const split = useViews((s) => s.split);
   const paused = useGame(isPaused);
+  const split = useViews(s => s.split);
+  const anchor = useJourney(s => s.island);
   useEffect(() => {
     if (paused) return;
     let raf = 0;
@@ -241,7 +243,7 @@ export function IndividualCues() {
           cam = view?.cam ?? views.shared,
           r = view?.rect ?? sharedRect;
         if (!el) continue;
-        if (!p || !cam || isPaused()) {
+        if (!p || !cam || isPaused() || useGame.getState().mapSlot === slot || useHints.getState()[slot]?.button) {
           el.style.visibility = 'hidden';
           continue;
         }
@@ -280,7 +282,7 @@ export function IndividualCues() {
           continue;
         }
         const margin = Math.min(55, Math.max(42, H * 0.066));
-        const minY = r.y * H + (r.y > 0 ? 12 : margin + 8);
+        const minY = r.y * H + (view ? (r.h * H < 320 ? 48 : 68) : margin + 8);
         const maxY = (r.y + r.h) * H - margin;
         const minX = r.x * W + 48,
           maxX = (r.x + r.w) * W - 48;
@@ -324,18 +326,14 @@ export function IndividualCues() {
           </div>
         );
       })}
-      {split && !editing.length && !watching.length && (
-        <div className="cue-rejoins">
-          {kids.map((k) => (
-            <Rejoin key={k.slot} slot={k.slot} source={k.source} />
-          ))}
-        </div>
+      {split && (anchor === null || anchor >= 0) && !editing.length && !watching.length && (
+        <div className="cue-rejoins">{kids.map(k => <Rejoin key={k.slot} slot={k.slot} source={k.source} />)}</div>
       )}
     </div>
   );
 }
 
-function Rejoin({ slot, source }: { slot: number; source: SourceId }) {
+export function Rejoin({ slot, source }: { slot: number; source: SourceId }) {
   const [target, setTarget] = useState(() => regroupTarget(slot));
   useEffect(() => {
     const timer = window.setInterval(() => setTarget(regroupTarget(slot)), 140);
@@ -354,14 +352,14 @@ function Rejoin({ slot, source }: { slot: number; source: SourceId }) {
       style={{ borderColor: PLAYER_COLORS[slot] }}
     >
       <PlayerShapeIcon color={PLAYER_COLORS[slot]} shape={PLAYER_SHAPES[slot]} size={23} />
-      <span>{key}{pad && ' ⏱'}</span>
+      <span>{key}{pad && <span className="hold-label"> vasthouden</span>}</span>
       <span>›</span>
       {target != null ? <PlayerShapeIcon color={PLAYER_COLORS[target]} shape={PLAYER_SHAPES[target]} size={21} /> : <span>…</span>}
     </button>
   );
 }
 
-function useMoment() {
+function useMoment(members?: number[]) {
   const last = useBook((s) => s.last);
   const [, tick] = useState(0);
   useEffect(() => {
@@ -375,10 +373,10 @@ function useMoment() {
   }, [last]);
   const recent = last && gameNow() - last.at < 3200 ? last : null;
   useEffect(() => {
-    if (!recent?.shared) return;
+    if (!recent?.shared || (members && !members.includes(recent.slots[0]))) return;
     const token = window.setTimeout(() => narrate(keepsakes[recent.id][0]), 420);
     return () => window.clearTimeout(token);
-  }, [recent]);
+  }, [recent, members]);
   return recent;
 }
 
@@ -392,32 +390,41 @@ function Owners({ slots }: { slots: number[] }) {
   );
 }
 
-export function DiscoveryBadge() {
-  const { found, target, owner } = useBook();
-  const kids = useGame((s) => s.players).filter((p) => !p.bot && !p.asleep);
-  const alert = useMoment();
-  const split = useViews((s) => s.split);
-  if (kids.some((p) => p.picking)) return null;
-  const story = alert ? keepsakes[alert.id][0] : target ? keepsakes[target][1] : '';
-  const pet = alert?.shared && friends[alert.id];
-  const book = () => {
-    useBook.setState({ page: 'photos' });
-    useGame.getState().setMapOpen(true);
-    playTap();
-  };
+function openBook(source?: SourceId) {
+  if (useGame.getState().mapSlot != null) return;
+  useBook.setState({ page: 'photos' });
+  useGame.getState().setMapOpen(true, source);
+  playTap();
+}
+
+export function BookButton() {
+  const count = useBook(s => s.found.length);
   return (
-    <div className="discovery-widget" data-compact={split}>
-      <button
-        className="read-book"
-        onClick={book}
-        data-testid="book"
-        title="Foto’s en tips (B)"
-        aria-label={'Foto’s en tips, ' + found.length + ' ontdekt'}
-      >
-        <BookIcon />
-        <Photo filled />
-        {found.length}
-      </button>
+    <button className="read-book" onClick={() => openBook()} data-testid="book"
+      title="Foto’s en tips (B)" aria-label={'Foto’s en tips, ' + count + ' ontdekt'}>
+      <BookIcon />
+      <Photo filled />
+      {count}
+    </button>
+  );
+}
+
+export function DiscoveryBadge({ members, area }: { members?: number[]; area?: number | null }) {
+  const { target, owner } = useBook();
+  const kids = useGame(s => s.players).filter(p => !p.bot && !p.asleep && (!members || members.includes(p.slot)));
+  const last = useMoment(members);
+  const alert = last && (!members || last.slots.some(slot => members.includes(slot))) ? last : null;
+  // A group trip has no owner. Keep its discovery in the district it belongs to
+  // if the children subsequently wander in different directions.
+  const mine = !members || (owner !== null ? members.includes(owner) :
+    target && area != null && districtFor(homeOf(target)) === area);
+  const story = alert ? keepsakes[alert.id][0] : mine && target ? keepsakes[target][1] : '';
+  if (kids.some(p => p.picking) || (members && !story)) return null;
+  const pet = alert?.shared && friends[alert.id];
+  const owners = alert ? alert.slots.filter(slot => !members || members.includes(slot)) : owner == null ? [] : [owner];
+  return (
+    <div className="discovery-widget" data-compact={!!members}>
+      {!members && <BookButton />}
       {story && (
         <button
           key={alert?.at ?? story}
@@ -425,14 +432,14 @@ export function DiscoveryBadge() {
           title={story}
           onClick={
             alert
-              ? book
+              ? () => openBook(members ? kids.find(p => owners.includes(p.slot))?.source : undefined)
               : () => {
                   useBook.setState({ target: null, owner: null });
                   playTap();
                 }
           }
         >
-          {kids.length > 1 && (alert ? <Owners slots={alert.slots} /> : owner !== null && <Owners slots={[owner]} />)}
+          {kids.length > 1 && !!owners.length && <Owners slots={owners} />}
           {pet ? <SpeciesIcon species={pet} /> : alert ? <FindArt id={alert.id} /> : target && <FindArt id={target} />}
           <span className="cue-story">{story}</span>
           {target && !alert && <CloseIcon size={19} />}

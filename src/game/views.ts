@@ -6,37 +6,10 @@ import { captureMemory } from './village/book';
 import { closeup, renderCloseup } from './player/closeup';
 import * as THREE from 'three';
 import { perf } from './perf';
-import { create } from 'zustand';
+import type { Rect } from './view-layout';
+export { layoutRects, type Rect } from './view-layout';
+export { useViews } from './viewState';
 import { camera as camState, vehicleOf, type PlayerRuntime } from './runtime';
-
-// Split screen. Together, everybody shares one camera that frames them all. When children wander
-// so far apart that it would have to zoom right out, the screen splits: a view each, following
-// their own animal (two side by side; three: two on top and one along the bottom; four: a 2×2
-// grid). When they come back together it joins up again. The buddy never gets a view of its own.
-
-/** A part of the screen, as fractions of it, measured from the top left. */
-export type Rect = { x: number; y: number; w: number; h: number };
-
-export function layoutRects(n: number): Rect[] {
-  if (n <= 1) return [{ x: 0, y: 0, w: 1, h: 1 }];
-  if (n === 2)
-    return [
-      { x: 0, y: 0, w: 0.5, h: 1 },
-      { x: 0.5, y: 0, w: 0.5, h: 1 }
-    ];
-  if (n === 3)
-    return [
-      { x: 0, y: 0, w: 0.5, h: 0.5 },
-      { x: 0.5, y: 0, w: 0.5, h: 0.5 },
-      { x: 0, y: 0.5, w: 1, h: 0.5 }
-    ];
-  return [
-    { x: 0, y: 0, w: 0.5, h: 0.5 },
-    { x: 0.5, y: 0, w: 0.5, h: 0.5 },
-    { x: 0, y: 0.5, w: 0.5, h: 0.5 },
-    { x: 0.5, y: 0.5, w: 0.5, h: 0.5 }
-  ];
-}
 
 /**
  * When to split and when to join up again, by how far back the shared camera would have to be
@@ -52,34 +25,66 @@ export const JOIN_AT = 23;
  */
 export const JOIN_AFTER = 3;
 
-/** Keep occupants of the same vehicle in one viewport, regardless of seating order.
- * With a third friend far away, two walking companions can also share their view.
- * Require every pair to fit: a chain of near neighbours must not span the whole map.
- */
-export function cameraGroups(kids: PlayerRuntime[], previous: number[][], maxSpan = 8) {
+// A brief crossing between two walkers should not rearrange a third child's
+// display. The first split still keeps nearby children and a vehicle's crew
+// together immediately. Subsequent reunions require sustained proximity.
+export const PAIR_AFTER = 1.15;
+const pairKey = (a: PlayerRuntime, b: PlayerRuntime) => (1 << a.slot) | (1 << b.slot);
+const joinRadius = (span: number) => Math.min(span * .8, 3.2);
+export class WalkerPairs {
+  private times = new Float64Array(16);
+  private seen = new Uint8Array(16);
+
+  update(kids: PlayerRuntime[], span: number, dt: number) {
+    this.seen.fill(0);
+    const radius = joinRadius(span);
+    for (let i = 0; i < kids.length; i++) {
+      const a = kids[i];
+      if (vehicleOf.has(a) || a.isLaunched()) continue;
+      for (let j = 0; j < i; j++) {
+        const b = kids[j];
+        if (vehicleOf.has(b) || b.isLaunched()) continue;
+        if (a.position.distanceToSquared(b.position) < radius * radius) this.seen[pairKey(a, b)] = 1;
+      }
+    }
+    for (let i = 0; i < this.times.length; i++) this.times[i] = this.seen[i] ? this.times[i] + dt : 0;
+  }
+
+  ready(a: PlayerRuntime, b: PlayerRuntime) {
+    return this.times[pairKey(a, b)] >= PAIR_AFTER;
+  }
+}
+
+/** Riders always share a camera. On foot every pair in a group must fit,
+ * so a chain of neighbours can never stretch across the whole park. */
+export function cameraGroups(kids: PlayerRuntime[], previous: number[][], maxSpan = 8, pairs?: WalkerPairs) {
   const groups: PlayerRuntime[][] = [];
   for (const p of kids) {
     const vehicle = vehicleOf.get(p);
-    const group = vehicle && groups.find((g) => vehicleOf.get(g[0]) === vehicle);
+    const group = vehicle && groups.find(g => vehicleOf.get(g[0]) === vehicle);
     if (group) group.push(p);
     else groups.push([p]);
   }
-  // Leave the final merge to the normal join delay. Never reorganise a view for
-  // a passing player on a zipline or someone jumping over the other children.
-  for (let i = 0; i < groups.length && groups.length > 2; i++) {
-    const a = groups[i];
-    if (vehicleOf.has(a[0]) || a[0].isLaunched()) continue;
-    const prev = previous.find((row) => row.includes(a[0].slot));
-    for (let j = groups.length - 1; j > i && groups.length > 2; j--) {
-      const b = groups[j];
-      if (vehicleOf.has(b[0]) || b[0].isLaunched()) continue;
-      const limit = prev?.includes(b[0].slot) ? maxSpan : Math.min(maxSpan * 0.8, 3.2);
-      if (a.every((p) => p.position.distanceToSquared(b[0].position) < limit * limit)) {
-        a.push(b[0]);
+  // Preserve existing groups first, then consider neighbours. Leave the last
+  // merge to JOIN_AFTER, even if everyone happens to meet in the same spot.
+  for (const keep of [true, false]) {
+    if (groups.length <= 2 || (keep && !previous.length)) continue;
+    for (let i = 0; i < groups.length && groups.length > 2; i++) {
+      const a = groups[i];
+      if (vehicleOf.has(a[0]) || a[0].isLaunched()) continue;
+      const prev = previous.find(row => row.includes(a[0].slot));
+      for (let j = groups.length - 1; j > i && groups.length > 2; j--) {
+        const b = groups[j];
+        if (vehicleOf.has(b[0]) || b[0].isLaunched()) continue;
+        if (keep !== !!prev?.includes(b[0].slot)) continue;
+        const limit = keep ? maxSpan : joinRadius(maxSpan);
+        if (!a.every(p => b.every(q => p.position.distanceToSquared(q.position) < limit * limit &&
+            (keep || !previous.length || !pairs || pairs.ready(p, q))))) continue;
+        a.push(...b);
         groups.splice(j, 1);
       }
+      a.sort((p, q) => p.slot - q.slot);
     }
-    a.sort((p, q) => p.slot - q.slot);
   }
   return groups;
 }
@@ -111,13 +116,6 @@ export function seeAllHelp(cam: THREE.Camera) {
 
 /** The views as the camera rig last set them up (empty when the screen isn't split), and the shared camera as last drawn. */
 export const views = { split: false, list: [] as View[], shared: null as THREE.Camera | null };
-
-/** For the overlay (frames and dividers): which players have a view, in screen order. */
-export const useViews = create<{ split: boolean; slots: number[]; groups: number[][] }>(() => ({
-  split: false,
-  slots: [],
-  groups: []
-}));
 
 /** A passenger shares their driver's viewport for overlays and photo cropping. */
 export function viewFor(slot: number) {

@@ -30,7 +30,9 @@ Druk op elke extra controller op een knop om mee te doen. Met één toetsenbord 
 
 ![Een hondje loopt naar de Sneeuwberg terwijl een varkentje bij de poort naar Spetterbaai staat](docs/samenspelen.jpg)
 
-Lopen jullie uit elkaar? Dan krijgt ieder een eigen deel van het scherm. Loop weer naar elkaar toe en het beeld komt vanzelf samen.
+Lopen jullie uit elkaar? Dan krijgt ieder een eigen deel van het scherm. Je herkent je vak aan je dier, kleur en vorm. De knop die je nodig hebt verschijnt bij de actie. Loop weer naar elkaar toe en het beeld komt vanzelf samen.
+
+Bij gesplitst beeld kun je met **ZL**, **LT** of **V** de kaart in je eigen vak bekijken. De ander kan doorspelen. Er kan één kaart tegelijk open. Klik je samen op de kaartknop onderaan, dan pauzeert het spel voor iedereen.
 
 [Spelgids voor ouders](INSTALL.md) · [Stadia instellen](INSTALL.md#stadia-instellen) · [HORI instellen](INSTALL.md#knoppen-van-de-hori-pad-mini) · [Hulp bij het starten](INSTALL.md#problemen-oplossen) · [Bestaande installatie bijwerken](INSTALL.md#bijwerken-naar-de-nieuwste-versie)
 

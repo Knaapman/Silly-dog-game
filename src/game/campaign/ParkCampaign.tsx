@@ -2,18 +2,19 @@ import { useEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, Group, Sprite, SRGBColorSpace } from 'three';
 import { useGameFrame, gameClock, gameNow } from '../clock';
 import { PLAYER_COLORS } from '../config';
-import { type SourceId } from '../input';
+import { padIdOf, type SourceId } from '../input';
+import { actionSlots } from '../padProfile';
 import { players, vehicleOf } from '../runtime';
 import { playing, take } from '../play/Interactions';
 import { racing, inPlaySession, sprintInvitation } from '../play/busy';
 import { useSky } from '../sky/state';
 import { useGame } from '../store';
-import { hintLayer } from '../views';
+import { hintLayer, viewFor } from '../views';
 import { narrate } from '../village/places';
 import { makeCompass } from '../lands/park-guide';
 import { atDuckBooth } from '../lands/star-shot';
 import { callKey, jumpKey } from '../noiseCue';
-import { zone } from '../worldspace';
+import { zone, type Point } from '../worldspace';
 import { playBell, playBoing, playCheer, playClack, playTwinkle, playXylo } from '../audio';
 import { burstConfetti, emit, ring } from '../fx';
 import { festivalCue } from '../festival/cues';
@@ -24,13 +25,19 @@ import { chickHints, useChick } from '../quests/ChickProgress';
 import { stories, useStories } from '../quests/StoryProgress';
 import { activities, byId, label, type ActivityDefinition, type Step } from './catalog';
 import { advance, isClassic, startQuest, useCampaign } from './state';
-import { countArea, invitation, localPoint, publish, type Hint } from './guide';
+import { invitation, localPoint, publish, type Hint } from './guide';
 
 const gold='#ffc538', mint='#53ecbc', blue='#50cafa';
 const actionLine:Partial<Record<Step['action'],string>>={
   build:'Druk in het groen', catch:'Vang het plaatje', play:'Loop op het lichtje',
   jump:'Spring op de ster', run:'Volg de poortjes'
 };
+const verbs:Partial<Record<Step['action'],string>>={
+  carry:'Pak', jump:'Spring', call:'Roep', lights:'Licht aan', music:'Speel', fireworks:'Knallen!'
+};
+function faceButton(source:SourceId,jump=false){
+  return source.startsWith('pad')?actionSlots(padIdOf(source))[jump?0:3]:undefined;
+}
 function ticketCard(){
   const c=document.createElement('canvas');
   c.width=c.height=160;
@@ -51,20 +58,18 @@ function ticketCard(){
     map.needsUpdate=true;
   }};
 }
-function Invitation({q,anchor,bonus}:{q:ActivityDefinition;anchor:number;bonus:boolean}){
-  const pos=localPoint(anchor,invitation(q));
+function Invitation({offer}:{offer:Offer}){
+  const {q,point:pos,bonus}=offer;
   const card=useMemo(ticketCard,[]);
   const ref=useRef<Group>(null!);
   const color=bonus?blue:gold;
   useEffect(()=>()=>card.map.dispose(),[card]);
   useGameFrame(()=>{
     const group=ref.current;
-    group.visible=false;
-    for(const p of players.values()) {
-      if(playing(p)&&!useCampaign.getState().players[p.slot]?.active&&!useSky.getState().slots[p.slot]&&
-        Math.hypot(p.position.x-pos.x,p.position.z-pos.z)<24) {group.visible=true;break;}
-    }
+    const mask=offer.mask&~offer.covered;
+    group.visible=!!mask;
     if(!group.visible)return;
+    if(group.layers.mask!==mask)group.traverse(node=>node.layers.mask=mask);
     card.paint(q.icon,color);
     const wave=Math.sin(gameClock.time*3+pos.x);
     group.children[1].position.y=2.1+.16*wave;
@@ -89,7 +94,7 @@ function storyHint(id:string):[string,number,number]{
   return [stories[sid][stage]?.hint??'Goed gedaan!',stage+1,stories[sid].length];
 }
 
-type Offer = {q:ActivityDefinition; step:Step; bonus:boolean};
+type Offer = {q:ActivityDefinition; step:Step; bonus:boolean; point:Point; mask:number; covered:number};
 const pages=[0,1,2];
 const waveColors=['#ed6b77','#ffd042','#52b2fa'];
 function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
@@ -99,7 +104,7 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
   const card=useMemo(ticketCard,[]),parcel=useMemo(ticketCard,[]);
   const memory=useMemo(()=>({
     key:'',hits:0,misses:0,nearTime:0,seconds:0,assist:false,spoken:false,
-    phase:0,wait:0,feedback:null as Hint|null,until:0,ride:'',routeX:0,routeZ:0,
+    phase:0,wait:0,feedback:null as Hint|null,until:0,ride:'',routeX:0,routeZ:0,target:{x:0,y:0,z:0},
     heading:undefined as ReturnType<typeof makeCompass>|undefined
   }),[]);
   useEffect(()=>()=>{card.map.dispose();parcel.map.dispose();publish(slot,null);},[card,parcel,slot]);
@@ -110,7 +115,7 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
     if(!g||!dt)return;
     g.visible=false;
     if(!p||!playing(p)||useSky.getState().slots[slot]||inPlaySession.has(p)) return publish(slot,null);
-    const {players:kids,done}=useCampaign.getState(),kid=kids[slot];
+    const kid=useCampaign.getState().players[slot];
     const pos=p.position, source=p.source as SourceId;
     if(!kid)return;
     const active=kid.active;
@@ -120,16 +125,19 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
     } else s.seconds=0;
     if(racing.has(p)) return publish(slot,null);
     if(vehicleOf.has(p)){
+      s.target.x=pos.x;s.target.y=pos.y+1.6;s.target.z=pos.z;
       const task=active&&byId.get(active),part=active?kid.progress[active]??0:0;
       const goal=task&&task.steps[part];
       if(goal&&goal.action==='ride'){
         s.ride=task.id;
         const driving=['cart','truck','tractor','bumper'].includes(task.id);
         const line=driving?'Rijd een stukje':task.id==='fire'?'Spuit water!':goal.hint;
-        return publish(slot,{icon:goal.icon,title:task.title,line,current:part,total:task.steps.length,button:task.id==='fire'?callKey(source):'',inviting:false,assist:false,bonus:false});
+        return publish(slot,{icon:goal.icon,title:task.title,line,current:part,total:task.steps.length,button:task.id==='fire'?callKey(source):'',
+          verb:'Spuit',face:faceButton(source),point:s.target,inviting:false,assist:false,bonus:false});
       }
       if(s.ride && ['cart','truck','tractor','bumper','fire'].includes(s.ride)) {
-        return publish(slot,{icon:'✅',title:'Rit gelukt!',line:'Spring om af te stappen',current:0,total:0,button:jumpKey(source),inviting:false,assist:false,bonus:false});
+        return publish(slot,{icon:'✅',title:'Rit gelukt!',line:'Spring om af te stappen',current:0,total:0,button:jumpKey(source),
+          verb:'Stap af',face:faceButton(source,true),point:s.target,inviting:false,assist:false,bonus:false});
       }
       return publish(slot,null);
     }
@@ -144,15 +152,23 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
     const index=active?kid.progress[active]??0:0;
     if(q) step=q.steps[index];
     else {
-      // Free play has no destination. Offer only tickets within reach.
-      if(sprintInvitation.has(p))return publish(slot,null);
-      let best=2.6;
+      // One nearby ticket per child. Its icon gives way to a local button within reach.
+      if(sprintInvitation.has(p)||p.isLaunched())return publish(slot,null);
+      let best=12, nearest:Offer|undefined;
       for(const offer of offers){
-        const point=localPoint(anchor,offer.step);
+        const point=offer.point;
         if(Math.abs(pos.y-point.y)>=2.65)continue;
         const distance=Math.hypot(point.x-pos.x,point.z-pos.z);
-        if(distance<best){best=distance;q=offer.q;step=offer.step;bonus=offer.bonus;}
+        if(distance<best){best=distance;nearest=offer;}
       }
+      if(!nearest||best>=2.6){
+        if(nearest)nearest.mask|=mask;
+        s.nearTime=0;
+        return publish(slot,null);
+      }
+      // Another child a few steps behind sees the same bubble in a shared view.
+      nearest.covered|=viewFor(slot)?.members.reduce((bits,i)=>bits|1<<hintLayer(i),mask)??-1;
+      q=nearest.q;step=nearest.step;bonus=nearest.bonus;
     }
     if(!step||!q)return publish(slot,null);
     if(active && step.action==='ride')step=rideSpot(q.id,step);
@@ -191,21 +207,27 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
       ? atDuckBooth(pos.x-point.x+step.x,pos.y,pos.z-point.z+step.z)
       : gap<(active?(action==='play'||action==='catch'||action==='run'?(s.assist?2.45:1.5):s.assist?4:2.7):2.6)
       &&Math.abs(pos.y-point.y)<(s.assist?6:2.65);
-    const ready=s.assist||Math.abs(slider)<.94;
-    const button=active&&action==='jump'?jumpKey(source):callKey(source);
+    const ready=t>=s.wait&&(s.assist||Math.abs(slider)<.94);
     const enter=active&&(action==='play'||action==='catch'||action==='run');
-    const showing=near && !enter && !(active&&action==='ride'&&q.id!=='claw');
+    // Rides, races and booths already paint a cue that knows their own controls.
+    const showing=near && !enter && !(active&&external) && !p.isLaunched();
+    const jump=!!active&&action==='jump';
     const act=active?step.hint:q.title;
     const title=active?(q.kind==='extra'?'Deel '+(1+Math.floor(index/3))+' · ':'')+q.title:
       (q.kind==='finale'?'Finale':q.kind==='extra'?'Achter het podium':zone(step.area).name);
     const line=active&&local&&multi?actionLine[action]+'  '+s.hits+'/3':act;
-    const timing=active&&near&&action==='build'?(ready?'go':'wait'):undefined;
-    const areaDone=countArea(q.area,done);
+    const timing=active&&showing&&action==='build'?(ready?'go':'wait'):undefined;
+    s.target.x=tx;s.target.y=Math.max(point.y+1.55,pos.y+1.1*p.size);s.target.z=tz;
     const message:Hint={icon:active?step.icon:q.icon,title,line,
-      current:active?index:q.kind==='local'?areaDone:0,total:active?q.steps.length:q.kind==='local'?5:0,
-      button:showing?button:'',inviting:!active,bonus:bonus||q.kind==='extra',assist:s.assist,timing};
+      current:index,total:active?q.steps.length:0,
+      point:showing?s.target:undefined,face:showing?faceButton(source,jump):undefined,
+      verb:!active?'Speel mee!':timing?ready?'Nu!':'Wacht':verbs[action],
+      button:showing?(jump?jumpKey(source):callKey(source)):'',inviting:!active,bonus:bonus||q.kind==='extra',assist:s.assist,timing};
     publish(slot,message);
-    if(!active&&near&&!s.spoken){s.spoken=true;narrate(q.title+'. Speel mee!');}
+    if(!active&&near&&!s.spoken){
+      s.nearTime+=dt;
+      if(s.nearTime>.5){s.spoken=true;narrate(q.title+'. Speel mee!');}
+    }
     const dir=s.heading!(pos,dist<=12?{x:tx,z:tz}:undefined);
     trail.visible=!!active && !near && !sprintInvitation.has(p);
     trail.position.set(pos.x,pos.y-.13,pos.z);
@@ -218,10 +240,11 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
       if(i!==4) dot.scale.setScalar(1-.14*i);
     });
     const demo=active&&action==='jump'?Math.abs(Math.sin(t*3))*.94:0;
-    scene.visible=!!active&&(!external||(action==='ride'||action==='toss')&&!near)&&dist<34;
+    scene.visible=!active||(!external||(action==='ride'||action==='toss')&&!near)&&dist<34;
     scene.position.set(tx,point.y,tz);
+    icon.current.visible=!!active&&!showing;
     icon.current.position.y=1.88+.12*Math.sin(3*t)+demo;
-    if(scene.visible)card.paint(step.icon,action==='build'&&local?(ready?mint:'#fc7b77'):color);
+    if(scene.visible&&icon.current.visible)card.paint(step.icon,action==='build'&&local?(ready?mint:'#fc7b77'):color);
     blocks.visible=!!active&&action==='build'&&dist<16;
     blocks.position.set(tx,point.y+.23,tz);
     blocks.children.forEach((child,j)=>{
@@ -243,7 +266,7 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
     if(!active){
       if(near&&!sprintInvitation.has(p)&&take(p,'noise')){
         if(startQuest(slot,q.id)){playBell(pos);ring(pos,{color:gold,radius:2.7});}
-        else {s.feedback={...message,line:'Help eerst mee met de andere finale'};s.until=t+3;}
+        else {s.feedback={...message,button:'',inviting:false,line:'Help eerst mee met de andere finale'};s.until=t+3;}
       }
       return;
     }
@@ -308,10 +331,14 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
 export function ParkCampaign({anchor}:{anchor:number}){
   const done=useCampaign(s=>s.done);
   const roster=useGame(s=>s.players);
-  const offers=useMemo(()=>activities.filter(q=>!done.includes(q.id))
-    .map(q=>({q,step:invitation(q),bonus:q.kind==='extra'})),[done]);
+  const offers=useMemo(()=>activities.filter(q=>!done.includes(q.id)).map(q=>{
+    const step=invitation(q);
+    return {q,step,point:localPoint(anchor,step),bonus:q.kind==='extra',mask:0,covered:0};
+  }),[done,anchor]);
+  // Guide (-2) selects the visible camera layers before Invitation (0) draws them.
+  useGameFrame(()=>{for(const offer of offers)offer.mask=offer.covered=0;},-3);
   return <group name="Het Grote Parkfeest">
-    {offers.map(({q,bonus})=><Invitation key={q.id} q={q} anchor={anchor} bonus={bonus}/>)}
+    {offers.map(offer=><Invitation key={offer.q.id} offer={offer}/>)}
     {roster.filter(k=>!k.bot&&!k.picking).map(k=><Guide key={k.slot} slot={k.slot} anchor={anchor} offers={offers}/>)}
   </group>;
 }

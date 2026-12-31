@@ -1,7 +1,13 @@
+import { layoutRects, useViews } from '../game/views';
+import { useStudio } from '../game/play/studio';
+import { players as bodies } from '../game/runtime';
+import { useSky, titleFor } from '../game/sky/state';
+import { location, zone } from '../game/worldspace';
+import './split-hud.css';
 import { CampaignHud } from './CampaignHud';
 import { SkyHud } from './SkyHud';
 import { usePlayPane } from './Studio';
-import { DiscoveryBadge, Excursion, IndividualCues } from './DiscoveryBadge';
+import { BookButton, DiscoveryBadge, Excursion, IndividualCues, Rejoin } from './DiscoveryBadge';
 import { Objective } from './Journey';
 import { useJourney } from '../game/islands/journey';
 import { useGuide } from '../game/guide';
@@ -51,20 +57,22 @@ function useNow(intervalMs: number) {
   return now;
 }
 
-function PlayerBadges() {
+function PlayerBadges({ members }: { members?: number[] }) {
   const players = useGame((s) => s.players);
   const setPicking = useGame((s) => s.setPicking);
   const [padCount, setPadCount] = useState(0);
   useEffect(() => {
+    if (members) return;
     const id = window.setInterval(() => setPadCount(getConnectedPads().length), 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [members]);
   const joinedPads = players.filter((p) => p.source.startsWith('pad')).length;
   const waitingPads = Math.max(0, padCount - joinedPads);
 
   return (
     <div className="player-row flex items-center gap-1.5 sm:gap-2">
       {Array.from({ length: MAX_PLAYERS }, (_, slot) => {
+        if (members && !members.includes(slot)) return null;
         const p = players.find((x) => x.slot === slot);
         if (!p) {
           const inviting = slot === players.length && waitingPads > 0;
@@ -104,6 +112,67 @@ function PlayerBadges() {
       })}
     </div>
   );
+}
+
+// A short welcome belongs to the view that actually entered the area. A
+// walk into another part of the continuous park need not change its anchor.
+function Welcome({ members }: { members: number[] }) {
+  const slot = members[0];
+  const [area, setArea] = useState<number | null>(null);
+  const [name, setName] = useState('');
+  useEffect(() => {
+    let last = '', until = 0;
+    function tick() {
+      const p = bodies.get(slot);
+      if (!p) return;
+      const run = useSky.getState().slots[slot];
+      const id = location(useJourney.getState().island, p.position).id;
+      const next = run ? titleFor(run.id) : id != null && id < 0 ? zone(id)?.name : '';
+      if (next !== last) {
+        last = next;
+        setArea(run ? null : id);
+        until = gameNow() + 2700;
+        setName(next);
+      } else if (until && gameNow() >= until) {
+        until = 0;
+        setName('');
+      }
+    }
+    tick();
+    const timer = window.setInterval(tick, 300);
+    return () => clearInterval(timer);
+  }, [slot]);
+  return <>
+    {name && <span key={name} className="arrival-name">{name}</span>}
+    <DiscoveryBadge members={members} area={area}/>
+  </>;
+}
+
+function PlayerPanels() {
+  const groups = useViews(s => s.groups);
+  const roster = useGame(s => s.players);
+  const mapSlot = useGame(s => s.mapSlot);
+  const { editing, watching } = useStudio();
+  const rects = layoutRects(groups.length, groups);
+  return groups.map((members, i) => {
+    const { x, y, w, h } = rects[i];
+    const slot = members[0];
+    if (editing.includes(slot) || watching.includes(slot) || (mapSlot != null && members.includes(mapSlot))) return null;
+    const kids = roster.filter(p => members.includes(p.slot) && !p.bot && !p.asleep && !p.picking);
+    return <div key={slot} className="play-pane" data-testid={'play-pane-' + slot} data-side={x > 0 ? 'right' : 'left'}
+      data-members={members.join(',')} style={{ left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: h * 100 + '%', color: PLAYER_COLORS[slot] }}>
+      <div className="seat-corner">
+        <div className="seat-head">
+          <PlayerBadges members={members}/>
+          <Welcome members={members}/>
+        </div>
+        <CompanionButtons members={members}/>
+      </div>
+      {!watching.length && !editing.length && <div className="cue-rejoins">
+        {kids.map(k => <Rejoin key={k.slot} slot={k.slot} source={k.source}/>)}
+      </div>}
+    </div>;
+  });
 }
 
 function PartyMeter() {
@@ -206,6 +275,8 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
   const region = useJourney(s => s.island);
   const adventure = region !== null;
   const local = adventure && region<0;
+  const split = useViews(s => s.split);
+  const personal = local && split;
   const [quiet,setQuiet]=useState(false);
   useEffect(()=>{
     if(!local)return;
@@ -226,12 +297,15 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
   },[local]);
   return (
     <>
-      <div className={`park-hud pointer-events-none absolute inset-x-0 top-0 z-[21] ${adventure ? "adventure" : ""}`}
+      {personal && <PlayerPanels />}
+      <div data-split-dock={personal} className={`park-hud pointer-events-none absolute inset-x-0 top-0 z-[21] ${adventure ? "adventure" : ""}`}
         style={pane === null ? { display: 'none' } : pane ? {
-          left: pane.x * 100 + '%', top: pane.y * 100 + '%', width: pane.w * 100 + '%',
+          ...(personal ? {left:(pane.x + pane.w/2)*100+'%', bottom:'calc('+((1-pane.y-pane.h)*100)+'% + 9px)'} :
+            {left: pane.x * 100 + '%', top: pane.y * 100 + '%', width: pane.w * 100 + '%'}),
           display: 'flex', justifyContent: 'flex-end'
         } : undefined}>
-        {!pane && <>
+        {personal && !pane && <BookButton />}
+        {!personal && !pane && <>
         <div className="pointer-events-auto order-1">
           <PlayerBadges />
           {local && <CompanionButtons />}
@@ -303,7 +377,7 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
         </div>
       </div>
       {local && <SkyHud />}
-      {local && pane===undefined && <CampaignHud />}
+      {local && <CampaignHud />}
       <IndividualCues />
       <AnimalPickers />
       {!adventure && <><RainbowSky /><PartyFlash /></>}

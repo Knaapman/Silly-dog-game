@@ -1,3 +1,4 @@
+import { fadeDirection } from '../nameplates';
 import { verges } from './verges';
 import { BridgeStars } from './BridgeStars';
 import { useEffect, useMemo } from 'react';
@@ -60,13 +61,6 @@ function signArt(b: Zone, dir: number) {
   map.colorSpace = T.SRGBColorSpace;
   return map;
 }
-// Fade a nearby board per camera before it can cover a player or the HUD.
-function fadeSign(this: T.Sprite, _gl: T.WebGLRenderer, _scene: T.Scene, camera: T.Camera) {
-  const view = camera.matrixWorldInverse.elements,
-    p = this.matrixWorld.elements;
-  const depth = -(view[2] * p[12] + view[6] * p[13] + view[10] * p[14] + view[14]);
-  this.material.opacity = T.MathUtils.smoothstep(depth, 5.8, 9);
-}
 function Sign({ to, x, z, dir = 0 }: { to: Zone; x: number; z: number; dir?: number }) {
   const map = useMemo(() => signArt(to, dir), [to, dir]);
   useEffect(() => () => map.dispose(), [map]);
@@ -76,8 +70,8 @@ function Sign({ to, x, z, dir = 0 }: { to: Zone; x: number; z: number; dir?: num
         <cylinderGeometry args={[0.13, 0.19, 2.24, 7]} />
         <meshLambertMaterial color={timber} />
       </mesh>
-      <sprite position-y={2.32} scale={[3.64, 1.34, 1]} onBeforeRender={fadeSign}>
-        <spriteMaterial map={map} toneMapped={false} />
+      <sprite position-y={2.32} scale={[3.64, 1.34, 1]} onBeforeRender={fadeDirection}>
+        <spriteMaterial map={map} toneMapped={false} transparent depthWrite={false} />
       </sprite>
     </group>
   );

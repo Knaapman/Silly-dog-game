@@ -12,6 +12,7 @@ import { Safe } from './game/Contained';
 import { Scene } from './game/Scene';
 import { detectQuality, effectiveQuality, qualityDpr, useSettings } from './game/settings';
 import { useGame } from './game/store';
+import { useViews, layoutRects } from './game/views';
 import { TEST_MODE } from './game/testMode';
 import { GrownUpMenu } from './ui/GrownUpMenu';
 import { Hud } from './ui/Hud';
@@ -34,6 +35,32 @@ const IGNORED_TITLE_KEYS = new Set([
   'CapsLock'
 ]);
 
+const displaySize = () => ({ w: window.innerWidth, h: window.innerHeight });
+
+function MapViewport({ album = false }: { album?: boolean }) {
+  const slot = useGame(s => s.mapSlot);
+  const groups = useViews(s => s.groups);
+  const [size, setSize] = useState(displaySize);
+  useEffect(() => {
+    const resize = () => setSize(displaySize());
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+  if (slot == null) return album ? <StickerAlbum /> : <Atlas />;
+  const index = groups.findIndex(g => g.includes(slot));
+  const rect = layoutRects(groups.length, groups)[index];
+  // During a regroup the camera publishes the new seats on its next frame.
+  if (!rect) return null;
+  const w = size.w * rect.w, h = size.h * rect.h;
+  return (
+    <div className="personal-map" data-testid={`personal-map-${slot}`} style={{
+      left: `${100 * rect.x}%`, top: `${100 * rect.y}%`, width: `${100 * rect.w}%`, height: `${100 * rect.h}%`
+    }}>
+      {album ? <StickerAlbum paneWidth={w} /> : <Atlas paneWidth={w} narrow={w < h * 1.15} />}
+    </div>
+  );
+}
+
 export default function App() {
   const phase = useGame((s) => s.phase);
   const [fresh, setFresh] = useState(startedOver);
@@ -41,6 +68,7 @@ export default function App() {
   const menuOpen = useGame((s) => s.menuOpen);
   const mapOpen = useGame((s) => s.mapOpen);
   const albumOpen = useGame((s) => s.albumOpen);
+  const mapSlot = useGame((s) => s.mapSlot);
   const touchUi = useGame((s) => s.touchUi);
   const usingStudio = useTouchInStudio();
   const setMenuOpen = useGame((s) => s.setMenuOpen);
@@ -158,14 +186,14 @@ export default function App() {
         </Safe>
       )}
       {phase === 'play' && <Studio />}
-      {phase === 'play' && touchUi && !usingStudio && !menuOpen && !albumOpen && !mapOpen && (
+      {phase === 'play' && touchUi && !usingStudio && !menuOpen && (mapSlot != null || (!albumOpen && !mapOpen)) && (
         <Safe name="touch controls">
           <TouchControls />
         </Safe>
       )}
       {mapOpen && (
         <Safe name="park map" onFail={() => useGame.getState().setMapOpen(false)}>
-          <Atlas />
+          <MapViewport />
         </Safe>
       )}
       {menuOpen && (
@@ -175,7 +203,7 @@ export default function App() {
       )}
       {albumOpen && (
         <Safe name="sticker album" onFail={() => useGame.getState().setAlbumOpen(false)}>
-          <StickerAlbum />
+          <MapViewport album />
         </Safe>
       )}
     </div>

@@ -86,7 +86,8 @@ import { PHOTO_SIZE, usePhotos } from './photo';
 import { startMusic } from './music';
 import { Player } from './player/Player';
 import { camera as camState, keepAwake, physics, players, vehicleOf, vehicleMotion, props as runtimeProps, type PlayerRuntime } from './runtime';
-import { cameraGroups, hintLayer, cameraFoci, JOIN_AFTER, JOIN_AT, layoutRects, lightRig, renderViews, seeAllHelp, seeOwnHelp, SPLIT_AT, useViews, views, type View } from './views';
+import { blendWindow, clearWindow, EASE_TIME, startOpening, type Opening } from './view-transition';
+import { WalkerPairs, cameraGroups, hintLayer, cameraFoci, JOIN_AFTER, JOIN_AT, layoutRects, lightRig, renderViews, seeAllHelp, seeOwnHelp, SPLIT_AT, useViews, views, type View } from './views';
 import { zipline } from './world/Zipline';
 import { effectiveQuality, QUALITY, useSettings } from './settings';
 import { isPartyTime, isPaused, useGame } from './store';
@@ -293,7 +294,11 @@ function CameraRig() {
   const lookAt = useMemo(() => new THREE.Vector3(0, 0, 4), []);
   const choosing = useRef(0);
   const forwardView = useRef(1.65);
-  const viewOf = useMemo(() => new Map<number, View>(), []);
+  type Pane = View & { eye: THREE.Vector3; opening?: Opening };
+  const viewOf = useMemo(() => new Map<number, Pane>(), []);
+  const pairs = useMemo(() => new WalkerPairs(), []);
+  const splitFor = useRef(0);
+  const merging = useRef(0);
   /** How long (s) the children have been close enough to join up again, with nobody flying. */
   const joinFor = useRef(0);
   const cameraVisit = useRef(useJourney.getState().visitId);
@@ -315,12 +320,20 @@ function CameraRig() {
   const updateSplit = (camera: THREE.Camera, width: number, height: number, dt: number) => {
     const kids = [...players.values()].filter((p) => !p.bot && !p.asleep && !hiddenKids.has(p)).sort((a, b) => a.slot - b.slot);
     const reach = kids.length >= 2 ? kidSpread(kids) : 0;
+    const game = useGame.getState();
+    const reader = kids.find(k => k.slot === game.mapSlot);
+    const studio = useStudio.getState();
+    const occupied = studio.editing.length || studio.watching.length;
     const apart = views.split ? reach > JOIN_AT : reach > SPLIT_AT;
-    // (on the zipline or flying through the air, they're only passing by: don't join up yet)
-    const passing = kids.some((p) => (p.isLaunched() && !vehicleOf.has(p)) || zipline.riders().includes(p.slot));
-    joinFor.current = views.split && !apart && !passing ? joinFor.current + dt : 0;
-    const want = useSettings.getState().split && kids.length >= 2 && !(TEST_MODE && camState.override) && (views.split ? joinFor.current < JOIN_AFTER : apart);
+    const passing = kids.some(p => (p.isLaunched() && !vehicleOf.has(p)) || zipline.riders().includes(p.slot));
     const ui = useViews.getState();
+    // Give a short detour time to turn back. A portal or a long jump needs
+    // its camera immediately, before the destination is out of sight.
+    splitFor.current = apart && !views.split ? splitFor.current + dt : 0;
+    joinFor.current = views.split && !reader && !occupied && !apart && !passing ? joinFor.current + dt : 0;
+    const splitNow = reach > SPLIT_AT + 4 || splitFor.current >= .18 || (apart && cuts.size > 0);
+    const want = useSettings.getState().split && kids.length >= 2 && !(TEST_MODE && camState.override) &&
+      (views.split ? joinFor.current < JOIN_AFTER : splitNow);
     // A half-width view on a phone has far less room for two walkers.
     const maxSpan = Math.min(8, Math.max(0, 9 * width / Math.max(1, height) * useSettings.getState().zoom - 2));
     // Everyone travels together. Drop the old split immediately, even when
@@ -328,12 +341,21 @@ function CameraRig() {
     const visit = useJourney.getState().visitId;
     const arrived = cameraVisit.current !== visit;
     cameraVisit.current = visit;
-    const studio = useStudio.getState();
-    const occupied = studio.editing.length || studio.watching.length;
     const otherKids = occupied && kids.filter(k => !studio.editing.includes(k.slot) && !studio.watching.includes(k.slot));
+    pairs.update(views.split && apart && !reader && !arrived && !occupied ? kids : [], maxSpan, dt);
     const groups = otherKids
       ? studioGroups(kids, studio, ui.groups, maxSpan, useSettings.getState().split && kidSpread(otherKids) > SPLIT_AT)
-      : want && !arrived ? cameraGroups(kids, ui.groups, maxSpan) : [];
+      : reader || (want && !arrived) ? cameraGroups(kids, ui.groups, maxSpan, pairs) : [];
+    // A private map belongs to the reader alone, including in a shared ride.
+    // Other players can keep playing even if they walk up to the reader.
+    if (reader) {
+      const row = groups.find(g => g.includes(reader));
+      if (row && row.length > 1) {
+        row.splice(row.indexOf(reader), 1);
+        groups.push([reader]);
+        groups.sort((a, b) => a[0].slot - b[0].slot);
+      }
+    }
     if (groups.length < 2) {
       const anchor = useJourney.getState().island;
       if (anchor !== null && anchor < 0 && groups.length && studio.watching.includes(groups[0][0].slot)) {
@@ -341,6 +363,7 @@ function CameraRig() {
         setFieldOfView(camera, 45, true);
       }
       if (views.split) {
+        merging.current = 0;
         views.split = false;
         views.list = [];
         viewOf.clear();
@@ -348,25 +371,45 @@ function CameraRig() {
       }
       return;
     }
-    const rects = layoutRects(groups.length);
+    const changed = !views.split || !ui.split || groups.length !== ui.groups.length || groups.some((row, i) =>
+      row.length !== ui.groups[i].length || row.some((k, j) => k.slot !== ui.groups[i][j]));
+    const members = changed ? groups.map(g => g.map(k => k.slot)) : ui.groups;
+    const rects = layoutRects(groups.length, members, views.list);
+    const shared = camera as THREE.PerspectiveCamera;
+    // Capture all parent windows before moving the first camera. Two children
+    // splitting from one view must start from the same frame.
+    const openings = changed && !occupied ? groups.map((group, i) => {
+      const prior = views.list.find(v => v.members.includes(group[0].slot));
+      const source = prior?.cam ?? shared;
+      const parent = prior?.rect ?? layoutRects(1)[0];
+      tmp.kid.set(0, 0, 0);
+      for (const k of group) tmp.kid.add(k.position);
+      return startOpening(source, parent, rects[i], tmp.kid.divideScalar(group.length));
+    }) : undefined;
+    // The final fraction of a reunion already shows the shared camera through
+    // matching crops. If someone turns away, ease back into the separate views.
+    const closing = THREE.MathUtils.smoothstep(joinFor.current, JOIN_AFTER - EASE_TIME, JOIN_AFTER);
+    merging.current = changed || reader || occupied || cuts.size ? 0 : Math.max(closing, merging.current - dt / EASE_TIME);
     const zoom = useSettings.getState().zoom;
     const region = useJourney.getState().island;
     const local = region !== null && region < 0;
     views.list = groups.map((group, i) => {
       const p = group[0];
       let v = viewOf.get(p.slot);
+      const fresh = !v;
       if (!v) {
-        // a new view starts where the shared camera is, and swoops in to its animal
-        const cam = (camera as THREE.PerspectiveCamera).clone();
-        v = { slot: p.slot, members: [], cam, focus: focus.clone(), look: lookAt.clone(), rect: rects[i] };
+        const cam = shared.clone();
+        v = { slot: p.slot, members: [], cam, eye: cam.position.clone(), focus: focus.clone(), look: lookAt.clone(), rect: rects[i] };
         viewOf.set(p.slot, v);
       }
-      v.members = group.map((kid) => kid.slot);
+      if (changed) v.opening = openings?.[i];
+      v.members = members[i];
       seeOwnHelp(v.cam, p.slot);
       for (const kid of group) v.cam.layers.enable(hintLayer(kid.slot));
       v.rect = rects[i];
-      const aspect = (v.rect.w * width) / Math.max(1, v.rect.h * height);
+      const aspect = Math.max(1, v.rect.w * width) / Math.max(1, v.rect.h * height);
       if (local && studio.watching.includes(p.slot)) {
+        clearWindow(v.cam);
         v.focus.copy(p.position);
         v.look.copy(v.focus);
         faceScreen(v.cam, region, aspect);
@@ -384,15 +427,19 @@ function CameraRig() {
       if (local) leadWalkers(tmp.kid, group);
       const up = Math.max(0, tmp.kid.y - 0.5);
       tmp.kid.y = up * 0.5 + Math.max(0, up - 3) * 0.5 + lead;
-      const snap = local && (group.some(k=>cuts.has(k.slot)) || v.focus.distanceToSquared(tmp.kid)>30*30);
-      if(snap){ v.focus.copy(tmp.kid); v.look.copy(tmp.kid); }
+      const cut = group.some(k => cuts.has(k.slot)) || v.focus.distanceToSquared(tmp.kid) > 30 * 30;
+      if (cut) v.opening = undefined;
+      const snap = cut || fresh || v.opening?.age === 0;
+      if (snap) { v.focus.copy(tmp.kid); v.look.copy(tmp.kid); }
       v.focus.lerp(tmp.kid, 1 - Math.exp(-(5 + lead) * dt));
-      const base = local ? 11 + 1.65 * THREE.MathUtils.smoothstep(travelSpeed(p),4,11) : 13;
-      const fit = occupied && group.length > 1 ? Math.max(base, kidSpread(group)) : base;
-      const dist = ((fit + lead * 0.7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
-      tmp.pos.set(v.focus.x, v.focus.y + dist * (local ? 0.70 : 0.8), v.focus.z + dist * (local ? 0.93 : 0.78));
-      if(snap) v.cam.position.copy(tmp.pos);
-      v.cam.position.lerp(tmp.pos, 1 - Math.exp(-3.5 * dt));
+      const speed = group.reduce((max, k) => Math.max(max, travelSpeed(k)), 0);
+      const base = local ? 11 + 1.65 * THREE.MathUtils.smoothstep(speed, 4, 11) : 13;
+      const fit = group.length > 1 ? Math.max(base, kidSpread(group) - (local ? 2 : 0)) : base;
+      const dist = ((fit + lead * .7) * portraitBoost + (isPartyTime() ? 2.5 : 0)) * zoom;
+      tmp.pos.set(v.focus.x, v.focus.y + dist * (local ? .70 : .8), v.focus.z + dist * (local ? .93 : .78));
+      if (snap) v.eye.copy(tmp.pos);
+      v.eye.lerp(tmp.pos, 1 - Math.exp(-3.5 * dt));
+      v.cam.position.copy(v.eye);
       if (camState.shake > 0 && dt > 0) {
         const s = camState.shake * camState.shake;
         v.cam.position.x += (random() - 0.5) * s;
@@ -401,16 +448,23 @@ function CameraRig() {
       v.look.lerp(v.focus, 1 - Math.exp(-6 * dt));
       v.cam.lookAt(v.look.x, v.look.y + 0.6, v.look.z - (local ? dist * 0.28 : 0));
       setFieldOfView(v.cam, local ? 57 : 45, local);
+      if (v.opening) {
+        const frame = v.opening;
+        frame.age += dt;
+        blendWindow(v.cam, frame.source, frame.crop, aspect, 1 - THREE.MathUtils.smoothstep(frame.age, 0, EASE_TIME));
+        if (frame.age >= EASE_TIME) v.opening = undefined;
+      } else if (merging.current && !cut) {
+        blendWindow(v.cam, shared, v.rect, aspect, merging.current);
+      } else clearWindow(v.cam);
       return v;
     });
     [...viewOf.keys()].forEach((slot) => {
       if (!groups.some((g) => g[0].slot === slot)) viewOf.delete(slot);
     });
-    const members = views.list.map((v) => v.members);
-    if (!views.split || !ui.split || ui.groups.join('|') !== members.join('|')) {
+    views.split = true;
+    if (changed) {
       useViews.setState({ split: true, slots: views.list.map((v) => v.slot), groups: members });
     }
-    views.split = true;
   };
 
   useSafeFrame(({ camera, size, scene }, delta) => {
@@ -516,7 +570,7 @@ function InputSystem() {
       game=useGame.getState();
     }
     if (game.phase === 'play' && photoPressed()) usePhotos.getState().request();
-    if (game.phase === 'play' && albumPressed()) {
+    if (game.phase === 'play' && !game.mapOpen && !game.albumOpen && albumPressed()) {
       const region=useJourney.getState().island;
       if(region!==null){
         useBook.setState({page:'photos'});
@@ -544,7 +598,7 @@ function InputSystem() {
     // Hold Start = grown-ups menu, hold Select = leave the game.
     for (const p of game.players) {
       const frame = getInput(p.source);
-      if(frame.travel) {
+      if (frame.travel && !game.mapOpen && !game.albumOpen) {
         useBook.setState({page:'places'});
         game.setMapOpen(true,p.source);
         return;

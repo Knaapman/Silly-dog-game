@@ -187,7 +187,7 @@ export function SkyHud() {
   const active = Object.keys(slots).map(Number);
   if (!active.length) return null;
   const panes = split ? groups : [active];
-  const rects = layoutRects(panes.length);
+  const rects = layoutRects(panes.length, panes);
   return (
     <div className="pointer-events-none absolute inset-0 z-10 text-base leading-none" style={{ fontFamily: "'Lilita One', system-ui" }}>
       {panes.map((members, i) => {
@@ -195,7 +195,7 @@ export function SkyHud() {
         if (!players.length) return null;
         const { x, y, w, h } = rects[i];
         const first = slots[players[0]];
-        const reserveRejoin = split && y + h === 1;
+        const reserveRejoin = split;
         const key = scoreKey(first.id, first.level);
         const chaseCrown = best[key] === 3 && !crowns.includes(key);
         return (

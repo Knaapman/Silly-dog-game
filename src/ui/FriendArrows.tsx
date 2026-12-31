@@ -4,8 +4,10 @@ import * as THREE from 'three';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
 import { players } from '../game/runtime';
 import { useGame } from '../game/store';
-import { layoutRects, useViews, views } from '../game/views';
+import { useViews, views } from '../game/views';
 import { useStudio } from '../game/play/studio';
+import { useSky } from '../game/sky/state';
+import { edgePoint, arrowSize as SIZE, type EdgePoint } from './arrow-layout';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
 
 /**
@@ -33,14 +35,24 @@ export function FriendArrows() {
       if (!root) return;
       const W = root.clientWidth;
       const H = root.clientHeight;
-      const rects = layoutRects(views.split ? views.list.length : 1);
+      const placed: EdgePoint[] = [];
+      let active = -2;
+      const runs = useSky.getState().slots;
       root.querySelectorAll<HTMLElement>('[data-arrow]').forEach((el) => {
         const view = Number(el.dataset.view);
         const friend = players.get(Number(el.dataset.friend));
         const i = view < 0 ? 0 : views.list.findIndex((v) => v.slot === view);
         const cam = view < 0 ? views.shared : views.list[i]?.cam;
-        const r = rects[i];
-        if (!friend || hiddenKids.has(friend) || !cam || !r) {
+        const r = view < 0 ? whole : views.list[i]?.rect;
+        if (view !== active) {
+          active = view;
+          placed.length = 0;
+        }
+        // Sky adventures sit far away in the scene, without a walkable
+        // connection. Only the rejoin control makes sense across levels.
+        const mine = runs[view], theirs = runs[Number(el.dataset.friend)];
+        if (!friend || hiddenKids.has(friend) || !cam || !r ||
+          (view >= 0 && (mine?.id !== theirs?.id || mine?.level !== theirs?.level))) {
           el.dataset.visible = 'false';
           return;
         }
@@ -49,20 +61,19 @@ export function FriendArrows() {
         at.project(cam);
         // behind the camera the projection comes out mirrored: turn it round
         const behind = at.z > 1;
-        let x = behind ? -at.x : at.x;
-        let y = behind ? -at.y : at.y;
+        const x = behind ? -at.x : at.x;
+        const y = behind ? -at.y : at.y;
         if (!behind && Math.abs(x) < EDGE_X && Math.abs(y) < EDGE_Y) {
           el.dataset.visible = 'false';
           return;
         }
-        // onto the edge of the view, in the friend's direction from the middle of it
-        if (Math.abs(x) < 1e-4 && Math.abs(y) < 1e-4) y = -1;
-        const k = Math.max(Math.abs(x) / EDGE_X, Math.abs(y) / EDGE_Y);
-        x /= k;
-        y /= k;
-        const px = (r.x + ((x + 1) / 2) * r.w) * W;
-        const py = (r.y + ((1 - y) / 2) * r.h) * H;
-        const angle = Math.atan2(-y, x);
+        const point = edgePoint(x, y, r.w * W, r.h * H, placed);
+        if (!point) {
+          el.dataset.visible = 'false';
+          return;
+        }
+        placed.push(point);
+        const px = r.x * W + point.x, py = r.y * H + point.y, angle = point.angle;
         el.dataset.visible = 'true';
         el.dataset.angle = angle.toFixed(3);
         el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`;
@@ -98,8 +109,7 @@ export function FriendArrows() {
   );
 }
 
-/** Size of an arrow (px). */
-const SIZE = 60;
+const whole = {x:0, y:0, w:1, h:1};
 /** A friend this far towards the edge of a view (screen units, -1..1) counts as out of sight; it's where the arrow sits. */
 const EDGE_X = 0.88;
 const EDGE_Y = 0.82;

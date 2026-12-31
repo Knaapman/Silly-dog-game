@@ -22,7 +22,7 @@ export function usePlayPane() {
   const available = (slots: number[]) => !editing.includes(slots[0]) && !watching.includes(slots[0]);
   const own = groups.findIndex(g => available(g) && touch != null && g.includes(touch));
   const i = own >= 0 ? own : groups.findIndex(available);
-  return i < 0 ? null : layoutRects(groups.length)[i];
+  return i < 0 ? null : layoutRects(groups.length, groups)[i];
 }
 
 export function Studio() {
@@ -31,7 +31,7 @@ export function Studio() {
   const paused = useGame(s => isPaused(s));
   const touch = useGame(s => s.players.find(p => p.source === 'touch')?.slot);
   if (!editing.length && !watching.length) return null;
-  const rects = layoutRects(split ? groups.length : 1);
+  const rects = layoutRects(split ? groups.length : 1, groups);
   return (
     <div className="pointer-events-none absolute inset-0 z-[35]" inert={paused}>
       {[...editing, ...watching.slice(0, 1)].map(slot => {

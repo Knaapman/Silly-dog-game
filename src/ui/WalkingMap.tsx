@@ -190,7 +190,7 @@ export function WalkingMap({ back }: { back: () => void }) {
     <div className="travel-overlay" role="dialog" aria-label="Wandelkaart" onClick={back}>
       <svg
         viewBox="0 0 800 520"
-        style={{ width: 'min(94vw,140vh)', maxHeight: '92vh', fontFamily: '"Lilita One",sans-serif', cursor: 'pointer' }}
+        style={{ width: 'min(94cqw,140cqh)', maxHeight: '92cqh', fontFamily: '"Lilita One",sans-serif', cursor: 'pointer' }}
         role="img"
         aria-label="Wandelkaart van het park"
         strokeLinecap="round"

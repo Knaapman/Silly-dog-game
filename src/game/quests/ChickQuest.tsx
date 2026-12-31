@@ -6,8 +6,9 @@ import { players, canBoard } from '../runtime';
 import { racing } from '../play/busy';
 import { playXylo, playCheer, playCheep } from '../audio';
 import { burstConfetti, ring } from '../fx';
-import { actionLabels as labels } from '../../ui/padLabels';
-import { getInput, padIdOf, type SourceId } from '../input';
+import { callKey, jumpKey } from '../noiseCue';
+import { hintLayer } from '../views';
+import { getInput, type SourceId } from '../input';
 import { useGame } from '../store';
 import { chick } from '../lands/farm-art';
 import { makeCompass } from '../lands/park-guide';
@@ -82,7 +83,7 @@ export function ChickQuest({ anchor }: { anchor: number }) {
     for (const a of arrows.current.children) a.visible = false;
     if (done && !stage) return;
     for (const p of players.values()) {
-      if (!active(p.slot) || racing.has(p)) continue;
+      if (!active(p.slot) || racing.has(p) || useGame.getState().mapSlot===p.slot) continue;
       const pos = p.position;
       const dx = goal.x - pos.x,
         dz = goal.z - pos.z,
@@ -183,11 +184,11 @@ export function ChickQuest({ anchor }: { anchor: number }) {
       <group ref={arrows}>
         {[0, 1, 2, 3].map((i) => (
           <group key={i} visible={false}>
-            <mesh rotation-x={Math.PI / 2} renderOrder={22}>
+            <mesh rotation-x={Math.PI / 2} renderOrder={22} layers-mask={1 << hintLayer(i)}>
               <coneGeometry args={[0.37, 0.84, 5]} />
               <meshBasicMaterial transparent depthTest={false} depthWrite={false} color={gold} />
             </mesh>
-            <mesh rotation-x={Math.PI / 2} renderOrder={21}>
+            <mesh rotation-x={Math.PI / 2} renderOrder={21} layers-mask={1 << hintLayer(i)}>
               <coneGeometry args={[0.45, 1.03, 5]} />
               <meshBasicMaterial transparent depthTest={false} depthWrite={false} color="#7f3925" />
             </mesh>
@@ -213,32 +214,20 @@ function Button({ slot, goal, stage }: { slot: number; goal: T.Vector3; stage: n
   useGameFrame(() => {
     const p = players.get(slot);
     const icon = ref.current;
+    const distance = p ? Math.hypot(p.position.x - goal.x, p.position.z - goal.z) : Infinity;
     icon.visible =
       !!p &&
       onQuest(slot,'chick') &&
+      useGame.getState().mapSlot!==slot &&
       !p.asleep &&
       !racing.has(p) &&
-      Math.hypot(p.position.x - goal.x, p.position.z - goal.z) < (stage === 4 ? 3.5 : 1.75) &&
-      Math.abs(p.position.y - goal.y) < 4;
+      canBoard(p) &&
+      (stage===4 ? reached(stage,distance,p.position.y,true) : distance<=1.7 && Math.abs(p.position.y-goal.y)<4);
     if (!icon.visible || !p) return;
     icon.position.copy(p.position);
     icon.position.y += 1.95;
     const source = p.source as SourceId;
-    const call = stage === 4;
-    const key =
-      source === 'kb1'
-        ? call
-          ? 'R'
-          : 'Space'
-        : source === 'kb2'
-          ? call
-            ? '/'
-            : 'Enter'
-          : source === 'touch'
-            ? call
-              ? '♫'
-              : '↑'
-            : labels(padIdOf(source))[call ? 3 : 0];
+    const key = stage === 4 ? callKey(source) : jumpKey(source);
     const text = stage === 3 ? key + ' ×2' : key;
     if (last.current === text) return;
     last.current = text;
@@ -259,7 +248,7 @@ function Button({ slot, goal, stage }: { slot: number; goal: T.Vector3; stage: n
     texture.needsUpdate = true;
   });
   return (
-    <sprite ref={ref} visible={false} scale={[1.92, 1, 1]} renderOrder={24}>
+    <sprite ref={ref} visible={false} scale={[2.26, 1.18, 1]} renderOrder={24} layers-mask={1 << hintLayer(slot)}>
       <spriteMaterial map={texture} depthTest={false} depthWrite={false} />
     </sprite>
   );

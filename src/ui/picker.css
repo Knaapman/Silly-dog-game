@@ -79,13 +79,13 @@
     }
   }
 }
-.animal-rows[data-count]:not([data-count='1']) .animal-faces {
+:is(.pick-pane .animal-rows, .animal-rows[data-count]:not([data-count='1'])) .animal-faces {
   gap: min(0.2vw, 3px);
   padding: min(1.3vh, 8px) min(0.55vw, 8px);
   border-width: 3px;
   max-width: 100%;
 }
-.animal-rows[data-count]:not([data-count='1']) .animal-faces button {
+:is(.pick-pane .animal-rows, .animal-rows[data-count]:not([data-count='1'])) .animal-faces button {
   width: var(--face);
   height: var(--face);
   min-height: 0;
@@ -93,17 +93,17 @@
   margin: 0;
   font-size: calc(var(--face) * 0.65);
 }
-.animal-rows[data-count]:not([data-count='1']) .profile-picker {
+:is(.pick-pane .animal-rows, .animal-rows[data-count]:not([data-count='1'])) .profile-picker {
   padding: 0;
 }
-.animal-rows[data-count]:not([data-count='1']) .profile-picker svg {
+:is(.pick-pane .animal-rows, .animal-rows[data-count]:not([data-count='1'])) .profile-picker svg {
   width: auto;
   height: calc(var(--face) * 0.66);
 }
-.animal-rows[data-count]:not([data-count='1']) .profile-picker svg + svg {
+:is(.pick-pane .animal-rows, .animal-rows[data-count]:not([data-count='1'])) .profile-picker svg + svg {
   height: calc(var(--face) * 0.22);
 }
-.animal-rows[data-count]:not([data-count='1']) .animal-faces .emoji.absolute {
+:is(.pick-pane .animal-rows, .animal-rows[data-count]:not([data-count='1'])) .animal-faces .emoji.absolute {
   font-size: calc(var(--face) * 0.37);
 }
 .animal-rows[data-count]:not([data-count='1']) [data-coat][data-selected] {
@@ -124,4 +124,44 @@
   .animal-rows[data-count='3'] .picker-unit:last-child {
     grid-column: auto;
   }
+}
+
+/* Use the owning camera as the size reference, even on a 60/40 split. */
+.pick-pane {
+  position:absolute;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:30;
+  container: picks / size;
+}
+.pick-pane .animal-rows[data-count] {
+  --face:min(7.7cqw,10cqh,56px);
+  --preview:min(30cqw,26cqh,164px);
+  padding:0;
+  bottom:clamp(10px,6cqh,45px);
+  zoom:1;
+}
+.pick-pane .animal-rows[data-count]:not([data-count='1']) {
+  --face:min(7.5cqw,7.2cqh,52px);
+  --preview:min(20cqw,13cqh,100px);
+  grid-template-columns:1fr;
+  gap:1.6cqh;
+}
+.pick-pane .animal-rows[data-count='3'] .picker-unit:last-child {grid-column:auto}
+.pick-pane .animal-rows[data-count='3'] {--face:min(7.5cqw,6cqh,46px); --preview:min(10cqh,74px)}
+.pick-pane .animal-rows[data-count] .animal-faces {
+  gap: min(.36cqw,3px);
+  padding: min(1.3cqh,7px) min(1cqw,8px);
+}
+.pick-pane .animal-rows[data-count] [data-coat][data-selected] {
+  width:calc(var(--face)*.7);
+  height:calc(var(--face)*.7);
+}
+.pick-pane .picker-preview {margin-bottom: min(1.6cqh,9px)}
+@container picks (height < 490px) {
+  .pick-pane .animal-rows[data-count]:not([data-count='1']) .picker-preview {display:none}
+  .pick-pane .animal-rows .picker-unit > div.mb-1 {font-size:11px;line-height:1}
+}
+@container picks (height < 330px) {
+  .pick-pane .animal-rows[data-count] .picker-preview {display:none}
 }

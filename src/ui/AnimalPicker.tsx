@@ -1,3 +1,4 @@
+import { useViews, layoutRects } from '../game/views';
 import {actionLabels,actionSlots} from './padLabels';
 import './picker.css';
 import { useEffect } from 'react';
@@ -20,9 +21,27 @@ import { PlayerShapeIcon } from './PlayerShapeIcon';
  */
 export function AnimalPickers() {
   const players = useGame((s) => s.players);
+  const {split, groups} = useViews();
   const choosing = players.filter((p) => p.picking);
   if (choosing.length === 0) return null;
   const paired = players.filter((p) => !p.bot && !p.asleep).length > 1;
+  if (split && groups.length > 1 && choosing.every(p => groups.some(row => row.includes(p.slot)))) {
+    const rects = layoutRects(groups.length, groups);
+    return groups.map((row, i) => {
+      const current = choosing.filter(p => row.includes(p.slot));
+      if (!current.length) return null;
+      const r = rects[i];
+      return <div key={row[0]} className="pick-pane" data-testid={'pick-pane-' + row[0]} style={{
+        left:r.x*100+'%', top:r.y*100+'%', width:r.w*100+'%', height:r.h*100+'%'
+      }}>
+        <PickerRows choosing={current} paired />
+      </div>;
+    });
+  }
+  return <PickerRows choosing={choosing} paired={paired}/>;
+}
+
+function PickerRows({ choosing, paired }: { choosing: PlayerInfo[]; paired: boolean }) {
   return (
     <div
       className="animal-rows pointer-events-none absolute inset-x-0 bottom-[max(1rem,5vh)] z-30 flex flex-col items-center gap-3 px-2"

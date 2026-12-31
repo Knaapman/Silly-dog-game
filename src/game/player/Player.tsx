@@ -192,6 +192,7 @@ export function Player({ info }: { info: PlayerInfo }) {
     const s = st.current;
     const game = useGame.getState();
     const napping = asleepRef.current;
+    const reading = game.mapSlot === slot;
     const species = speciesRef.current;
     const t = rb.translation();
     const lv = rb.linvel();
@@ -209,7 +210,7 @@ export function Player({ info }: { info: PlayerInfo }) {
       hat,
       species,
       spec: SPECIES_SPECS[species],
-      input: delta > 0 && game.phase === 'play' && !isPaused(game) && !napping ? getInput(sourceRef.current) : NO_INPUT,
+      input: delta > 0 && game.phase === 'play' && !isPaused(game) && !napping && !reading ? getInput(sourceRef.current) : NO_INPUT,
       napping,
       dt: Math.min(delta, 1 / 20),
       time: gameClock.time,
@@ -246,11 +247,24 @@ export function Player({ info }: { info: PlayerInfo }) {
     headbutt(f);
     // what happens to us, then where we go
     climb(f);
+    if (reading) {
+      // Friends cannot drag, bump or bounce a reader off a ledge. Let
+      // ongoing trips, rides and falls finish under normal physics.
+      if (f.rt) f.rt.grabbedBy = null;
+      s.pendingBump = null;
+      s.pendingHop = s.pendingNudge = s.jumpBuffer = s.dashTime = 0;
+      s.pendingRocket = false;
+    }
     impulses(f);
     tugged(f);
     piggyback(f);
     launch(f);
     movement(f);
+    if (reading && (s.grounded || s.swimming) && !s.holdAt && !f.riding && s.launched <= 0) {
+      f.v.x = s.platformVel.x;
+      f.v.z = s.platformVel.z;
+      rb.setLinvel(f.v, true);
+    }
     landing(f);
     rescue(f, world, rapier);
     autoUnstick(f, world, rapier);

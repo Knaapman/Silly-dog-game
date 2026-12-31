@@ -26,7 +26,8 @@ import { hintLayer } from '../views';
 import { getInput, type SourceId } from '../input';
 
 function walking(p: PlayerRuntime) {
-  return !p.bot && !p.asleep && !p.isLaunched() && !useGame.getState().players.find((a) => a.slot === p.slot)?.picking;
+  const game = useGame.getState();
+  return game.mapSlot !== p.slot && !p.bot && !p.asleep && !p.isLaunched() && !game.players.find((a) => a.slot === p.slot)?.picking;
 }
 
 // The honey-coloured bus is a physical entrance to the travel map.
@@ -79,6 +80,7 @@ export function Station() {
       chimney.current = now + 800;
       emit('puff', [4.45, 1, -17.7], { count: 2, color: ['#e2f5ff', '#fff'], up: 2.6, gravity: 0.05, speed: 0.7, size: 0.4 });
     }
+    if (useGame.getState().mapSlot != null) return;
     for (const p of players.values()) {
       if (!walking(p) || p.position.distanceToSquared(busStop) > 10) continue;
       if ((p.noiseAt > 0 && p.noiseAt > boarded.current && now - p.noiseAt < 60) || getInput(p.source as SourceId).pressed.bonk) {
