@@ -1,7 +1,6 @@
 import { COAT_COUNT } from './coats';
-import { BASE_SPECIES, SPECIES, type Species } from './config';
+import { MAX_PLAYERS, SPECIES, type Species } from './config';
 import { loadJson, saveJson } from './storage';
-import { unlockedSpecies } from './stickers';
 
 // Which animal each player number picked, remembered for next time: whoever is usually
 // player two gets their own animal back instead of the goat.
@@ -16,10 +15,9 @@ function load(): (Species | null)[] {
 
 const picked = load();
 
-/** The animal this player number had last time (if it's still in the park), or the usual one. */
+/** The selected animal is independent of the family album. */
 export function favouriteSpecies(slot: number): Species {
-  const s = picked[slot];
-  return s && unlockedSpecies().includes(s) ? s : BASE_SPECIES[slot % BASE_SPECIES.length];
+  return picked[slot] ?? SPECIES[slot % MAX_PLAYERS];
 }
 
 export function rememberSpecies(slot: number, species: Species) {

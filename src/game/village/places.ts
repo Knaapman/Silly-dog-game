@@ -8,10 +8,7 @@ import { useGame } from '../store';
 import { useGuide } from '../guide';
 import { getAudioState, playTap } from '../audio';
 import { keepsakes, useBook, type Find } from './book';
-import { canEnter, canFastTravel, isClassic, useCampaign, whyLocked } from '../campaign/state';
-import { byId } from '../campaign/catalog';
-import { requestTrip, returnFromSky } from '../player/rescue';
-import { walkTo } from '../lands/access';
+import { requestTrip } from '../player/rescue';
 import { challenges, isTrip, trips, type Trip } from './trips';
 import type { Vec2 } from '../layout';
 import { debugInfo, players } from '../runtime';
@@ -145,28 +142,13 @@ export function travel(place: Place, target: Find | null = null, owner: number |
   const b = useBook.getState();
   const journey = useJourney.getState();
   const walking = journey.island!==null && journey.island<0;
-  if (walking && (place==='park'||place==='islands')) return;
   const island = place === 'islands' ? resumeIsland() : districtFor(place, walking);
-  if (island !== null && island < 0 && !canEnter(island)) return narrate(whyLocked(island));
   const child = slot == null ? undefined : players.get(slot);
-  const walk = island !== null && island < 0 && !canFastTravel(island);
-  if (walk && !walking) return;
   const arrival = wheel ? 'carnival' : island === null && place in trips ? (place as Trip) : undefined;
   const hint = wheel ? null : target ?? (place in trips && !b.found.includes(place as Trip) ? (place as Trip) : null);
   useGuide.getState().stop();
   const away = island !== null && island < 0 && [...players.values()].some(p => !p.bot && Math.hypot(p.position.x, p.position.z) > 21);
-  if (walk && island !== null) {
-    for (const p of players.values()) if (!p.bot && !p.asleep && (!child || p === child)) {
-      returnFromSky(p);
-      walkTo.delete(p);
-      const {active, progress} = useCampaign.getState().players[p.slot];
-      // Selecting the destination of your current adventure should leave
-      // its own guide and checkpoint running, even on a first visit.
-      if (active && (isClassic(active) || byId.get(active)?.steps[progress[active] ?? 0]?.area === island)) continue;
-      walkTo.set(p, island);
-    }
-  } else if (child && walking && island !== null) {
-    walkTo.delete(child);
+  if (child && walking && island !== null && island < 0) {
     requestTrip(child, island, (wheel ? -27 : 0) + [0,1.9,-1.9,0][child.slot], (wheel ? -15 : 3) + (child.slot === 3 ? 2 : 0));
   } else if (away || arrival || journey.island !== island || journey.arrival !== (arrival ?? null)) {
     journey.visit(island, arrival);
@@ -174,7 +156,7 @@ export function travel(place: Place, target: Find | null = null, owner: number |
   useBook.setState({ page: 'places', target: hint, owner: child?.slot ?? owner, last: null });
   useGame.getState().setMapOpen(false);
   playTap();
-  narrate(walk ? 'Volg de pijl naar ' + placeName(place) : wheel ? 'Loop naar de pijl om mee te gaan in het reuzenrad!' : hint ? keepsakes[hint][1] : placeName(place));
+  narrate(wheel ? 'Loop naar de pijl om mee te gaan in het reuzenrad!' : hint ? keepsakes[hint][1] : placeName(place));
 }
 
 export function parkHop(id: keyof typeof challenges) {
@@ -190,7 +172,7 @@ export function parkHop(id: keyof typeof challenges) {
 
 export function islandHop(index: number) {
   const j = useJourney.getState();
-  if (!ISLANDS[index] || index > j.passport.cleared) return;
+  if (!ISLANDS[index]) return;
   useGuide.getState().stop();
   if (index !== j.island || j.won) {
     j.visit(index);

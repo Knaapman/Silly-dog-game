@@ -10,9 +10,9 @@ wake up Grandpa or try to get a friend onto the trampoline with you. There is no
   Bark by a buried bone or jump in the pond as a sheep and shake the water off. Try two sounds together.
 - Press **B** for the shared photo book. Pick a picture to get a hint, or open a photo to revisit that moment.
   Hints can be spoken if a local Dutch voice is available and sound is on.
-- Discover any **six** of the **48** surprises to open **Dromenland**. Try the low gravity and take
-  everyone for a ride on the flying whale. Every three discoveries add one star towards hats.
-  The cat, duck, cow and unicorn can also be earned through discoveries.
+- Visit **Dromenland** right away to try the low gravity and take everyone for a ride on the flying whale.
+  All nine animals, every region, the islands and all twelve sky levels are open from the start.
+  Pick a mission in **Avonturen** whenever you like. Select it again to pause and keep your checkpoints.
 - Open the map with **V**, tap **ZL** / **LT**, or honk by the bus. Open **Wandelkaart** for a route overview.
   Explore nine regions on foot, including Springbos. Follow the marked paths or wade across the stream.
   At either end of the village street, approach an arch to see the other side. Walk through to travel
@@ -51,8 +51,7 @@ a carrot watered by a friend to turn it gold until harvest. Both activities stil
 
 The left badge in the animal picker cycles through available profiles (shoulder button, **F** or **.**).
 Each colour has a shape, a bedroom nook, an album and a saved control preference. Switch albums with
-the top face button or keyboard **Y**. Every child can earn the same photo. Only the first copy advances
-the shared unlocks. Pick an outline in an individual album for a trail for just that child.
+the top face button or keyboard **Y**. Every child can earn the same photo. The first copy also goes in the shared album. Pick an outline in an individual album for a trail for just that child.
 
 Under **Eenvoudige besturing per speler** in the grown-ups menu, enable the yellow button to also
 pick up and throw toys. On touch screens that leaves two big buttons. Adaptive help is separate from
@@ -72,7 +71,7 @@ In the park you play a dog, goat, pig, sheep or unisheep (half sheep, half unico
 drag them with a sticky tongue, eat until your tummy is round and then poop it all back out, flop over like a ragdoll,
 ride the rides and get flung around by geysers, cannons, see-saws and volcanoes. Magic food turns you into a giant, a
 fire-breathing speedster or a fart-powered rocket, the giant toilet flushes you across the park, friends can stack
-up into wobbly piggyback towers (or lick each other and throw each other around), golden stars unlock new hats, a
+up into wobbly piggyback towers (or lick each other and throw each other around), golden stars count towards your score, a
 sticker album fills up with every silly thing you do, surprises pop up (a runaway golden chicken, a present on a
 balloon, a rain shower with puddles), and a camera button takes a photo of the whole silly bunch.
 
@@ -333,8 +332,7 @@ badge, so colour-blind kids can tell who is who.
 
 **Choosing your animal.** Joining with a button brings up a row of animal faces in your colour at the bottom of the
 screen: push the stick (or D-pad, or `A`/`D`, or the arrow keys) left or right and your animal changes as you go,
-then press the confirm button to play (on a touch screen, tap a face). Animals still to be earned through play are dark
-shadows at the end of the row. Under the faces are five blobs of paint: every animal comes in five **coats** (its usual
+then press the confirm button to play (on a touch screen, tap a face). Under the faces are five blobs of paint: every animal comes in five **coats** (its usual
 one, two more from real life, and two silly ones: a blue dog, a black sheep, a purple cow, a night-sky unicorn...).
 Push the stick up or down (or `W`/`S`) to try them on, or tap a blob. The row goes away by itself after 10 seconds
 without a push. Each player number remembers its animal and the coat it wore on each animal on this device, so whoever
@@ -402,7 +400,7 @@ tester**, the sticker album, a picture of all controls, and:
   how long the animals spent in each part of the park. **Save** downloads it as a file, to send along with what you
   noticed; **Clear** empties it. Nothing is sent anywhere by itself. Broken saved data (a half-written save, an
   old version) is ignored: a fresh park starts instead.
-- **Progress**: stars found, hats unlocked and stickers collected, with a "start over" button (tap twice).
+- **Progress**: stars found, available hats and stickers collected, with a "start over" button (tap twice).
 - **Time to stop** 🌙 and the **play timer**: the moon button starts the goodnight show, and the play timer (off,
   15, 30, 45 or 60 minutes) starts it by itself. See **The grand finale** below.
 - **Install**: in a built game (`npm run play`) the browser can put Silly Park on the desktop as an app that works
@@ -475,11 +473,7 @@ can wade up the river under the railway bridge or swim out of the lagoon under t
 - **Lick a friend**: the tongue grabs friends too. Walk off and they come along on the end of your tongue; lick again
   and they fly off in a big arc. The one who is caught can jump to wriggle free, and nobody is held for more than a
   few seconds.
-- **New hats from stars**: the party hat is there from the start; every golden star ever found counts towards the next
-  hat (crown, propeller, flower, cowboy hat, top hat, duck), and whoever finds the star that unlocks one wears it
-  straight away. The **hat rack** next to the present box shows all of them: walk into one to wear it; the dark ones
-  with a star above them are still to be found. Start (and the party) only picks from unlocked hats. Progress is
-  remembered on this device.
+- **Hats**. Walk into a hat on the rack next to the present box to wear it. All seven are available immediately.
 - **The camera button** 📷: three beeps, everybody jumps, flash! The photo pops up for a moment and is kept for the
   grown-ups (see the grown-ups menu). The last five also go up on the **photo wall**: big wooden frames on the rock
   face of the mesa, at the north edge of the plaza behind the hat rack, the newest on the left, arriving with a twinkle.
@@ -528,8 +522,7 @@ can wade up the river under the railway bridge or swim out of the lagoon under t
   friend stickers: the nearest friend; for treasure: the nearest hidden treasure; for a trick: a place it works well,
   like a tree for the cat). The arrow goes away once you're there, and the guide ends when the sticker is
   earned (or after two minutes; tap the sticker at the top of the screen to stop it). **B** closes the album.
-- **New animals** join as the album fills up: a 🐱 cat at 3 stickers, a 🦆 duck at 7, a 🐮 cow at 12 and a 🦄 unicorn at
-  18 (which leaves rainbow sparkles). They appear in the animal picker as soon as they have joined.
+- **Animal picker**. The cat, duck, cow and unicorn are available from the first play session.
 - **Surprises**: about a minute into playing, and then every minute or two, something happens (its picture bounces
   under the stars at the top of the screen):
   - 🐔 a **golden chicken** runs around near you: catch it by touching or licking it (it gets tired after a while, so

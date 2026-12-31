@@ -8,7 +8,7 @@ beforeEach(() => {
   useProgress.getState().reset();
 });
 test('partial save survives a visit to a completed island and rewards are unique', () => {
-  state().visit(1);
+  state().visit(3);
   expect(state().island).toBeNull();
   state().visit(0);
   expect(state().win()).toBe(false);
@@ -31,10 +31,31 @@ test('partial save survives a visit to a completed island and rewards are unique
   expect(useProgress.getState().starsEver).toBe(2);
 });
 test('discard corrupt progress, duplicates and out of bounds stops', () => {
-  expect(readPassport({ cleared: 75, collected: 'abc' })).toEqual({ cleared: 0, collected: [], bonus: [] });
+  expect(readPassport({ cleared: 75, collected: 'abc' })).toEqual({ completed: [], collected: [[], [], []], bonus: [] });
   expect(readPassport({ cleared: 2, collected: [1, 1, -1, 8, 2], bonus: [0, 0, 1, 2] })).toEqual({
-    cleared: 2,
-    collected: [1, 2],
+    completed: [0, 1],
+    collected: [[], [], [1, 2]],
     bonus: [0, 1]
   });
+});
+
+test('starts on the last island, saves other pickups and awards one star per win in any order', () => {
+  for (const i of [2, 1, 0]) {
+    state().visit(i);
+    expect(state().island).toBe(i);
+    state().find(i);
+  }
+  for (const i of [2, 0, 1]) {
+    state().visit(i);
+    expect(state().found).toEqual([i]);
+    [0, 1, 2].forEach((stop) => state().find(stop));
+    expect(state().win()).toBe(true);
+    state().startParty();
+    state().surprise();
+    const saved = readPassport(JSON.parse(JSON.stringify(state().passport)));
+    expect(saved).toEqual(state().passport);
+    useJourney.setState({ passport: saved });
+  }
+  expect(state().passport.completed).toEqual([2, 0, 1]);
+  expect(useProgress.getState().starsEver).toBe(6);
 });

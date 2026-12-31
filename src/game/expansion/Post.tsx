@@ -88,7 +88,7 @@ function bunting() {
 
 export function Post({sight}: {sight:Sight}) {
   const delivered = useCampaign(s=>s.done.includes('post'));
-  const ready = useCampaign(s=>s.players.some(p=>p.progress.post>=2));
+  const ready = useCampaign(s=>!s.players.some(p=>p.active==='post' && (p.progress.post??0)<2));
   const models=useMemo(()=>({bunny:courier(), arm:paw(), card:letter(), box:mailbox(), flag:pennant(), line:bunting()}),[]);
   const rabbit=useRef<Group>(null),arm=useRef<Group>(null),card=useRef<Group>(null);
   const post=useRef<Group>(null),flag=useRef<Group>(null),markers=useRef<Group>(null);
@@ -123,7 +123,7 @@ export function Post({sight}: {sight:Sight}) {
     for(const slot of slots) {
       const holder=players.get(slot), group=markers.current.children[slot];
       if(!holder || holder.asleep || useCampaign.getState().players[slot].active) state.active[slot]=false;
-      group.visible=state.active[slot] && !!holder && delivered;
+      group.visible=state.active[slot] && !!holder;
       if(!group.visible || !holder) continue;
       const end=stops[(slot+state.sent[slot])%2];
       const {x:ox,z:oz}=holder.position;
@@ -140,7 +140,7 @@ export function Post({sight}: {sight:Sight}) {
     }
   });
   function find(p: PlayerRuntime): Action | undefined {
-    if(!delivered||p.position.y>1.91)return;
+    if(p.position.y>1.91)return;
     const i=p.slot;
     if(state.active[i]){
       const x=stops[(i+state.sent[i])%2];
@@ -175,7 +175,7 @@ export function Post({sight}: {sight:Sight}) {
       <group ref={flag} position={[.813,1.76,0]}><Piece geo={models.flag}/></group>
     </group>
     {delivered&&<Piece geo={models.line} sight={sight} name="Feestlijn"/>}
-    <group ref={markers}>
+    <group ref={markers} name="Postroute">
       {slots.map(slot=><group key={slot} visible={false}>
         <mesh geometry={models.card} scale={.74}><meshLambertMaterial vertexColors/></mesh>
         {Array.from({length:11},(_,i)=><mesh key={i} scale={.109}>
@@ -183,6 +183,6 @@ export function Post({sight}: {sight:Sight}) {
         </mesh>)}
       </group>)}
     </group>
-    {delivered&&<Actions find={find}/>}
+    <Actions find={find}/>
   </group>;
 }

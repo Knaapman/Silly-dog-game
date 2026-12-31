@@ -1,4 +1,4 @@
-import { lands, themeFor } from '../lands/themes';
+import { lands } from '../lands/themes';
 import { forgetPendingPhotos, useBook } from '../village/book';
 import { canFastTravel } from '../campaign/state';
 import type { Arrival } from '../village/trips';
@@ -70,19 +70,25 @@ export const ISLANDS: {
 ];
 
 const KEY = 'islands:v1';
-export type Passport = { cleared: number; collected: number[]; bonus: number[] };
+export type Passport = { completed: number[]; collected: number[][]; bonus: number[] };
 
-// The first uncleared island keeps its individual pickups, even across a browser restart.
+function indices(raw: unknown, length: number): number[] {
+  return Array.isArray(raw) ? [...new Set(raw.filter(i => Number.isInteger(i) && i >= 0 && i < length))] : [];
+}
+
 export function readPassport(raw: unknown): Passport {
-  const data = raw as Partial<Passport> | undefined;
+  const data = raw as Partial<Passport> & { cleared?: number } | undefined;
+  // Older saves recorded a consecutive run and just the next island's pickups.
   const n = data?.cleared;
-  const cleared = typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= ISLANDS.length ? n : 0;
-  const collected =
-    Array.isArray(data?.collected) && cleared < ISLANDS.length
-      ? [...new Set(data.collected.filter((i) => Number.isInteger(i) && i >= 0 && i < ISLANDS[cleared].stops.length))]
-      : [];
-  const bonus = Array.isArray(data?.bonus) ? [...new Set(data.bonus.filter((i) => Number.isInteger(i) && i >= 0 && i < cleared))] : [];
-  return { cleared, collected, bonus };
+  const legacy = typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= ISLANDS.length;
+  const completed = legacy ? ISLANDS.slice(0, n).map((_, i) => i) : indices(data?.completed, ISLANDS.length);
+  const collected = ISLANDS.map(({ stops }, i) => {
+    if (completed.includes(i)) return [];
+    const items = legacy ? (i === n ? data?.collected : []) : data?.collected?.[i];
+    return indices(items, stops.length);
+  });
+  const bonus = indices(data?.bonus, ISLANDS.length).filter(i => completed.includes(i));
+  return { completed, collected, bonus };
 }
 
 type Stop = Arrival | 'lift' | 'club';
@@ -123,21 +129,22 @@ export const useJourney = create<Journey>((set, get) => ({
     useProgress.getState().addStar();
   },
   visit: (island,arrival) => {
-    if (island !== null && island < 0 && !canFastTravel(island)) return;
+    if (island !== null && (island < 0 ? !canFastTravel(island) : !ISLANDS[island])) return;
     const { passport } = get();
-    if (island !== null && island!==-9 && island!==DREAM && island!==YARD && !themeFor(island) && island!==VILLAGE && (!ISLANDS[island] || island > passport.cleared)) return;
     forgetPendingPhotos();
     useBook.setState({page:'places',last:null,target:null,owner:null});
     const atStop = (island === null && arrival !== 'lift' && arrival !== 'club') ||
       (island === lands.carnival.id && arrival === 'carnival') || (island === VILLAGE && (arrival === 'lift' || arrival === 'club'));
     set({ island, visitId: get().visitId + 1, arrival: atStop ? arrival ?? null : null, party: false,
-      found: island === passport.cleared ? passport.collected : [], won: false });
+      found: island !== null ? passport.collected[island] ?? [] : [], won: false });
   },
   find: (i) => {
     const { island, found, passport } = get();
     if (island === null || !ISLANDS[island]?.stops[i] || found.includes(i)) return false;
     const next = [...found, i];
-    const updated = island === passport.cleared ? { ...passport, collected: next } : passport;
+    const updated = passport.completed.includes(island) ? passport : {
+      ...passport, collected: passport.collected.map((items, i) => i === island ? next : items)
+    };
     saveJson(KEY, updated);
     set({ found: next, passport: updated });
     return true;
@@ -145,8 +152,11 @@ export const useJourney = create<Journey>((set, get) => ({
   win: () => {
     const { island, found, passport, won } = get();
     if (won || island === null || island<0 || found.length !== ISLANDS[island].stops.length) return false;
-    const first = island === passport.cleared;
-    const updated = first ? { ...passport, cleared: island + 1, collected: [] } : passport;
+    const first = !passport.completed.includes(island);
+    const updated = first ? {
+      ...passport, completed: [...passport.completed, island],
+      collected: passport.collected.map((items, i) => i === island ? [] : items)
+    } : passport;
     saveJson(KEY, updated);
     set({ won: true, passport: updated });
     if (first) useProgress.getState().addStar();
@@ -161,4 +171,10 @@ export const useJourney = create<Journey>((set, get) => ({
 }));
 
 export const inAdventure = () => useJourney.getState().island !== null;
-export const resumeIsland = () => Math.min(ISLANDS.length - 1, useJourney.getState().passport.cleared);
+export function resumeIsland() {
+  const { completed, collected } = useJourney.getState().passport;
+  const partial = collected.findIndex(items => items.length > 0);
+  if (partial >= 0) return partial;
+  const next = ISLANDS.findIndex((_, i) => !completed.includes(i));
+  return next >= 0 ? next : ISLANDS.length - 1;
+}

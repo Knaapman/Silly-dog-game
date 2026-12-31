@@ -1,4 +1,3 @@
-import { canEnter, useCampaign } from './campaign/state';
 import { ParkCampaign } from './campaign/ParkCampaign';
 import { Festival as ParkFestival } from './festival/Festival';
 import { Expansions } from './expansion/Expansions';
@@ -755,7 +754,6 @@ function Neighbourhood({anchor,b}:{anchor:number;b:Zone}){
   </WorldContext.Provider>
 }
 function WorldPark({anchor,family,pockets}:{anchor:number;family:Family;pockets:Pockets}){
- useCampaign(s=>s.chapter);
  // Keep a single family across streamed districts, including when siblings play far apart.
  return <>
    <CompanionActions/><Stunts/><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/>
@@ -766,7 +764,7 @@ function WorldPark({anchor,family,pockets}:{anchor:number;family:Family;pockets:
    <Contained><ParkCampaign anchor={anchor}/></Contained>
    <Contained><ParkFestival anchor={anchor}/></Contained>
    <Contained><Expansions anchor={anchor}/></Contained>
-   {zones.filter(b=>canEnter(b.id)).map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}
+   {zones.map(b=><Neighbourhood key={b.id} b={b} anchor={anchor}/>)}
  </>
 }
 

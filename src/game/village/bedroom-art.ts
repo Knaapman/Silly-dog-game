@@ -1,7 +1,7 @@
 import { PLAYER_COLORS } from '../config';
 import { THEMES, Toys } from './house-art';
 import { friend } from './home-art';
-import { stations, unlocks } from './bedroom-plan';
+import { stations, choices } from './bedroom-plan';
 
 const ivory = '#fff6dc',
   gold = '#ffbc3d',
@@ -10,7 +10,7 @@ const ivory = '#fff6dc',
 const flat: [number, number, number] = [0, 0, 0],
   down: [number, number, number] = [-Math.PI / 2, 0, 0];
 export const themeFor = (slot: number, paint: number) => ([3, 1, 2, 0][slot] + paint) % THEMES.length;
-export function floor(slot: number, theme: number, discoveries: number) {
+export function floor(slot: number, theme: number) {
   const t = new Toys();
   const c = PLAYER_COLORS[slot],
     [trim, cover, accent] = THEMES[theme];
@@ -38,15 +38,14 @@ export function floor(slot: number, theme: number, discoveries: number) {
     t.block(oak, [d * 5.74, 0.34, 4.35], [0.36, 0.71, 0.36], 0.068);
     t.egg(c, [d * 5.74, 0.76, 4.35], [0.278, 0.278, 0.278]);
   }
-  // One gold stud per unlocked choice. The child's own discoveries fill
-  // these rows, even while a sibling is elsewhere collecting other things.
-  function studs(item: keyof typeof unlocks, x: number, z: number) {
-    const row = unlocks[item];
-    row.forEach((value, i) => {
-      const dx = x + (i - (row.length - 1) / 2) * 0.454;
+  // One gold stud per available choice.
+  function studs(item: keyof typeof choices, x: number, z: number) {
+    const count = choices[item];
+    for (let i = 0; i < count; i++) {
+      const dx = x + (i - (count - 1) / 2) * 0.454;
       t.disc(oak, [dx, 0.094, z], 0.163, 0.057, flat, 10);
-      t.disc(discoveries >= value ? '#ffe146' : '#bd8772', [dx, 0.134, z], 0.128, 0.052, flat, 10);
-    });
+      t.disc('#ffe146', [dx, 0.134, z], 0.128, 0.052, flat, 10);
+    }
   }
   studs('paint', -3.76, 3.98);
   studs('plush', -3.76, -0.04);

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { playTwinkle } from '../audio';
-import { useCampaign } from '../campaign/state';
 import { gameClock, useGameFrame } from '../clock';
 import { players } from '../runtime';
 import { zone } from '../worldspace';
@@ -31,9 +30,6 @@ function Nearby({anchor,x,z,children}:{anchor:number;x:number;z:number;children:
 }
 
 export function Festival({anchor}:{anchor:number}) {
-  const chapter = useCampaign(s=>s.chapter);
-  const done = useCampaign(s=>s.done);
-  const rail = useCampaign(s=>s.rail);
   const shows = useMemo(() => ({park:newShow(),beach:newShow()}),[]);
   const origin = zone(anchor);
   useEffect(() => listenToFestival((slot,kind) => {
@@ -58,17 +54,17 @@ export function Festival({anchor}:{anchor:number}) {
   }),[shows,origin]);
   return <group position={[-origin.x,0,-origin.z]}>
     <Nearby anchor={anchor} {...stage}>
-      <Stage show={shows.park} anchor={anchor} chapter={chapter}/>
+      <Stage show={shows.park} anchor={anchor}/>
     </Nearby>
-    {done.includes('concert') && <Nearby anchor={anchor} {...beachStage}>
-      <Stage show={shows.beach} anchor={anchor} chapter={chapter} beach/>
-    </Nearby>}
-    {rewards.map(r=>(r.id==='rescued'?chapter>=4:done.includes(r.id)) &&
+    <Nearby anchor={anchor} {...beachStage}>
+      <Stage show={shows.beach} anchor={anchor} beach/>
+    </Nearby>
+    {rewards.map(r=>
       <Nearby key={r.id} anchor={anchor} x={r.x} z={r.z}>
         <Reward reward={r} anchor={anchor}/>
       </Nearby>)}
-    {rail>0 && <Railway anchor={anchor} rail={rail}/>}
-    <Projects anchor={anchor} done={done} chapter={chapter}/>
+    <Railway anchor={anchor} rail={9}/>
+    <Projects anchor={anchor}/>
     <Prompts/>
   </group>;
 }

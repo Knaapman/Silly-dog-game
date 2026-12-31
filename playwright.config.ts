@@ -22,7 +22,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     launchOptions: {
       // WebGL without a GPU (CI machines, containers)
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+      // Keep automated games silent, including native Windows speech synthesis.
+      args: ['--mute-audio', '--disable-speech-api', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
     }
   },
   // (scripts/e2e.mjs runs these one after the other: the real-clock tests alone, then the test-mode

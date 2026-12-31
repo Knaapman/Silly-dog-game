@@ -6,7 +6,6 @@ import { useJourney } from '../game/islands/journey';
 import { players } from '../game/runtime';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
-import { canEnter, canFastTravel, useCampaign, whyLocked } from '../game/campaign/state';
 import { districtGates } from '../game/lands/gates';
 import { titleFor } from '../game/sky/state';
 import { unfinishedRounds } from '../game/play/ParkEvents';
@@ -178,7 +177,6 @@ function Landmark({ id }: { id: number }) {
   }
 }
 export function WalkingMap({ back }: { back: () => void }) {
-  useCampaign(s => s.chapter);
   const anchor = useJourney((s) => s.island),
     a = anchor !== null && anchor < 0 ? zone(anchor) : null;
   const uid = useId();
@@ -263,22 +261,13 @@ export function WalkingMap({ back }: { back: () => void }) {
           {zones.map((b) => (
             <g key={b.id} transform={`translate(${east(b.x)} ${south(b.z)})`}>
               <ellipse cy="12" rx="50" ry="9" fill="#3c6547" opacity=".24" />
-              <g opacity={canEnter(b.id) ? 1 : .45}><Landmark id={b.id} /></g>
+              <Landmark id={b.id} />
               <text y="41" textAnchor="middle" fill={ink} fontSize={23} stroke={cream} strokeWidth={7} paintOrder="stroke">
                 {b.name}
               </text>
-              {!canFastTravel(b.id) && <text y="61" fontSize="16" textAnchor="middle" fill={ink}
-                stroke={cream} strokeWidth={4} paintOrder="stroke">{canEnter(b.id) ? 'Eerst wandelen' : whyLocked(b.id)}</text>}
-              {!canEnter(b.id) && (
-                <g transform="translate(48 -35)">
-                  <path d="M-7 0V-8a7 7 0 0 1 14 0V0" fill="none" stroke={ink} strokeWidth="5" />
-                  <rect x="-12" y="-4" width="24" height="19" rx="4" fill="#ffcf40" stroke={ink} strokeWidth="3" />
-                  <circle cy="5" r="3" fill={ink} />
-                </g>
-              )}
             </g>
           ))}
-          {districtGates.filter(g => canEnter(g.to)).map(g => (
+          {districtGates.map(g => (
             <g key={g.to} transform={`translate(${east(g.x)} ${south(g.z)})`}>
               <title>{titleFor(g.to)}</title>
               <circle r="10" fill="#6040ac" stroke={cream} strokeWidth="2"/>
@@ -299,7 +288,6 @@ export function WalkingMap({ back }: { back: () => void }) {
             ‹ Terug
           </text>
           {unfinishedRounds().map(({ id, place }) => {
-            if (!canEnter(place.id)) return null;
             const area = zone(place.id);
             return (
               <g key={id} data-unfinished={id}>

@@ -4,7 +4,7 @@ import { gates } from '../src/game/lands/gates';
 import { Game } from './game';
 async function park(page: Page, unlock = true) {
   const g = new Game(page);
-  await page.goto('/?test=1&fixture=complete');
+  await page.goto('/?test=1');
   await page.waitForFunction(
     () => !!(window as any).__silly?.scene?.getObjectByName('World De buurt') && typeof (window as any).__silly?.step === 'function'
   );
@@ -27,7 +27,7 @@ async function park(page: Page, unlock = true) {
 test('walk through every window, turn back through its partner, never change the map anchor', async ({ page }) => {
   const g = await park(page);
   for (const gate of gates.filter((d) => d.to !== -1)) {
-    await g.teleport(0, gate.x, 1, gate.z + 2.35);
+    await g.teleport(0, gate.x - 1.37, 1, gate.z + 2.35);
     await g.seconds(0.2);
     await g.seconds(0.45);
     await g.hold('KeyW', 0.49);
@@ -48,7 +48,7 @@ test('a live view, one traveller and one child who keeps playing, with cameras o
   const g = await park(page);
   const d = gates.find((d) => d.to === -8)!;
   await g.join('kb2');
-  await g.teleport(0, d.x, 1, d.z + 2);
+  await g.teleport(0, d.x - 1.37, 1, d.z + 2);
   await g.teleport(1, d.x + 4, 1, d.z + 2);
   await g.seconds(0.4);
   await g.seconds(0.55, true);
@@ -104,7 +104,7 @@ test('three gold diamonds, a secret, personal checkpoints and a saved finish', a
   const d = gates.find((k) => k.to === -9)!;
   await g.join('kb2');
   await g.teleport(1, hubX, 1, 1);
-  await g.teleport(0, d.x, 1, d.z + 2);
+  await g.teleport(0, d.x - 1.37, 1, d.z + 2);
   await g.seconds(0.5);
   await g.hold('KeyW', 0.45);
   const land = async (x: number, y: number, z: number) => {
@@ -200,7 +200,7 @@ test('high tide, a runaway cart and a rotating hand send the player back safely'
     [-8, -0.4, -19, 5.3]
   ]) {
     const d = gates.find((k) => k.to === id)!;
-    await g.teleport(0, d.x, 1, d.z + 2);
+    await g.teleport(0, d.x - 1.37, 1, d.z + 2);
     await g.seconds(0.35);
     await g.hold('KeyW', 0.46);
     await g.teleport(0, d.exitX + x, 1, z);

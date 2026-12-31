@@ -20,7 +20,11 @@ const photos = (g: Game, slot = 0) => g.page.evaluate((i) => (window as any).__s
 test('Adopt a pet, furnish the house and build a treehouse together', async ({ page }) => {
   const g = new Game(page);
   await start(g);
-  await call(g, -10, -12);
+  // The heart offers all three companions even with an empty photo album.
+  for (const kind of [1,2,3,0,1]) {
+    await call(g, -10, -12);
+    expect(await page.evaluate(() => (window as any).__silly.runtime.debugInfo.home.pets[0])).toBe(kind);
+  }
   await call(g, -11.9, -10);
   await g.join('kb2');
   await g.teleport(1, -23, 1, -10);

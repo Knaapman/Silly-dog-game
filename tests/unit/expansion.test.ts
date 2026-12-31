@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import type { PlayerRuntime } from '../../src/game/runtime';
-import { collect, cycle, gifts, readStreet, reef, resetStreet, underwater, useStreet } from '../../src/game/expansion/keepsakes';
+import { collect, cycle, readStreet, reef, resetStreet, underwater, useStreet } from '../../src/game/expansion/keepsakes';
 import { pedalSpeed, pedalling } from '../../src/game/expansion/pedals';
 import { cave, linePoint, planks, village, zipFrom, zipTo } from '../../src/game/expansion/woodland-art';
 import { streetArt, terrace } from '../../src/game/expansion/village-art';
@@ -10,25 +10,25 @@ import { location } from '../../src/game/worldspace';
 afterEach(resetStreet);
 
 it('keeps rooms, clothing and car paint personal across reloads, handles invalid indexes', () => {
-  expect(cycle(1,'outfit',0)).toBe(0);
-  expect(cycle(1,'outfit',1)).toBe(1);
-  expect(cycle(1,'outfit',1)).toBe(0);
-  cycle(1,'chair',0);
-  cycle(1,'paint',2);
-  cycle(3,'toy',12);
+  expect(Array.from({length:5},()=>cycle(1,'outfit'))).toEqual([1,2,3,4,0]);
+  expect(Array.from({length:3},()=>cycle(1,'car'))).toEqual([0,1,2]);
+  expect(Array.from({length:3},()=>cycle(1,'toy'))).toEqual([1,2,0]);
+  expect(Array.from({length:4},()=>cycle(1,'tree'))).toEqual([2,3,0,1]);
+  cycle(1,'chair');
+  cycle(1,'paint');
+  cycle(1,'car');
+  cycle(3,'toy');
   const raw = JSON.parse(JSON.stringify(useStreet.getState()));
   expect(readStreet(raw)).toEqual(useStreet.getState());
-  expect(raw.rooms[1]).toMatchObject({chair:1,paint:2});
-  expect(raw.rooms[0]).toMatchObject({chair:0,paint:0,toy:0});
+  expect(raw.rooms[1]).toMatchObject({chair:1,paint:2,car:0});
+  expect(raw.rooms[0]).toMatchObject({chair:0,paint:0,toy:0,car:2});
   expect(raw.rooms[3].toy).toBe(1);
   raw.rooms[1].outfit = 'abc';
   raw.rooms[2].paint = 10;
   expect(readStreet(raw).rooms[1].outfit).toBe(0);
   expect(readStreet(raw).rooms[2].paint).toBe(2);
-  expect(gifts(1).garage).toBe(false);
-  expect(gifts(2).garage).toBe(true);
-  expect(gifts(3).pool).toBe(true);
-  expect(gifts(15)).toMatchObject({outfits:4,car:2,toys:3});
+  delete raw.rooms[1].car;
+  expect(readStreet(raw).rooms[1].car).toBe(2);
 });
 
 it('does not duplicate a fish when two children call at once', () => {
@@ -68,7 +68,7 @@ it('keeps the zipline in Springbos and both bridge landings at deck height', () 
 });
 
 it('batches the village and forest scenery into bounded meshes', () => {
-  for(const geo of [streetArt(),terrace('#ff4356',4,true,true),village(true),cave(7)]) {
+  for(const geo of [streetArt(),terrace('#ff4356'),village(true),cave(7)]) {
     geo.computeBoundingSphere();
     expect(geo.boundingSphere!.radius).toBeLessThan(42);
     expect(geo.attributes.position.count).toBeLessThan(40000);

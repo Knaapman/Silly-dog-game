@@ -20,51 +20,38 @@ describe('Het Grote Parkfeest',()=>{
     expect(new Set(activities.map(q=>q.id)).size).toBe(57);
     expect(activities.every(q=>labels.has(label(q.id)))).toBe(true);
     expect(activities.filter(q=>q.kind==='extra').every(q=>q.steps.length===9)).toBe(true);
-    expect(startQuest(0,'chick')).toBe(false);
-    for(const [i,areas] of chapters.entries()){
-      expect(get().chapter).toBe(i+1);
-      expect(available(finales[i])).toBe(false);
-      for(const q of activities.filter(q=>available(q.id))) expect(q.steps.every(step=>canEnter(step.area))).toBe(true);
-      for(const area of areas)for(const q of localQuests.get(area)!.slice(0,3))finish(q.id);
-      expect(available(finales[i])).toBe(true);
-      finish(finales[i]);
+    expect(get().done).toEqual([]);
+    expect(startQuest(0,'unknown')).toBe(false);
+    for(const q of activities){
+      expect(available(q.id)).toBe(true);
+      expect(q.steps.every(step=>canEnter(step.area))).toBe(true);
+    }
+    for(const q of [...activities].reverse()){
+      finish(q.id);
       expect(restoreCampaign(get())).toEqual(get());
     }
     expect(get().chapter).toBe(6);
-    expect(activities.every(q=>available(q.id))).toBe(true);
-    expect(get().done).toHaveLength(32);
-    for(const q of activities) if(!get().done.includes(q.id))finish(q.id);
     expect(get().done).toHaveLength(57);
     expect(get().rail).toBe(9);
     expect(restoreCampaign(get())).toEqual(get());
   });
-  it('accepts each of ten distinct triples per area, ignores repeat wins and shares doors across four slots',()=>{
-    for(const [i,areas] of chapters.entries()){
-      for(const area of areas){
-        const ids=localQuests.get(area)!.map(q=>q.id);
-        expect(ids.length).toBe(5);
-        for(let mask=0;mask<32;mask++){
-          const done=activities.filter(q=>q.area!==area||q.kind!=='local').map(q=>q.id);
-          const picked=ids.filter((_,bit)=>mask&(1<<bit));
-          const result=restoreCampaign({done:[...done,...picked,...picked]});
-          expect(result.chapter).toBe(picked.length>=3?6:i+1);
-        }
-      }
+  it('records only actual wins, even for later finales or world adventures played first',()=>{
+    for(const id of [...finales,'train','concert']){
+      const saved=restoreCampaign({done:[id,id]});
+      expect(saved.done).toEqual([id]);
+      expect(saved.chapter).toBe(finales.includes(id)?2:1);
     }
     for(let i=0;i<4;i++) finish('post',i);
     expect(get().done).toEqual(['post']);
     expect(get().players.every(p=>p.earned.includes('post'))).toBe(true);
   });
-  it('protects all 81 origin/destination pairs, including before the first visit',()=>{
-    for(let i=1;i<=6;i++){
-      const before=activities.filter(q=>q.kind==='local'||finales.indexOf(q.id)>=0&&finales.indexOf(q.id)<i-1).map(q=>q.id);
-      useCampaign.setState(restoreCampaign({done:before}));
-      const open=chapters.slice(0,i).flat();
-      expect(districts.filter(canEnter)).toEqual(open);
-      expect(districts.filter(canFastTravel)).toEqual([-1]);
-      for(const a of districts) noteVisit(a);
-      for(const a of districts)for(const b of districts)expect(canEnter(a)&&canFastTravel(b)).toBe(open.includes(a)&&open.includes(b));
-    }
+  it('permits all 81 origin/destination pairs before the first visit and records only visits',()=>{
+    expect(get().visited).toEqual([-1]);
+    for(const a of districts) for(const b of districts) expect(canEnter(a)&&canFastTravel(b)).toBe(true);
+    expect(canEnter(999)).toBe(false);
+    for(const a of districts) {noteVisit(a);noteVisit(a);}
+    expect(get().visited).toEqual(districts);
+    expect(get().done).toEqual([]);
   });
   it('keeps individual checkpoints, resumes paused stages and prevents stale rewards',()=>{
     expect(startQuest(0,'post')).toBe(true);
@@ -120,9 +107,9 @@ describe('Het Grote Parkfeest',()=>{
     expect(p.song).toEqual(picks.slice().reverse());
     expect(get().players[0].song).toEqual([]);
   });
-  it('recovers malformed progress without allowing locked zones or erasing valid projects',()=>{
+  it('recovers malformed progress and keeps valid out-of-order projects',()=>{
     const data={chapter:6,visited:[-2,999,-7],done:['post','post','feast','bad'],players:[{active:'train',earned:['post','bad'],progress:{post:-1,train:5},robot:[2]}]};
-    expect(restoreCampaign(data as any)).toMatchObject({chapter:1,visited:[-1,-7],done:['post'],rail:0});
-    expect(restoreCampaign(data as any).players[0]).toEqual({active:null,progress:{},earned:['post'],robot:[],song:[]});
+    expect(restoreCampaign(data as any)).toMatchObject({chapter:2,visited:[-1,-7,-2],done:['post','feast'],rail:3});
+    expect(restoreCampaign(data as any).players[0]).toEqual({active:'train',progress:{train:5},earned:['post'],robot:[],song:[]});
   });
 });

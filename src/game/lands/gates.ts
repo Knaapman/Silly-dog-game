@@ -5,7 +5,8 @@ export type Doorway = { x: number; z: number; to: number; exitX: number; exitZ: 
 export const gates: Doorway[] = [];
 // The ground entrances are separate from Wolkenhaven. A gate id identifies
 // a course, and its origin decides whether the return goes to a park or hub.
-const doors: Record<number, Vec2> = { [-9]: [149, 123], [-7]: [99, -19], [-5]: [38, 84], [-8]: [150, -91] };
+// Keep all three lanes clear of the pirate deck and the apple trees.
+const doors: Record<number, Vec2> = { [-9]: [149, 123], [-7]: [99, -8], [-5]: [38, 82], [-8]: [150, -91] };
 export const districtGates: Doorway[] = adventures.map(({ id, x }) => ({
   x: doors[id][0], z: doors[id][1], to: id, exitX: x, exitZ: 3, aimX: x, aimZ: -12
 }));

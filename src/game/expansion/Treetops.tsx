@@ -48,11 +48,11 @@ function release(p:PlayerRuntime,s:Ride) {
 }
 
 export function Treetops() {
-  const done=useCampaign(s=>s.done.includes('treehouse'));
+  const building=useCampaign(s=>!s.done.includes('treehouse') && s.players.some(p=>p.active==='treehouse'));
   const allLit=useCampaign(s=>s.done.includes('cave'));
   const mask=useStreet(s=>s.gems);
   const sight=useForestSight();
-  const village=useMemo(()=>art.village(done),[done]);
+  const village=useMemo(()=>art.village(!building),[building]);
   const hall=useMemo(()=>art.cave(allLit?7:mask),[mask,allLit]);
   const vixen=useMemo(fox,[]);
   const pulley=useMemo(art.pulley,[]);
@@ -120,13 +120,11 @@ export function Treetops() {
     if (p.position.y>5.85 && p.position.y<8.5 && near(p,-13,-18,1.89))
       return {icon:'🪢',hint:'Zoef!',run:()=>start(p)};
     if(p.position.y>4.06 && p.position.y<6.45) {
-      if(near(p,-26,23,2.43)) return done
-        ? {icon:'🚩',hint:'Kies vlag',run() {
-          cycle(p.slot,'tree',0);
+      if(near(p,-26,23,2.43)) return {icon:'🚩',hint:'Kies vlag',run() {
+          cycle(p.slot,'tree');
           playBoing(p.position);
           emit('star',p.position,{count:9,up:3});
-        }}
-        : {icon:'🛖',hint:'Boomhut',key:'free'};
+        }};
       if(near(p,-39.5,23,2.66)) return {icon:'🦊',hint:'Dans mee',run() {
         state.bounce=gameClock.time+3;
         p.hop(8);
@@ -148,7 +146,7 @@ export function Treetops() {
   }
   return <group name="Vossendorp">
     <Piece geo={village} sight={sight} name="Boomburen"/>
-    {done && slots.map(slot=><Pennant slot={slot} key={slot}/>)}
+    {slots.map(slot=><Pennant slot={slot} key={slot}/>)}
     <Piece geo={hall} sight={sight} name="Echogrot"/>
     <group ref={foxes}>{[-1,0,1].map(i=>
       <group key={i} position={[-39.5+i*1.46,4.09,21.92]} scale={i===0?.91:.58}>

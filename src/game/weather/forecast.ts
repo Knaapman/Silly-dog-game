@@ -1,6 +1,5 @@
 import type { useRapier } from '@react-three/rapier';
 import { playBoing, playTwinkle, playWhoosh, playXylo } from '../audio';
-import { canEnter } from '../campaign/state';
 import { gameNow } from '../clock';
 import { burstConfetti, emit } from '../fx';
 import { playing } from '../play/Interactions';
@@ -9,7 +8,7 @@ import { club, earnTrophy } from '../play/club-rewards';
 import { places } from '../play/park-rounds';
 import { canBoard, players, vehicleOf, type PlayerRuntime } from '../runtime';
 import { useSky } from '../sky/state';
-import { distanceToZone, location, onLand, zone, zones, type Spot } from '../worldspace';
+import { location, onLand, type Spot } from '../worldspace';
 import { spectrum } from './weather-art';
 
 type Physics = ReturnType<typeof useRapier>;
@@ -102,13 +101,9 @@ export class Forecast {
 
   private makePatch(p: Spot, { world, rapier }: Physics) {
     const shape = new rapier.Cylinder(1.8, 2.92);
-    const origin = zone(this.anchor);
     for (const [dx, dz] of offsets) {
       const x = p.x + dx, z = p.z + dz, here = location(this.anchor, { x, z });
       if (!onLand(this.anchor, { x, z }, -4)) continue;
-      // The physics query only checks the immediate footprint. Leave space
-      // for a run-up and for the entire rainbow in front of a locked hedge.
-      if (zones.some(b => distanceToZone(x + origin.x, z + origin.z, b) < 10 && !canEnter(b.id))) continue;
       if (here.id === -1 && Math.abs(here.x - club.x) < 13 && Math.abs(here.z - club.z) < 12) continue;
       if (invitations.some(q => q.id === here.id && distance(q, here) < 5.5)) continue;
       if (world.intersectionWithShape({ x, y: 2.1, z }, upright, shape,

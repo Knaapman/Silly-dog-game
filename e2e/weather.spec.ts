@@ -95,7 +95,7 @@ test('rain uses the village mud and pond for paw prints and a rainbow rewards a 
   g.expectNoErrors();
 });
 
-test('a fresh park keeps all weather games clear of the locked mountain hedge', async ({ page }, info) => {
+test('weather games still work across the open mountain path in free play', async ({ page }, info) => {
   const g = new Game(page);
   await arrive(g, true);
   const mountain = zone(-6);
@@ -103,13 +103,12 @@ test('a fresh park keeps all weather games clear of the locked mountain hedge', 
   await g.teleport(0, mountain.x, 1, edge + 1.25);
   await g.seconds(1);
   expect((await g.player()).z).toBeCloseTo(edge + 1.25, 0);
-  for (const sky of ['rain', 'rainbow', 'wind', 'snow']) await next(g, sky, false);
-  await g.screenshot(info.outputPath('hedge.png'));
-  await g.teleport(0, mountain.x, 1, edge + 11);
+  for (const sky of ['rain', 'rainbow', 'wind', 'snow']) await next(g, sky);
+  await g.screenshot(info.outputPath('mountain-path.png'));
+  await g.teleport(0, mountain.x, 1, edge - 5);
   await g.seconds(2);
-  const spots = (await read(g))!.spots as { x: number; z: number }[];
-  expect(spots.length).toBeGreaterThan(0);
-  for (const patch of spots) expect(patch.z - edge).toBeGreaterThanOrEqual(10);
+  expect((await g.player()).z).toBeLessThan(edge);
+  expect((await read(g))!.spots.length).toBeGreaterThan(0);
   g.expectNoErrors();
 });
 

@@ -24,7 +24,7 @@ export function TitleScreen({ onPlay, fresh }: { onPlay: () => void; fresh: bool
   const pads = usePadCount();
   return (
     <div className="welcome absolute inset-0 z-30">
-      {fresh && <div role="status" className="fresh-park">Nieuw spel · Hoofdstuk 1</div>}
+      {fresh && <div role="status" className="fresh-park">Nieuw spel · Vrij spelen</div>}
       <div className="welcome-content">
         <h1 aria-label="Silly Park">
           <span>SILLY</span>

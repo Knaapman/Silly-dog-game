@@ -60,8 +60,7 @@ function decorate(p: PlayerRuntime, s: Station, adopt: Adopt) {
     }
     room.photo = next;
   } else {
-    const count = useBook.getState().personal[slot].length;
-    room[s.item] = nextItem(s.item, room[s.item], count);
+    room[s.item] = nextItem(s.item, room[s.item]);
   }
   keepRoom(slot, room);
   discover('decor', slot);
@@ -111,8 +110,7 @@ function Picture({ id, slot }: { id: Bedroom['photo']; slot: number }) {
 function Room({ slot, room, sign, adopt }: { slot: number; room: Bedroom; sign: T.BufferGeometry; adopt: Adopt }) {
   const x = roomX[slot];
   const theme = art.themeFor(slot, room.paint);
-  const finds = useBook((state) => Math.min(12, state.personal[slot].length));
-  const floor = useMemo(() => art.floor(slot, theme, finds), [slot, theme, finds]);
+  const floor = useMemo(() => art.floor(slot, theme), [slot, theme]);
   const wall = useMemo(() => art.wall(theme, slot), [slot, theme]);
   const bunk = useMemo(() => bed(slot, theme), [slot, theme]);
   const plush = useMemo(() => art.plush(room.plush, slot), [slot, room.plush]);

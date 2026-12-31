@@ -260,11 +260,11 @@ function Constellation({anchor}:{anchor:number}) {
   </group>;
 }
 
-export function Projects({anchor,done,chapter}:{anchor:number;done:string[];chapter:number}) {
+export function Projects({anchor}:{anchor:number}) {
   return <>
-    {(chapter>=3 || done.includes('bridge')) && <Bridge/>}
-    {(chapter>=4 || done.includes('lift')) && <Ride anchor={anchor} lift/>}
-    {(chapter>=5 || done.includes('song')) && <Ride anchor={anchor} lift={false}/>}
-    {(chapter>=6 || done.includes('stars')) && <Constellation anchor={anchor}/>}
+    <Bridge/>
+    <Ride anchor={anchor} lift/>
+    <Ride anchor={anchor} lift={false}/>
+    <Constellation anchor={anchor}/>
   </>;
 }

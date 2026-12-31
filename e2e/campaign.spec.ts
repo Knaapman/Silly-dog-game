@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {Game} from './game';
-import {byId, chapters, finales} from '../src/game/campaign/catalog';
+import {byId, finales} from '../src/game/campaign/catalog';
 import {zone} from '../src/game/worldspace';
 
 async function village(g:Game) {
@@ -20,6 +20,9 @@ test('a fresh park offers a real letter, three aligned blocks and a delivery, on
   const g=new Game(page);
   await village(g);
   expect((await read(g)).chapter).toBe(1);
+  await stand(g,0,0);
+  await expect(page.getByTestId('parkquest-0')).toHaveCount(0);
+  expect(await page.evaluate(()=>(window as any).__silly.scene.getObjectByName('Parkfeest 0').visible)).toBe(false);
   await stand(g,5,13);
   await g.screenshot(info.outputPath('letter.png'));
   expect((await target(g)).id).toBe('post');
@@ -65,15 +68,9 @@ test('two separate tasks and a paused checkpoint survive switching the active ad
   g.expectNoErrors();
 });
 
-test('the first finale really opens two new districts and no other chapter',async({page})=>{
+test('a fresh player can start with a finale and then switch freely',async({page})=>{
   const g=new Game(page);await village(g);
-  const started=await page.evaluate(()=>{
-    const api=(window as any).__silly;
-    const early=api.startQuest(0,'bear');
-    api.useCampaign.setState({done:['post','cart','vet','lambs','harvest','tractor','boat','dive','castle']});
-    return [early,api.startQuest(0,'bear')];
-  });
-  expect(started).toEqual([false,true]);
+  expect(await page.evaluate(()=>(window as any).__silly.startQuest(0,'bear'))).toBe(true);
   await stand(g,-8.5,21);await g.tap('KeyR');
   for(const [x,z] of [[-9,14],[-5,17],[-1,14]]){
     await stand(g,x,z+110);
@@ -82,15 +79,14 @@ test('the first finale really opens two new districts and no other chapter',asyn
   }
   await stand(g,-8.5,21);await g.tap('KeyR');await g.seconds(.25);
   expect((await read(g)).chapter).toBe(2);
-  expect(await page.evaluate(()=>['zip','robot','sled','lights'].map(id=>(window as any).__silly.startQuest(0,id)))).toEqual([true,true,false,false]);
+  expect(await page.evaluate(()=>['zip','robot','sled','lights'].map(id=>(window as any).__silly.startQuest(0,id)))).toEqual([true,true,true,true]);
   g.expectNoErrors();
 });
 
-test('children light the stage, play music and fire the last rocket to reach the seven adventures', async({page},info)=>{
+test('children light the stage, play music and fire the last rocket without needing any previous wins', async({page},info)=>{
   const g=new Game(page);await village(g);
   await page.evaluate(()=>{
     const api=(window as any).__silly;
-    api.useCampaign.setState({chapter:5,done:api.activities.filter((q:any)=>q.kind!=='extra'&&q.id!=='feast').map((q:any)=>q.id)});
     api.startQuest(0,'feast');
     const players=api.useCampaign.getState().players.slice();
     players[0]={...players[0],progress:{feast:2}};
@@ -98,12 +94,12 @@ test('children light the stage, play music and fire the last rocket to reach the
   });
   for (const x of [-38,-34,-30]){await stand(g,x,19);await g.tap('KeyR');await g.seconds(.2);}
   await g.screenshot(info.outputPath('parkfeest.png'));
-  expect((await read(g)).chapter).toBe(6);
+  expect((await read(g)).done).toEqual(['feast']);
   expect(await page.evaluate(()=> (window as any).__silly.startQuest(0,'train'))).toBe(true);
   g.expectNoErrors();
 });
 
-test('one child accepts and plays all five finales in order, starting at each invitation',async({page})=>{
+test('one child can play all five finales on foot in reverse order without stars',async({page})=>{
   const g=new Game(page);
   await village(g);
   async function visit(area:number,x:number,z:number,y=.95,wait=.6) {
@@ -114,15 +110,8 @@ test('one child accepts and plays all five finales in order, starting at each in
     await g.tap('KeyR');
     await g.seconds(.25);
   }
-  for(const [i,areas] of chapters.entries()){
-    // Supply just this chapter's prerequisite stars. Enter each finale on foot
-    // and use the actual inputs, including the double jump in the chick quest.
-    await page.evaluate(areas=>{
-      const api=(window as any).__silly, s=api.useCampaign.getState();
-      const stars=areas.flatMap(a=>api.activities.filter((q:any)=>q.kind==='local'&&q.area===a).slice(0,3).map((q:any)=>q.id));
-      api.useCampaign.setState({done:[...s.done,...stars]});
-    },areas);
-    const id=finales[i],spot=byId.get(id)!.steps[0];
+  for(const [i,id] of [...finales].reverse().entries()){
+    const spot=byId.get(id)!.steps[0];
     await visit(spot.area,0,0);
     await visit(spot.area,spot.x,spot.z,1,3.3);
     await call();

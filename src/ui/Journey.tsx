@@ -83,9 +83,8 @@ export function IslandMap({ onBack }: { onBack: () => void }) {
     won ? Math.min((island ?? 0) + 1, ISLANDS.length) : island !== null && island >= 0 ? island : resumeIsland()
   );
   const cursor = useRef(focus);
-  const cleared = passport.cleared;
+  const cleared = passport.completed.length;
   const select = (i: number) => {
-    if (i > cleared && i < ISLANDS.length) return;
     if (i === ISLANDS.length + 1) return close(false);
     if (i === ISLANDS.length) return travel('home');
     islandHop(i);
@@ -95,14 +94,13 @@ export function IslandMap({ onBack }: { onBack: () => void }) {
       if (dir === 'map') return onBack();
       if (dir === 'back') return onBack();
       if (dir === 'confirm') return select(cursor.current);
-      const n = Math.min(cleared + 1, ISLANDS.length);
       const last = ISLANDS.length;
       const bonus = won ? last + 1 : last;
       const i = cursor.current;
       if (dir === 'down' || dir === 'up') cursor.current = i >= last ? 0 : bonus;
       else if (i === bonus && won) cursor.current = dir === 'right' ? 0 : last;
-      else if (dir === 'right') cursor.current = i === last ? (won ? bonus : 0) : i === n - 1 ? last : i + 1;
-      else cursor.current = i === last ? n - 1 : i === 0 ? bonus : i - 1;
+      else if (dir === 'right') cursor.current = i === last ? (won ? bonus : 0) : i + 1;
+      else cursor.current = i === 0 ? bonus : i - 1;
       setFocus(cursor.current);
     };
     const off = onUiNav(nav);
@@ -122,7 +120,7 @@ export function IslandMap({ onBack }: { onBack: () => void }) {
       off();
       window.removeEventListener('keydown', key, true);
     };
-  }, [close, island, won, cleared, onBack]);
+  }, [close, island, won, onBack]);
   return (
     <div className="map-overlay" role="dialog" aria-modal="true" aria-label="Speeleilanden" onClick={() => close(false)}>
       <section className="passport" onClick={(e) => e.stopPropagation()}>
@@ -143,9 +141,9 @@ export function IslandMap({ onBack }: { onBack: () => void }) {
         </h2>
         <div className="postcards">
           {ISLANDS.map((def, i) => (
-            <button key={i} disabled={i > cleared} data-focus={focus === i} onClick={() => select(i)}>
+            <button key={i} data-focus={focus === i} onClick={() => select(i)}>
               <Postcard i={i} />
-              <b className="emoji">{passport.bonus.includes(i) ? '🏆' : i < cleared ? '⭐' : i > cleared ? '🔒' : def.icon}</b>
+              <b className="emoji">{passport.bonus.includes(i) ? '🏆' : passport.completed.includes(i) ? '⭐' : def.icon}</b>
               {def.name}
             </button>
           ))}

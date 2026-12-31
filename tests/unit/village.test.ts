@@ -28,10 +28,13 @@ test('rejects unknown pages, duplicates and corrupt data', () => {
   expect(readFinds(null)).toEqual([]);
   expect(readFinds(['wake', 'wake', 4, '__proto__', 'cat', 'xxx', null])).toEqual(['wake', 'cat']);
 });
-test('Six discoveries leave the moon closed until its chapter, with travel after the first visit. Changing regions does not clear the old islands or award twice.', () => {
+test('a visit to Dromenland before the first photo preserves island pickups and later rewards', () => {
   const journey = useJourney.getState;
   journey().visit(0);
   journey().find(1);
+  expect(canEnter(DREAM)).toBe(true);
+  journey().visit(DREAM);
+  expect(journey().island).toBe(DREAM);
   journey().visit(VILLAGE);
   expect(journey().win()).toBe(false);
   expect(journey().find(0)).toBe(false);
@@ -42,14 +45,7 @@ test('Six discoveries leave the moon closed until its chapter, with travel after
   discover('dig', 0);
   discover('cart', 0);
   discover('mud', 0);
-  journey().visit(DREAM);
-  expect(journey().island).toBe(VILLAGE);
   discover('cat', 0);
-  expect(canEnter(DREAM)).toBe(false);
-  useCampaign.setState({ chapter: 5 });
-  expect(canEnter(DREAM)).toBe(true);
-  journey().visit(DREAM);
-  expect(journey().island).toBe(VILLAGE);
   noteVisit(DREAM);
   expect(JSON.parse(saved.get('silly-park:village:v1')!)).toEqual(['ducks', 'farm', 'dig', 'cart', 'mud', 'cat']);
   expect(useProgress.getState().starsEver).toBe(2);

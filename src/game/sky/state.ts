@@ -16,8 +16,7 @@ export const levels = [1, 2, 3] as const;
 export const scoreKey = (id: number, level: number) => id - (level - 1) * 10;
 export const levelX = (x: number, level: number) => x + (level - 1) * 1200;
 export const levelAt = (x: number) => (x >= 3150 ? 3 : x >= 1950 ? 2 : 1);
-export const laneFor = (dx: number, count: number) => Math.min(count, Math.max(1, 1 + Math.floor(((dx + 2.06) * count) / 4.12)));
-export const unlocked = (scores: Scores, id: number) => (scores[scoreKey(id, 2)] ? 3 : scores[id] ? 2 : 1);
+export const laneFor = (dx: number) => Math.min(levels.length, Math.max(1, 1 + Math.floor(((dx + 2.06) * levels.length) / 4.12)));
 export function skyAt(x: number) {
   if (x < 500) return;
   return Math.abs(x - hubX) < 50 ? -1 : adventures.find((a) => Math.abs(levelX(a.x, levelAt(x)) - x) < 50)?.id;

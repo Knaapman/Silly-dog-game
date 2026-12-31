@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextItem, nextPicture, readRoom, roomStation, roomX, roomZ, stations, unlocks } from '../../src/game/village/bedroom-plan';
+import { nextItem, nextPicture, readRoom, roomStation, roomX, roomZ, stations, choices } from '../../src/game/village/bedroom-plan';
 
 describe('Personal bedrooms', () => {
   it('accepts a saved selection without retaining bad fields or a duplicate photograph', () => {
@@ -16,16 +16,13 @@ describe('Personal bedrooms', () => {
     expect(readRoom({ photo: 'ducks' }).photo).toBe('ducks');
     expect(readRoom({ photo: 'memory:1:egg' }).photo).toBeNull();
   });
-  it('offers two items immediately and earns the rest without losing the starter items', () => {
+  it('cycles through all room decorations on the first visit', () => {
+    expect(choices).toEqual({paint:4, plush:5, furniture:4});
     for (const item of ['paint', 'plush', 'furniture'] as const) {
-      expect(nextItem(item, 0, 0)).toBe(1);
-      expect(nextItem(item, 1, 0)).toBe(0);
-      for (const [index, count] of unlocks[item].entries()) {
-        if (index < 2) continue;
-        expect(nextItem(item, index - 1, count - 1)).toBe(0);
-        expect(nextItem(item, index - 1, count)).toBe(index);
+      for (let index = 1; index < choices[item]; index++) {
+        expect(nextItem(item, index - 1)).toBe(index);
       }
-      expect(nextItem(item, unlocks[item].length - 1, 99)).toBe(0);
+      expect(nextItem(item, choices[item] - 1)).toBe(0);
     }
   });
   it('offers every decoration from the floor only to the matching player', () => {
@@ -46,9 +43,9 @@ it('builds every room and soft toy as one finite, coloured mesh per moving part'
   const { floor, wall, plush, themeFor, signpost } = await import('../../src/game/village/bedroom-art');
   const rooms = roomX.flatMap((_, slot) => {
     const theme = themeFor(slot, 0);
-    return [floor(slot, theme, slot * 4), wall(theme, slot)];
+    return [floor(slot, theme), wall(theme, slot)];
   });
-  for (const model of [signpost(), ...rooms, ...unlocks.plush.map((_, i) => plush(i, 0))]) {
+  for (const model of [signpost(), ...rooms, ...Array.from({ length: choices.plush }, (_, i) => plush(i, 0))]) {
     expect(model.getAttribute('position').count).toBe(model.getAttribute('color').count);
     model.computeBoundingSphere();
     expect(Number.isFinite(model.boundingSphere.radius)).toBe(true);

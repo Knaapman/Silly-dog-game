@@ -17,14 +17,13 @@ import { IslandMap } from './Journey';
 import { loadJson } from '../game/storage';
 import { useGame } from '../game/store';
 import { finds, keepsakes, useBook, type Find } from '../game/village/book';
-import { available, canEnter, canFastTravel, legacyPark, pauseQuest, startQuest, useCampaign, whyLocked } from '../game/campaign/state';
+import { legacyPark, pauseQuest, startQuest, useCampaign } from '../game/campaign/state';
 import { activities, chapters as districts, finales, type ActivityDefinition } from '../game/campaign/catalog';
-import { walkTo } from '../game/lands/access';
 import { requestTrip, returnFromSky } from '../game/player/rescue';
 import { club } from '../game/play/club-rewards';
 import { lift } from '../game/sky/state';
 import { useSettings } from '../game/settings';
-import { districtFor, homeOf, narrate, placeName, places, travel, parkHop } from '../game/village/places';
+import { homeOf, narrate, placeName, places, travel, parkHop } from '../game/village/places';
 import { ParkPostcard, parkCards } from './ParkPostcard';
 import { AlbumIcon, StickerAlbum, PadHint } from './Stickers';
 
@@ -57,15 +56,6 @@ function BookIcon() {
     </svg>
   );
 }
-function Padlock() {
-  return (
-    <svg viewBox="0 0 40 40" width="1.6em" height="1.6em" aria-label="Nog op slot">
-      <path d="M12 20V13a8 8 0 0 1 16 0V22" fill="none" stroke="#fff" strokeWidth="5" />
-      <rect x="6" y="16" width="28" height="21" rx="6" fill="#ffc63f" />
-      <path d="M20 24v6" stroke="#774741" strokeLinecap="round" strokeWidth="5" />
-    </svg>
-  );
-}
 function Mark() {
   return (
     <svg className="stamp" viewBox="0 0 40 40" aria-label="Ontdekt">
@@ -92,11 +82,10 @@ function Memory({ id, owner, full = false }: { id: Find; owner: number | null; f
 
 import { WalkingMap } from './WalkingMap';
 const legacy = [...places.filter((p) => p !== 'forest' && p !== 'carnival' && p !== 'park'), 'wheel', 'park'] as const;
-const parkWorld = ['home', 'yard', 'farm', 'beach', 'winter', 'dino', 'moon', 'forest', 'wheel', 'quests'] as const;
+const parkWorld = ['home', 'yard', 'farm', 'beach', 'winter', 'islands', 'dino', 'moon', 'forest', 'park', 'wheel', 'quests'] as const;
 type Destination = (typeof parkWorld)[number] | (typeof legacy)[number];
 const destinationName = (id: Destination) => (id === 'wheel' ? 'Reuzenrad' : id === 'quests' ? 'Avonturen' : placeName(id));
 const finalStory: Record<string, string> = { story1: 'bear', story2: 'kite', chick: 'chick', beacon: 'lights' };
-const destinationId = (id: Destination, connected: boolean) => id === 'quests' ? null : districtFor(id === 'wheel' ? 'carnival' : id, connected);
 type Panel = 'quests' | 'walk' | 'main' | 'park' | 'islands' | 'trail' | 'stickers' | 'camera';
 const names = ['Kaart', 'Onze foto’s', 'Stickers'];
 const chapters = ['main', 'camera', 'stickers'] as const;
@@ -216,28 +205,27 @@ export function Atlas() {
   const pad = source?.startsWith('pad');
   const keys = pad && source ? labels(padIdOf(source)) : null;
   const opener = kids.find((p) => p.source === source);
-  const [unfinished] = useState(() => unfinishedRounds().filter(r => canFastTravel(r.place.id)));
+  const [unfinished] = useState(() => unfinishedRounds());
   const caller = opener ?? kids[0];
   const slot = caller?.slot ?? 0;
   const split = useSettings(s => s.split);
   const [family, setFamily] = useState(false);
   const independent = connected && kids.length > 1 && split;
   const tripSlot = independent && !family ? slot : undefined;
-  const chapter = useCampaign(s => s.chapter);
   const kid = useCampaign(s => s.players[slot]);
   const sky = useSky(s => s.slots[slot]?.id);
   const adventures = overview.filter(a => a.id !== 'pause' || legacyPark || kid.active === 'bear' || kid.active === 'kite');
   const done = useCampaign(s => s.done);
   // The familiar overview stays on page one. Each district gets its own spread.
-  const pagesOfQuests = districts.flat().filter(canEnter).map(area => {
+  const pagesOfQuests = districts.flat().map(area => {
     const locals = activities.filter(q => q.kind === 'local' && q.area === area);
-    const required = Math.min(3, locals.filter(q => done.includes(q.id)).length);
+    const completed = locals.filter(q => done.includes(q.id)).length;
     const finale = finales[districts.findIndex(areas => areas.includes(area))];
     const finaleCard = activities.find(q => q.id === finale);
-    const cards = finaleCard && available(finale) ? [...locals, finaleCard] : locals;
-    return { title: zone(area).name + ' · ' + required + '/3', area, cards };
+    const cards = finaleCard ? [...locals, finaleCard] : locals;
+    return { title: zone(area).name + ' · ' + completed + '/' + locals.length, area, cards };
   });
-  if (chapter === 6) pagesOfQuests.push({ title: 'Na het parkfeest', area: 0, cards: activities.filter(q => q.kind === 'extra') });
+  pagesOfQuests.push({ title: 'Wereldavonturen', area: 0, cards: activities.filter(q => q.kind === 'extra') });
   const resume = connected && caller ? unfinished : [];
   const returnFocus = useRef(0);
   const [owner, pickOwner] = useState<number | null>(null);
@@ -276,7 +264,8 @@ export function Atlas() {
   const tabsForWalk = world.length + 1;
   const resumeStart = tabsForWalk + 1;
   const portrait = window.matchMedia('(max-aspect-ratio:4/5)').matches;
-  const columns = quests ? (portrait ? 2 : spread?.area ? 3 : 4) : portrait ? 2 : home ? 5 : 4;
+  const columns = home && connected ? (portrait ? 3 : 6)
+    : portrait ? 2 : home ? 5 : quests && spread?.area ? 3 : 4;
   function set(n: number) {
     moved.current = true;
     cursor.current = n;
@@ -287,11 +276,9 @@ export function Atlas() {
     setZoom(null);
     const child = players.get(slot);
     const here = sky ?? (child && location(useJourney.getState().island, child.position).id);
-    const unfinishedExtras = chapter === 6 && pagesOfQuests.some(p => p.area === 0 && p.cards.some(q => !done.includes(q.id)));
     const first = next === 'quests' ? pagesOfQuests.findIndex(p => {
       if (kid.active) return p.cards.some(q => q.id === kid.active);
-      if (chapter === 6) return unfinishedExtras && p.area === 0;
-      return p.area === here;
+      return done.length < activities.length && p.area === here;
     }) + 1 : 0;
     setSheet(first);
     setPanel(next);
@@ -330,20 +317,15 @@ export function Atlas() {
     }
     useGame.getState().setMapOpen(false);
   }
-  const playable = (id: Find) => {
-    const district = districtFor(homeOf(id), connected);
-    return district === null || canEnter(district);
-  };
   const go = (id: Find) => travel(homeOf(id), id, kids.some((k) => k.slot === owner) ? owner : null, false, tripSlot);
   function playQuest(id: string) {
     const child = players.get(slot);
     const paused = kid.active === id;
     if (paused) pauseQuest(slot);
     else if (!startQuest(slot, id)) {
-      narrate(available(id) ? 'Speel eerst samen de andere finale uit.' : 'Help eerst in ieder gebied drie keer.');
+      narrate('Speel samen de andere finale of kies een eigen missie.');
       return;
     }
-    if (child) walkTo.delete(child);
     if (sky && !paused) {
       for (const p of players.values()) if (!p.bot && !p.asleep && (!split || p === child)) returnFromSky(p);
     }
@@ -456,7 +438,7 @@ export function Atlas() {
               : 'Avonturenboek'
             : 'Kaart'
       : home
-        ? destinationName(world[focus]) + '. ' + whyLocked(destinationId(world[focus], connected) ?? -1)
+        ? destinationName(world[focus])
         : quests
           ? spread ? spread.cards[focus].title + '. ' + clue(spread.cards[focus]) : adventures[focus].title + '. ' + adventures[focus].hint
           : park
@@ -707,7 +689,6 @@ export function Atlas() {
               <button
                 key={id}
                 data-quest={id}
-                disabled={finalStory[id] ? !available(finalStory[id]) : id === 'carnival' && !canEnter(-8)}
                 data-place={id === 'carnival' ? id : undefined}
                 data-focus={focus === i}
                 onClick={() => choose(i)}
@@ -719,26 +700,11 @@ export function Atlas() {
                 <b>{title}</b>
                 <span className="quest-route">{route}</span>
                 <span className="quest-clue">
-                  {finalStory[id] && !available(finalStory[id]) ? '🔒 Help 3 keer per gebied'
-                    : id === 'carnival' && !canEnter(-8) ? whyLocked(-8)
-                    : id === 'lift' && crowns > 0 ? `${crowns}/${scores.length} kronen` : hint}
+                  {id === 'lift' && crowns > 0 ? `${crowns}/${scores.length} kronen` : hint}
                 </span>
                 {done && <Mark />}
               </button>
               ))}
-              {spread?.area && spread.cards.length===5 ? (
-                <div className="chapter-goals" aria-label="Naar de finale">
-                  <strong>🔒 {activities.find(q=>q.id===finales[chapter-1])?.title}</strong>
-                  <span>Kies er drie per gebied</span>
-                  {districts[chapter-1].map(area=>{
-                    const count=activities.filter(q=>q.kind==='local'&&q.area===area&&done.includes(q.id)).length;
-                    return <div key={area}>
-                      <span>{zone(area).name}</span>
-                      <b aria-label={Math.min(count,3)+' van 3'}>{'★'.repeat(Math.min(count,3))}<i>{'☆'.repeat(Math.max(0,3-count))}</i></b>
-                    </div>;
-                  })}
-                </div>
-              ) : null}
             </div>
           ) : park ? (
           <div className="destinations park-cards">
@@ -759,17 +725,12 @@ export function Atlas() {
             ))}
           </div>
         ) : home ? (
-          <div className="destinations">
+          <div className="destinations" data-park-map={connected} style={{ gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))' }}>
             {world.map((place, i) => {
-              const id = destinationId(place, connected);
-              const locked = id !== null && !canEnter(id);
-              const sign = id !== null && !canFastTravel(id) ? (
-                <span className="gate-lock">{locked ? <Padlock /> : '👣'}<small>{locked ? whyLocked(id) : 'Loop erheen'}</small></span>
-              ) : null;
               if (place === 'wheel' || place === 'quests')
                 return (
-                  <button key={place} data-place={place} disabled={locked} data-focus={focus === i} onClick={() => choose(i)} onMouseEnter={() => set(i)}>
-                    <span className="postmark">{place === 'wheel' ? <Postmark place="carnival" /> : <ParkPostcard id="trail" />}{sign}</span>
+                  <button key={place} data-place={place} data-focus={focus === i} onClick={() => choose(i)} onMouseEnter={() => set(i)}>
+                    <span className="postmark">{place === 'wheel' ? <Postmark place="carnival" /> : <ParkPostcard id="trail" />}</span>
                     <b>{destinationName(place)}</b>
                   </button>
                 );
@@ -783,13 +744,11 @@ export function Atlas() {
                   data-place={place}
                   data-testid={place === 'home' ? 'home' : undefined}
                   data-focus={focus === i}
-                  disabled={locked}
                   onClick={() => choose(i)}
                   onMouseEnter={() => set(i)}
                 >
                   <span className="postmark">
                     <Postmark place={place} />
-                    {sign}
                   </span>
                   <b>
                     {placeName(place)}
@@ -812,7 +771,6 @@ export function Atlas() {
             {cards.map((id, i) => (
               <button
                 key={id}
-                disabled={!playable(id)}
                 data-find={id}
                 data-found={found.includes(id)}
                 data-focus={focus === i}

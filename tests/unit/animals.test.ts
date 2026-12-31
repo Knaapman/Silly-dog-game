@@ -35,12 +35,12 @@ describe('each player number remembers its animal', () => {
     expect(again.favouriteSpecies(1)).toBe('pig');
   });
 
-  it('falls back when the remembered animal is not in the park (album reset, or junk in storage)', async () => {
+  it('ignores invalid animals but keeps a valid choice even with an empty sticker album', async () => {
     const stickers = ['goal', 'strike', 'bell'];
     const withCat = await loadAnimals({ 'animals:v1': ['cat', 'dragon', 42], 'stickers:v1': stickers });
     expect([0, 1, 2].map(withCat.favouriteSpecies)).toEqual(['cat', 'goat', 'pig']);
     const reset = await loadAnimals({ 'animals:v1': ['cat'] });
-    expect(reset.favouriteSpecies(0)).toBe('dog');
+    expect(reset.favouriteSpecies(0)).toBe('cat');
   });
 });
 

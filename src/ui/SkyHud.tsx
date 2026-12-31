@@ -1,10 +1,9 @@
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
-import { adventures, crowned, levels, scoreKey, unlocked, stars, useSky, type Run } from '../game/sky/state';
+import { adventures, crowned, levels, scoreKey, stars, useSky, type Run } from '../game/sky/state';
 import { routeCue } from '../game/sky/routeCue';
 import { layoutRects, useViews } from '../game/views';
 import { CrownIcon, StarIcon } from './Icons';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
-import { canEnter, useCampaign, whyLocked } from '../game/campaign/state';
 
 function tip({ id, level, checkpoint }: Run) {
   switch (id) {
@@ -51,7 +50,6 @@ function Prize({ secret = false, got, small = false }: { secret?: boolean; got: 
 const pill = 'flex items-center rounded-full bg-[#1b3156]/95 px-2 py-1 text-white shadow-md ring-2 ring-white/90';
 
 function Scoreboard() {
-  useCampaign(s => s.chapter);
   const best = useSky((s) => s.best);
   const crowns = useSky((s) => s.crowns);
   return (
@@ -64,22 +62,21 @@ function Scoreboard() {
           style={{ borderColor: hue }}
         >
           <span className="hidden pt-0.5 text-[13px] @min-[420px]:inline @min-[540px]:text-[15px]">{name}</span>
-          <div className="flex items-center gap-1" aria-label={canEnter(id) ? 'Niveau ' + unlocked(best, id) + ' open' : whyLocked(id)}>
+          <div className="flex items-center gap-1" aria-label="Alle drie niveaus open">
             {levels.map((level) => {
               const count = best[scoreKey(id, level)] ?? 0;
-              const open = canEnter(id) && level <= unlocked(best, id);
               const hasCrown = crowns.includes(scoreKey(id, level));
               return (
                 <span
                   key={level}
                   data-level={level}
-                  className={'flex items-center gap-0.5 text-sm ' + (open ? 'text-white' : 'text-[#bdc8da]')}
+                  className="flex items-center gap-0.5 text-sm text-white"
                 >
                   {hasCrown ? (
                     <span className="inline-flex" aria-label={'Niveau ' + level + ', drie sterren en een kroon'}>
                       <CrownIcon size={19} />
                     </span>
-                  ) : open ? (
+                  ) : (
                     <>
                       <span className="hidden @min-[310px]:inline-flex" aria-label={count + ' van 3 sterren'}>
                         {count}
@@ -87,11 +84,6 @@ function Scoreboard() {
                       </span>
                       <span className="inline-flex @min-[310px]:hidden">{count}</span>
                     </>
-                  ) : (
-                    <svg width="12" height="15" viewBox="0 0 16 20" aria-label={'Niveau ' + level + ' op slot'}>
-                      <rect x="1" width="14" y="8" height="11" rx="3" fill="currentColor" />
-                      <path d="M4 10V6a4 4 0 0 1 8 0V10" stroke="currentColor" strokeWidth="2.4" fill="none" />
-                    </svg>
                   )}
                 </span>
               );

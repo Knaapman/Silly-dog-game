@@ -20,7 +20,6 @@ import { AnimalModel, createRig } from '../player/AnimalModel';
 import { coatOf } from '../coats';
 import { Sculpt } from '../player/sculpt';
 import { discover, useBook,type Find } from './book';
-import { canFastTravel, useCampaign } from '../campaign/state';
 import { goal, homeOf, postman, travel } from './places';
 import { groundHeight } from '../terrain';
 import { hintLayer } from '../views';
@@ -210,8 +209,6 @@ export function PostCat() {
 }
 
 export function WishGate() {
-  const count = useCampaign((s) => Math.min(4, s.chapter - 1));
-  const open = useCampaign(() => canFastTravel(-2));
   const arch = useRef<T.Group>(null);
   const stars = useRef<T.Group>(null);
   useSeeThrough(arch, 0, 18, 3);
@@ -246,8 +243,8 @@ export function WishGate() {
     if (!dt || !stars.current) return;
     const now = gameNow();
     stars.current.rotation.y = Math.sin(now * 0.0014) * 0.06;
-    stars.current.children.forEach((m, i) => (m.rotation.y = i < count ? now * 0.003 + i : 0));
-    if (open && now > next.current) {
+    stars.current.children.forEach((m, i) => (m.rotation.y = now * 0.003 + i));
+    if (now > next.current) {
       next.current = now + 230;
       emit('star', [0, 0.19, 18], {
         count: 2,
@@ -260,7 +257,6 @@ export function WishGate() {
         spread: 1.65
       });
     }
-    if (!open) return;
     for (const p of players.values()) {
       if (walking(p) && Math.hypot(p.position.x, p.position.z - 18) < 1.86 && p.noiseAt > 0 && now - p.noiseAt < 55) {
         burstConfetti([0, 2, 18]);
@@ -278,22 +274,13 @@ export function WishGate() {
       <group ref={stars}>
         {Array.from({ length: 4 }, (_, i) => (
           <mesh key={i} position={[2.78 * Math.cos(0.43 + i * 0.76), 0.44 + 2.78 * Math.sin(0.43 + i * 0.76), 0.27]} geometry={star}>
-            {i < count ? <meshBasicMaterial vertexColors /> : <meshLambertMaterial color="#503179" />}
+            <meshBasicMaterial vertexColors />
           </mesh>
         ))}
       </group>
     </group>
   );
 }
-
-// A brief, individual trail only after a long pause. Never redirect a child
-// who is busy, on a ride, or following a chosen photo.
-const ideas:Record<number,Find[]>={
-  [VILLAGE]:['cart','bounce','wake','ducks','mud','ice','button','cat','adopt','treehouse','firetruck','disco','portrait','egg','bear','water'],
-  [-9]:['forest'],[YARD]:['truck','crane','tower'],[DREAM]:['whale','dream','float'],
-  [lands.farm.id]:['farm','harvest'],[lands.dino.id]:['dino','safari'],
-  [lands.beach.id]:['beach','castle'],[lands.carnival.id]:['carnival','prize'],[lands.winter.id]:['winter','sled']
-};
 
 function localPhotoGoal(target: Find, region: number | null, slot: number) {
   const place = homeOf(target);
@@ -311,44 +298,23 @@ function localPhotoGoal(target: Find, region: number | null, slot: number) {
 function Trail({ slot }: { slot: number }) {
   const node = useRef<T.Group>(null);
   const rounds = useLocalRounds();
-  const idle=useRef({x:0,z:0,since:0,region:null as number|null,idea:null as Find|null});
   useGameFrame(() => {
     const group = node.current;
     if (!group) return;
     const book=useBook.getState();
     const {owner}=book;
-    let target=book.target;
+    const target=book.target;
     const p=players.get(slot), region=active?.id??useJourney.getState().island;
-    const s=idle.current, now=gameNow();
     group.visible=false;
-    if(!p||p.asleep||p.bot||racing.has(p)||useGame.getState().players.find(a=>a.slot===slot)?.picking){s.since=now;return;}
-    if(target||region!==s.region||Math.hypot(p.position.x-s.x,p.position.z-s.z)>.85||p.isLaunched()||now-p.noiseAt<1200||now-p.jumpedAt<900){
-      s.since=now;s.region=region;s.x=p.position.x;s.z=p.position.z;s.idea=null;
-    }
-    // Let a selected photo take precedence. A brief ripple of the existing
-    // trail makes an invitation just outside this child's view discoverable.
-    const round = !target ? rounds.find((e) => e.phase === 'invited' || e.phase === 'active') : undefined;
-    const invitation = round && round.phase === 'invited' && round.age % 16 < 4 && !p.isLaunched() &&
-      round.can(p) && Math.hypot(p.position.x - round.place.x, p.position.z - round.place.z) <= 17;
+    if(!p||p.asleep||p.bot||racing.has(p)||useGame.getState().players.find(a=>a.slot===slot)?.picking)return;
+    const round = !target ? rounds.find(e => e.phase === 'active' && e.trailFor === slot) : undefined;
     // Mobile targets, such as a hat on another child's head, draw their own
     // live pointers. Otherwise lead the map opener back to the play area.
     const returning = round?.phase === 'active' && round.trailFor === slot && !p.isLaunched() && round.can(p) &&
       !['hat', 'bridge', 'bear', 'chick', 'dino'].includes(round.id) &&
       !(round.id === 'lights' && round.helpers.has(slot));
-    if (round && (invitation || returning || round.helpers.has(slot))) {
-      s.since = now;
-      s.idea = null;
-    }
-    if(!target&&region!==null&&ideas[region]){
-       const wait=11500-5000*assistance(slot);
-       if(now-s.since>wait+4200){s.since=now;s.idea=null;}
-       if(now-s.since>wait){
-         s.idea??=ideas[region].find(id=>!book.personal[slot].includes(id))??null;
-         target=s.idea;
-       }
-    }
     if (book.target && owner !== null && owner !== slot) return;
-    const dest = invitation || returning ? [round.place.x, round.place.z] : target && localPhotoGoal(target, region, slot);
+    const dest = returning ? [round.place.x, round.place.z] : target && localPhotoGoal(target, region, slot);
     if (!dest) return;
     const dx = dest[0] - p.position.x,
       dz = dest[1] - p.position.z,

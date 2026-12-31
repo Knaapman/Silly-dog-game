@@ -34,7 +34,7 @@ async function stand(g:Game,x:number,z:number,y=.75) {
   await g.seconds(.49);
 }
 
-test('Pluis moves to the repaired post office and the first gifts work at home', async({page},info)=>{
+test('mail delivery, outfits, cars and pool all work before the first mission', async({page},info)=>{
   const g=new Game(page);
   await page.goto('/?test=1');
   await page.waitForFunction(()=>!!(window as any).__silly?.world && typeof (window as any).__silly?.step==='function');
@@ -48,17 +48,15 @@ test('Pluis moves to the repaired post office and the first gifts work at home',
   });
   expect((await post()).flag).toBe(false);
   await g.screenshot(info.outputPath('pluis.png'));
-  await page.evaluate(()=>{
-    const app=(window as any).__silly;
-    const players=app.useCampaign.getState().players.slice();
-    const done=['post','cook','vet'];
-    players[0]={...players[0],earned:done};
-    app.useCampaign.setState({players,done});
-  });
-  await stand(g,9,36);
-  expect(await post()).toMatchObject({flag:true});
-  expect((await post()).x).toBeGreaterThan(10);
-  await g.screenshot(info.outputPath('dispatch.png'));
+  await stand(g,9,34);
+  await g.tap('KeyR');
+  await g.seconds(.2);
+  const route=()=>page.evaluate(()=>(window as any).__silly.scene.getObjectByName('Postroute').children[0].visible);
+  expect(await route()).toBe(true);
+  await stand(g,-14,21);
+  await g.tap('KeyR');
+  await g.seconds(.2);
+  expect(await route()).toBe(false);
   await stand(g,-6.67,-32.62);
   await g.hold('KeyW',.94);
   expect((await g.player()).z).toBeLessThan(-37);
@@ -66,6 +64,15 @@ test('Pluis moves to the repaired post office and the first gifts work at home',
   await g.tap('KeyR');
   await g.seconds(.5);
   expect(await page.evaluate(()=>!!(window as any).__silly.scene.getObjectByName('Parkkostuum'))).toBe(true);
+  await stand(g,-11.91,-39.94);
+  const model=()=>page.evaluate(()=>(window as any).__silly.scene.getObjectByName('Tuinkamer 1').getObjectByName('Garageauto').geometry.attributes.position.count);
+  const cars=[await model()];
+  for(let i=0;i<2;i++) {
+    await g.tap('KeyR');
+    await g.seconds(.2);
+    cars.push(await model());
+  }
+  expect(new Set(cars).size).toBe(3);
   await stand(g,-13.63,-38.43);
   await g.tap('KeyR');
   await g.seconds(.45);
@@ -75,6 +82,18 @@ test('Pluis moves to the repaired post office and the first gifts work at home',
   await g.tap('Space');
   await g.seconds(.4);
   expect(await wheels()).toBe(false);
+  await stand(g,-6.37,-39.43);
+  await g.tap('KeyR');
+  expect(await g.maxY(0,1)).toBeGreaterThan(2);
+  const profile=await page.evaluate(()=>(window as any).__silly.useCampaign.getState().players[0]);
+  expect(profile.earned).toEqual([]);
+  expect(profile.active).toBeFalsy();
+  // Pluis still celebrates the optional mission separately.
+  await page.evaluate(()=>(window as any).__silly.useCampaign.setState({done:['post']}));
+  await stand(g,9,36);
+  expect(await post()).toMatchObject({flag:true});
+  expect((await post()).x).toBeGreaterThan(10);
+  await g.screenshot(info.outputPath('dispatch.png'));
   g.expectNoErrors();
 });
 

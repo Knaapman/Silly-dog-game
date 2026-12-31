@@ -11,38 +11,45 @@ import { daycarePose, yard } from '../play/daycare-layout';
 import { players, type PlayerRuntime } from '../runtime';
 import { roomX } from '../village/bedroom-plan';
 import { Actions, near, Piece, type Action, type Sight } from './common';
-import { cycle, gifts, slots, swatches, useStreet } from './keepsakes';
+import { cycle, slots, suitColours, swatches, useStreet } from './keepsakes';
 import { pedalCar } from './Outfit';
 import { pedalling } from './pedals';
 import { Post } from './Post';
 import * as art from './village-art';
 
 const homeZ = -40;
-function livingRoom(p: PlayerRuntime, total: number): Action | undefined {
-  const x = roomX[p.slot], slot = p.slot, unlocked = gifts(total);
-  const clothes = useStreet.getState().rooms[slot].outfit;
-  if (near(p,x,homeZ-1.66,1.43) && unlocked.outfits) return {
-    icon: '👕', hint: clothes >= unlocked.outfits ? 'Uitdoen' : 'Pas aan', run() {
-      const n = cycle(slot,'outfit',total);
+function livingRoom(p: PlayerRuntime): Action | undefined {
+  const x = roomX[p.slot], slot = p.slot;
+  const {outfit, car} = useStreet.getState().rooms[slot];
+  if (near(p,x,homeZ-1.66,1.43)) return {
+    icon: '👕', hint: outfit >= suitColours.length ? 'Uitdoen' : 'Pas aan', run() {
+      const n = cycle(slot,'outfit');
       playXylo(n+1,p.position);
       emit('star',p.position,{count: 16, up: 3, color: [PLAYER_COLORS[slot], '#ffde71']});
     }
   };
-  if (near(p,x-3.63,homeZ-1.15,1.09) && unlocked.garage) return {
+  if (near(p,x-3.63,homeZ-1.15,1.09)) return {
     icon:'🎨',hint:'Spuiten',run() {
-      const n = cycle(slot,'paint',total);
+      const n = cycle(slot,'paint');
       emit('puff',p.position,{count: 13, up: 2, color: swatches[n]});
       playXylo(n,p.position);
     }
   };
-  if (near(p,x-3.63,homeZ+1.57,1.51) && unlocked.garage) return {
+  if (near(p,x-1.91,homeZ+.06,.94)) return {
+    icon:'🚗',hint:'Wissel auto',run() {
+      const model = cycle(slot,'car');
+      playXylo(model+3,p.position);
+      emit('star',p.position,{count: 9, up: 2, color: '#ffc75c'});
+    }
+  };
+  if (near(p,x-3.63,homeZ+1.57,1.51)) return {
     icon:'🏎️',hint:'Rijden',run() {
-      pedalling.set(p, unlocked.car);
+      pedalling.set(p, car);
       playBell(p.position);
       ring(p.position,{radius: 2.4, color: '#ffc75c'});
     }
   };
-  if (near(p,x+3.63,homeZ+.57,1.82) && unlocked.pool) return {
+  if (near(p,x+3.63,homeZ+.57,1.82)) return {
     icon:'💦',hint:'Plons!',run() {
       emit('drop',p.position,{ count:34, up:7, speed:3.5, color:['#acffff','#45bffe'] });
       playSplash(p.position);
@@ -55,13 +62,11 @@ function livingRoom(p: PlayerRuntime, total: number): Action | undefined {
 }
 
 function Room({slot,sight}: {slot: number; sight: Sight}) {
-  const count = useCampaign(s => s.players[slot].earned.length);
-  const {chair, paint} = useStreet(s => s.rooms[slot]);
-  const {outfits, garage, pool, car} = gifts(count);
+  const {chair, paint, car} = useStreet(s => s.rooms[slot]);
   const colour = PLAYER_COLORS[slot];
-  const room = useMemo(() => art.terrace(colour,outfits,pool,garage),[colour,outfits,pool,garage]);
+  const room = useMemo(() => art.terrace(colour),[colour]);
   const chairArt = useMemo(() => art.seat(chair),[chair]);
-  const kart = useMemo(() => garage ? pedalCar(swatches[paint],car) : null,[paint,car,garage]);
+  const kart = useMemo(() => pedalCar(swatches[paint],car),[paint,car]);
   const wheels = useRef<Group>(null);
   useGameFrame(() => {
     if (!wheels.current) return;
@@ -72,7 +77,7 @@ function Room({slot,sight}: {slot: number; sight: Sight}) {
   return <group name={'Tuinkamer ' + (slot + 1)} position={[roomX[slot],0,homeZ]}>
     <Piece geo={room} sight={sight}/>
     <Piece geo={chairArt} pos={[0,.15,.66]}/>
-    {kart && <group ref={wheels} position={[-3.63,.18,.79]}><Piece geo={kart} size={1.24}/></group>}
+    <group ref={wheels} position={[-3.63,.18,.79]}><Piece geo={kart} size={1.24} name="Garageauto"/></group>
   </group>;
 }
 function Toy({slot}: {slot: number}) {
@@ -130,11 +135,10 @@ function Shops({sight}: {sight: Sight}) {
 
   function find(p: PlayerRuntime): Action | undefined {
     if (p.position.y > 1.75) return;
-    const count = useCampaign.getState().players[p.slot].earned.length;
     const t = gameClock.time, s = state;
     if (near(p,22,41,2.38)) return {
       icon:'🛋️',hint:'Naar huis',run() {
-        s.chair = cycle(p.slot,'chair', count);
+        s.chair = cycle(p.slot,'chair');
         playXylo(s.chair+3,p.position);
         emit('heart',p.position,{count: 9, up: 3, color: PLAYER_COLORS[p.slot]});
       }
@@ -162,14 +166,14 @@ function Shops({sight}: {sight: Sight}) {
     };
     if (near(p,yard.x+2.6,yard.z+3.86) || near(p,yard.x-2.6,yard.z+3.86)) return {
       icon:'🎾',hint:'Spelen',run() {
-        cycle(p.slot,'toy',count);
+        cycle(p.slot,'toy');
         playBoing(p.position);
         emit('heart',p.position,{count: 9, up: 2.3});
       }
     };
     if (pedalling.has(p)) return near(p,roomX[p.slot]-3.63,homeZ+1.57,3.54)
       ? {icon:'🏎️', hint:'Uitstappen', key:'jump'} : undefined;
-    if (p.position.z < -35) return livingRoom(p,count);
+    if (p.position.z < -35) return livingRoom(p);
   }
   return <>
     <Piece geo={shops} name="Versmarkt en meubelwinkel" sight={sight}/>

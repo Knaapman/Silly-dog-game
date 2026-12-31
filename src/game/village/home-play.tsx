@@ -243,9 +243,8 @@ function build(p: PlayerRuntime) {
 
 function adopt(p: PlayerRuntime, px: number, pz: number) {
   const pets = [...useHome.getState().pets];
-  const found = useBook.getState().personal[p.slot].length;
-  const available = 1 + Number(found >= 3) + Number(found >= 6);
-  pets[p.slot] = (pets[p.slot] + 1) % (available + 1);
+  // Cycle through all three companions and the option to leave them at home.
+  pets[p.slot] = (pets[p.slot] + 1) % 4;
   save({ pets });
   playCheep(p.position);
   if (pets[p.slot]) discover('adopt', p.slot);

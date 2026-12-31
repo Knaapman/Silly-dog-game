@@ -96,7 +96,7 @@ Alles wordt in de **browser** op deze pc bewaard, bij het adres `http://localhos
 
 - Speel steeds in **dezelfde browser** (of de app), dan blijft alles bewaard. Een andere browser begint opnieuw.
 - **Browsergegevens wissen** (cookies en sitegegevens) wist ook de stickers en foto's.
-- Kies in het oudermenu **Opnieuw beginnen** en bevestig met **Ja, wis alle spelvoortgang**. Je ziet één keer **Nieuw spel · Hoofdstuk 1**. Je tekeningen, eigen foto’s, favoriete filmpjes en instellingen blijven bewaard.
+- Kies in het oudermenu **Opnieuw beginnen** en bevestig met **Ja, wis alle spelvoortgang**. Je ziet één keer **Nieuw spel · Vrij spelen**. Je tekeningen, eigen foto’s, favoriete filmpjes en instellingen blijven bewaard.
 - Foto's bewaren: in het ouder-menu bij **Photos**, met de knop **Save** onder een foto.
 
 ## Problemen oplossen

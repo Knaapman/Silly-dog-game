@@ -1,64 +1,34 @@
 import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
-import { useLayoutEffect, useMemo, useRef } from 'react';
-import * as THREE from 'three';
-import { playBonk } from '../audio';
+import { useMemo, useRef } from 'react';
+import type { Group } from 'three';
 import { gameClock, gameNow, useGameFrame } from '../clock';
-import { PARTY_POINTS, type HatId } from '../config';
+import { PARTY_POINTS, RACK_HATS } from '../config';
 import { burstConfetti } from '../fx';
 import { distXZ, HAT_RACK } from '../layout';
 import { lambert } from '../materials';
 import { Hat } from '../player/Hat';
-import { HAT_UNLOCKS, isHatUnlocked, useProgress } from '../progress';
 import { players } from '../runtime';
 import { useGame } from '../store';
 import { useHint } from './common';
-import { getStarGeometry, getStarMaterial } from './Stars';
 import { earnSticker } from '../stickers';
-
-// Every hat the stars can unlock, on its own wooden head. Walk into one to wear it. Hats that
-// are still locked are dark shadows with a little golden star: find more stars!
 
 const HAT_SCALE = 2.1;
 const WOOD = '#b7793f';
-const SILHOUETTE = new THREE.MeshLambertMaterial({ color: '#2b2f3a' });
 
 export function pegPosition(i: number): [number, number, number] {
   const [cx, cz] = HAT_RACK.center;
-  return [cx + (i - (HAT_UNLOCKS.length - 1) / 2) * HAT_RACK.spacing, HAT_RACK.headHeight, cz];
-}
-
-function RackHat({ hat, unlocked }: { hat: HatId; unlocked: boolean }) {
-  const group = useRef<THREE.Group>(null);
-  // Locked hats become a flat dark shadow of themselves.
-  useLayoutEffect(() => {
-    group.current?.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      if (!unlocked) {
-        mesh.userData.material ??= mesh.material;
-        mesh.material = SILHOUETTE;
-      } else if (mesh.userData.material) mesh.material = mesh.userData.material;
-    });
-  }, [unlocked]);
-  return (
-    <group ref={group} scale={HAT_SCALE}>
-      <Hat hat={hat} />
-    </group>
-  );
+  return [cx + (i - (RACK_HATS.length - 1) / 2) * HAT_RACK.spacing, HAT_RACK.headHeight, cz];
 }
 
 export function HatRack() {
-  const starsEver = useProgress((s) => s.starsEver);
-  const heads = useRef<(THREE.Group | null)[]>([]);
-  const lockStars = useRef<(THREE.Mesh | null)[]>([]);
-  const wiggle = useRef<number[]>(HAT_UNLOCKS.map(() => 0));
+  const heads = useRef<(Group | null)[]>([]);
   const cooldown = useRef(new Map<string, number>());
-  const pegs = useMemo(() => HAT_UNLOCKS.map((_, i) => pegPosition(i)), []);
+  const pegs = useMemo(() => RACK_HATS.map((_, i) => pegPosition(i)), []);
   const [cx, cz] = HAT_RACK.center;
-  const width = (HAT_UNLOCKS.length - 1) * HAT_RACK.spacing + 1;
+  const width = (RACK_HATS.length - 1) * HAT_RACK.spacing + 1;
   useHint([cx, 2.6, cz], 'walk', 4);
 
-  useGameFrame((_, dt) => {
+  useGameFrame(() => {
     const t = gameClock.time;
     const now = gameNow();
     players.forEach((p) => {
@@ -74,17 +44,11 @@ export function HatRack() {
         }
       });
       if (i < 0) return;
-      const { hat } = HAT_UNLOCKS[i];
+      const hat = RACK_HATS[i];
       const [x, y, z] = pegs[i];
       const key = `${p.slot}:${i}`;
       if ((cooldown.current.get(key) ?? 0) > now) return;
       cooldown.current.set(key, now + 1500);
-      if (!isHatUnlocked(hat)) {
-        // not yet: the shadow wobbles "nuh-uh"
-        wiggle.current[i] = 1;
-        playBonk(p.position, 0.7);
-        return;
-      }
       const player = useGame.getState().players.find((q) => q.slot === p.slot);
       if (!player || player.hat === hat) return;
       useGame.getState().setHat(p.slot, hat);
@@ -94,15 +58,7 @@ export function HatRack() {
     });
     heads.current.forEach((g, i) => {
       if (!g) return;
-      wiggle.current[i] = Math.max(0, wiggle.current[i] - dt * 2);
-      const w = wiggle.current[i];
-      g.rotation.z = Math.sin(t * 30) * 0.3 * w;
-      // unlocked hats bob a little so they look alive
-      g.position.y = HAT_RACK.headHeight + 0.22 + (isHatUnlocked(HAT_UNLOCKS[i].hat, starsEver) ? Math.sin(t * 2 + i) * 0.04 : 0);
-    });
-    lockStars.current.forEach((m, i) => {
-      if (!m) return;
-      m.rotation.y = t * 1.5 + i;
+      g.position.y = HAT_RACK.headHeight + 0.22 + Math.sin(t * 2 + i) * 0.04;
     });
   });
 
@@ -122,8 +78,7 @@ export function HatRack() {
         <boxGeometry args={[width + 0.1, 0.06, 0.66]} />
       </mesh>
       {pegs.map((p, i) => {
-        const { hat, stars } = HAT_UNLOCKS[i];
-        const unlocked = starsEver >= stars;
+        const hat = RACK_HATS[i];
         return (
           <group key={hat}>
             {/* a little wooden stick and a round wooden head */}
@@ -138,20 +93,10 @@ export function HatRack() {
                 heads.current[i] = g;
               }}
               position={[p[0], p[1] + 0.22, p[2]]}
+              scale={HAT_SCALE}
             >
-              <RackHat hat={hat} unlocked={unlocked} />
+              <Hat hat={hat} />
             </group>
-            {!unlocked && (
-              <mesh
-                ref={(m) => {
-                  lockStars.current[i] = m;
-                }}
-                geometry={getStarGeometry()}
-                material={getStarMaterial()}
-                position={[p[0], p[1] + 1.35, p[2]]}
-                scale={0.35}
-              />
-            )}
           </group>
         );
       })}

@@ -1,7 +1,6 @@
-import { friends, useBook } from './village/book';
 import { create } from 'zustand';
 import { playSticker } from './audio';
-import { SPECIES, SPECIES_UNLOCKS, type Species } from './config';
+import { SPECIES, type Species } from './config';
 import { gameNow } from './clock';
 import { loadJson, removeKey, saveJson } from './storage';
 
@@ -152,8 +151,6 @@ type StickerStore = {
   got: StickerId[];
   /** The newest sticker and when (game ms), for the big "new sticker!" moment. */
   last: { id: StickerId; at: number } | null;
-  /** An animal that just joined (enough stickers), and when (game ms). */
-  newAnimal: { species: Species; at: number } | null;
   earn: (id: StickerId) => boolean;
   reset: () => void;
 };
@@ -161,18 +158,16 @@ type StickerStore = {
 export const useStickers = create<StickerStore>((set, get) => ({
   got: load(),
   last: null,
-  newAnimal: null,
   earn: (id) => {
     if (get().got.includes(id)) return false;
     const got = [...get().got, id];
-    const joined = SPECIES.find((s) => SPECIES_UNLOCKS[s] === got.length);
-    set({ got, last: { id, at: gameNow() }, newAnimal: joined ? { species: joined, at: gameNow() } : get().newAnimal });
+    set({ got, last: { id, at: gameNow() } });
     saveJson(KEY, got);
     playSticker();
     return true;
   },
   reset: () => {
-    set({ got: [], last: null, newAnimal: null });
+    set({ got: [], last: null });
     removeKey(KEY);
   }
 }));
@@ -186,8 +181,7 @@ export function stickerById(id: string) {
   return STICKERS.find((s) => s.id === id);
 }
 
-/** The animals you can be: the first four, plus the ones the stickers have brought. */
-export function unlockedSpecies(count = useStickers.getState().got.length): Species[] {
-  const rescued=useBook.getState().found.map(id=>friends[id]);
-  return SPECIES.filter((s) => SPECIES_UNLOCKS[s] == null || count >= SPECIES_UNLOCKS[s]! || rescued.includes(s));
+/** All animals are available, even with an empty album. */
+export function unlockedSpecies(_count?: number): Species[] {
+  return [...SPECIES];
 }

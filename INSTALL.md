@@ -12,29 +12,19 @@ Het spel werkt offline. Je hebt geen account, Git of Node.js nodig. Wil je het o
 
 ## Het Grote Parkfeest
 
-Ga naar het zwaaiende postkonijn bij de envelop. Druk bij **Speel mee!** op de roepknop, **X** op HORI of Switch, **Y** op Xbox of Stadia, **R** of **/** op het toetsenbord. Pak de brief, volg de lichtjes en repareer de brievenbus. Bij het stapelen druk je als de knop groen wordt. Mis je een paar keer, dan helpt het spel.
+Je kunt meteen naar elk gebied lopen of reizen. Tik op **ZL** of **LT** of druk op **V** om de kaart te openen. Kies gerust eerst het reuzenrad, de trein of het podium. Alle dieren en hoeden zijn vanaf de start beschikbaar.
 
-Een gouden ster wijst de weg door het verhaal. Een blauw hartje is een extra avontuur. Loop door bewegende plaatjes en over de oplichtende muziektoetsen. Bij een voertuig gebruik je de eigen bediening van de attractie.
+Onder **Avonturen** kun je op elk moment een missie kiezen. Er zijn vijf opdrachten per gebied. Ook de vijf finales en de zeven wereldavonturen kun je in elke volgorde spelen. Het vinkje bij een opdracht hoort bij je eigen kleur. Ieder kind kan dezelfde opdracht spelen.
 
-| Hoofdstuk | Nieuwe gebieden | Finale |
-|---|---|---|
-| Welkom thuis | De buurt, Boerderij, Spetterbaai | Feest voor Beer |
-| Samen bouwen | Bouwplaats, Springbos | De vlieger |
-| Op ontdekking | Dinovallei, Sneeuwberg | Kuikenpad |
-| De grote opening | Kermis | Lichttocht |
-| De laatste droom | Dromenland | Het Grote Parkfeest |
-
-Elk gebied heeft vijf opdrachten. Samen kies je er minstens drie verschillende. Daarna kan de finale beginnen. Foto’s, snelle tijden en gouden sterren zijn extra's. Het hele gezin krijgt toegang tot de geopende gebieden. Het vinkje bij een opdracht hoort bij je eigen kleur. Ieder kind kan een gemiste finale opnieuw spelen.
+Wil je Pluis helpen met de post? Ga naar het zwaaiende konijn bij de envelop. Druk bij **Speel mee!** op de roepknop, **X** op HORI of Switch, **Y** op Xbox of Stadia, **R** of **/** op het toetsenbord. Pak de brief, volg de lichtjes en repareer de brievenbus. Bij het stapelen druk je als de knop groen wordt. Mis je een paar keer, dan helpt het spel.
 
 **Even stoppen** · Open **Avonturen** en kies je actieve opdracht opnieuw. Het spel bewaart iedere voltooide stap. Je kunt later verdergaan of eerst een andere opdracht kiezen. Een sprint stop je door de roepknop los te laten en daarna even ingedrukt te houden.
 
-**Je eigen plek** · Achter de huizen aan de noordkant van De buurt staan vier gekleurde kamers. Je eerste drie verschillende opdrachten leveren een outfit, een garage en een zwembad op. Verander je spullen thuis of bezoek de meubelwinkel bij de markt. In het clubhuis hangt het gezamenlijke medaillebord.
+**Je eigen plek** · Achter de huizen aan de noordkant van De buurt staan vier gekleurde kamers. Kies een outfit, probeer de drie auto's in de garage of spring in het zwembad. Verander je spullen thuis of bezoek de meubelwinkel bij de markt. In het clubhuis hangt het gezamenlijke medaillebord.
 
-**Na het vuurwerk** · Kijk achter het podium in De buurt. Er zijn zeven nieuwe avonturen met elk negen stappen. Op de kaart kun je ook terugbladeren naar de opdrachten die je eerder oversloeg.
+**Wereldavonturen** · Achter het podium in De buurt vind je zeven blauwe kaartjes met elk een avontuur van negen stappen. Je kunt ook in **Avonturen** naar de bladzijde **Wereldavonturen** gaan.
 
-**Bij een gesloten heg** · Op het bord met een slot staat na welke finale het pad opengaat. Volg de kleur van je eigen dier naar een opdracht die je nu al kunt doen.
-
-**Opnieuw beginnen** · Kies in het oudermenu **Opnieuw beginnen** en daarna **Ja, wis alle spelvoortgang**. Het spel start opnieuw en toont eenmalig **Nieuw spel · Hoofdstuk 1**. Je begint met vijf basisdieren, één feesthoed en drie open gebieden. Alle verdiende dieren, stickers, bekers, huizen, records en avontuurstappen beginnen opnieuw. Je eigen tekeningen blijven in het tekenboek. Ook foto’s uit de camera, favoriete filmpjes, instellingen en het speeloverzicht blijven bewaard.
+**Opnieuw beginnen** · Kies in het oudermenu **Opnieuw beginnen** en daarna **Ja, wis alle spelvoortgang**. Het spel toont eenmalig **Nieuw spel · Vrij spelen**. Stickers, bekers, huizen, records en avontuurstappen beginnen opnieuw. Alle gebieden en activiteiten blijven open. Je tekeningen, camerafoto’s, favoriete filmpjes, instellingen en het speeloverzicht blijven bewaard.
 
 **Bijwerken** · Een gewone update behoudt je spel als je hetzelfde bestandspad en browserprofiel gebruikt. Het speeloverzicht in het oudermenu toont de starts, voltooide stappen, extra hulp en gespeelde tijd per avontuur.
 
@@ -165,7 +155,7 @@ Houd tijdens het spelen de omgeving in de gaten. Na een halve minuut kan er iets
 - **Sneeuwberg** · Zoek de drie pinguïns met gekleurde mutsen op het ijs. Spring naast elke pinguïn om het ijs te breken. Kijk hoe ze op hun buik wegglijden.
 - **Kermis** · Spring rechts van het aankomstplein op de blauwe pomp. Bij elke landing groeit de ballonhond. Na vier landingen vliegt hij weg. Samen springen telt ook.
 - **Springbos** · Roep bij de roze bloem naast de houten helling. Breng de vuurvliegjes naar de drie lantaarns. Kijk wat ze samen in de lucht tekenen.
-- **Dromenland** · Spring op de drie verschillende wolkenkussens en laat de slapende wolk een regenboog niezen. Dromenland gaat open na de Lichttocht.
+- **Dromenland** · Spring op de drie verschillende wolkenkussens en laat de slapende wolk een regenboog niezen.
 
 Een uitnodiging verdwijnt na 45 seconden. Zodra je begint, heb je alle tijd. Ook als je via de kaart ergens anders heen gaat, kun je in dezelfde speelsessie terugkomen. Je kunt samen helpen of in verschillende gebieden spelen. In het oudermenu zet je **Surprises** uit om de verrassingen te stoppen. Je kunt dan via het boek nog steeds de ijswagen en de pinguïn opzoeken.
 
@@ -173,19 +163,19 @@ Een uitnodiging verdwijnt na 45 seconden. Zodra je begint, heb je alle tijd. Ook
 
 ## Wandelen door het Wereldpark
 
-Zodra de Kermis open is vind je op de eerste pagina van de kaart ook **Reuzenrad**. Loop naar de grote pijl om in te stappen. Er is plek voor vier. Met springen stap je eerder uit.
+Op de eerste pagina van de kaart vind je ook **Reuzenrad**. Loop naar de grote pijl om in te stappen. Er is plek voor vier. Met springen stap je eerder uit.
 
-Op de wandelpaden kun je samen de sterren pakken. Spring naar de sterren en stuur op de langere paden afwisselend naar links en rechts. Een gemiste ster blijft liggen tot iemand haar pakt. Een bord met een slotje vertelt na welke finale het volgende pad opengaat.
+Op de wandelpaden kun je samen de sterren pakken. Spring naar de sterren en stuur op de langere paden afwisselend naar links en rechts. Een gemiste ster blijft liggen tot iemand haar pakt.
 
-Vanaf huis loop je naar rechts voor Spetterbaai en omlaag voor de Boerderij. Na het feest voor Beer gaan de Bouwplaats en het Springbos open. Laat de vlieger op voor de Dinovallei en de Sneeuwberg. Red het kuiken voor de Kermis. De drie lichtjes maken de weg naar Dromenland vrij.
+Vanaf huis loop je naar rechts voor Spetterbaai en omlaag voor de Boerderij. Via de kaart kun je direct naar alle negen gebieden, de eilanden en het Speelpark.
 
-Kies je een gebied met voetstapjes op de kaart, dan wijst een pijl de weg. Na het eerste bezoek kan ieder kind meteen naar dat gebied reizen. Via **Avonturen** kies je per kind een opdracht. Blader met de pijltjes, stuur naar links vanaf het eerste plaatje of naar rechts vanaf het laatste, of druk op de bovenste actieknop. Met **Overzicht** kom je bij het clubhuis, Wolkenhaven en de finales. Kies een lopende opdracht nog eens om even te pauzeren.
+Via **Avonturen** kies je per kind een opdracht. Blader met de pijltjes, stuur naar links vanaf het eerste plaatje of naar rechts vanaf het laatste, of druk op de bovenste actieknop. Met **Overzicht** kom je bij het clubhuis, Wolkenhaven en de finales. Kies een lopende opdracht nog eens om even te pauzeren.
 
 Open **V** of tik op **ZL** of **LT** en kies **Wandelkaart** om te zien waar iedereen is. Loop gerust ieder een andere kant op. Met splitscreen reis je zelf. Druk op de bovenste actieknop, **Y** op het toetsenbord of tik op **Ik reis zelf** om **Samen op reis** te kiezen. Zonder splitscreen reist de groep samen.
 
 ## Door de poorten
 
-Kies op de kaart **Avonturen → Overzicht → Wolkenhaven** of loop in **De buurt** rechts langs de markt. Stap op het blauwe plateau met vleugels. De vier poorten gaan open met hun eigen gebied. Je vindt ze ook buiten, op de wandelkaart bij de paarse pijltjes.
+Kies op de kaart **Avonturen → Overzicht → Wolkenhaven** of loop in **De buurt** rechts langs de markt. Stap op het blauwe plateau met vleugels. Je kunt alle vier de poorten meteen gebruiken. Je vindt ze ook buiten, op de wandelkaart bij de paarse pijltjes.
 
 | Poort | Level 1 | Level 2 | Level 3 |
 | --- | --- | --- | --- |
@@ -194,7 +184,7 @@ Kies op de kaart **Avonturen → Overzicht → Wolkenhaven** of loop in **De buu
 | Appelspoor · Boerderij | Kijk uit voor de karretjes | Spring van wagon naar wagon | Ontwijk de rollende appels |
 | Draaimolen · Kermis | Spring over de wijzers | Kies de vorm die op het bord staat | Reis mee op de gondels |
 
-**Eén ster opent het volgende level.** Je verdient die door de finish te halen. Bij een val begin je weer bij de laatste vlag. Voor twee sterren pak je ook de drie gouden diamanten. Vind in dezelfde ronde de roze ster voor drie sterren. Het spel bewaart per level de beste score van jullie samen.
+**Kies je eigen level.** Loop links door de poort voor level 1, in het midden voor level 2 of rechts voor level 3. Je verdient één ster door de finish te halen. Bij een val begin je weer bij de laatste vlag. Voor twee sterren pak je ook de drie gouden diamanten. Vind in dezelfde ronde de roze ster voor drie sterren. Het spel bewaart per level de beste score van jullie samen.
 
 **Kun je alle twaalf kronen verzamelen?** Voor een kroon haal je drie sterren in één ronde zonder terug te vallen naar een vlag. De pijlen wijzen naar de gouden diamanten. In level 2 en 3 verschijnt de pijl naar de roze ster pas nadat jullie dat level een keer hebben gehaald. Op de kaart bij **Avonturen** zie je hoeveel levels, sterren en kronen jullie al hebben.
 
@@ -267,7 +257,7 @@ maakt een regenboogbrug waar anderen ook overheen kunnen.
 
 Probeer in de buurt eens het volgende.
 
-- Roep bij het hartje thuis voor een eigen maatje. Na drie en zes eigen foto's krijg je meer keuze.
+- Roep bij het hartje thuis voor een eigen maatje. Roep nog eens om een ander maatje te kiezen. Na het derde maatje kun je weer alleen op pad.
 - Roep op de twee sterren om meubels te wisselen. Bij de hamer in de tuin bouw je samen een boomhut.
 - Toeter in de winkelwagen voor het huis van opa. Rijd daarna langs de trampoline.
 - Stap samen in de brandweerwagen. De eerste rijdt en de tweede richt de slang. Tik op geel voor een straal of houd vast om te blijven spuiten.
@@ -282,7 +272,7 @@ te ontdekken. Foto’s zijn voor je verzameling. In **Dromenland** kun je samen 
 De browser bewaart je vondsten en foto’s. Gebruik de volgende keer dezelfde browser en hetzelfde adres.
 
 Open de kaart met **V** of tik op **ZL** of **LT**. Je kunt ook bij de bus gaan staan en geluid maken.
-Kies **Avonturen → Overzicht** om in hoofdstuk drie het kuiken thuis te brengen of in hoofdstuk vier de drie lichten aan te steken. Een tocht begint waar je staat. Wissel gerust van tocht, de voortgang blijft bewaard.
+Kies **Avonturen → Overzicht** om het kuiken thuis te brengen of de drie lichten aan te steken. Een tocht begint waar je staat. Wissel gerust van tocht, de voortgang blijft bewaard.
 In het Springbos ten oosten van de boerderij kun je de helling naar de boomhut nemen. Voor de gouden eikel raak je eerst alle vijf muzikale paddenstoelen en ga je daarna naar de bel. Je mag de sprongen samen verdelen.
 De speler die de kaart opent, kiest met de controller de bestemming. Via het boek kun je ook bij de camera en stickers.
 
@@ -299,8 +289,7 @@ De kleur van de vacht mag je vrij veranderen.
 - Elk kind kan dezelfde vondst doen. In het fotoboek zie je met het rode boek alle vondsten samen.
   Kies een vorm voor de eigen foto's. Met de bovenste actieknop of **Y** wissel je tussen boeken.
   Kies een ontbrekende foto in je eigen boek voor een spoor dat bij jouw kleur hoort.
-- Het spel geeft ieder kind apart wat extra ruimte bij springen, mikken en grijpen. Na een pauze kun je
-  vanzelf een kort spoor zien. De hulp past zich tijdens het spelen aan en begint bij een nieuwe sessie opnieuw.
+- Het spel geeft ieder kind apart wat extra ruimte bij springen, mikken en grijpen. De hulp past zich tijdens het spelen aan en begint bij een nieuwe sessie opnieuw.
 - Open met **Esc** of door Start ingedrukt te houden het oudermenu. Onder de instellingen staat
   **Eenvoudige besturing per speler**. Zet dit aan voor de gewenste kleur. Met de gele knop kun je dan ook
   speelgoed pakken en weer weggooien. De gewone knoppen blijven op de controller werken.

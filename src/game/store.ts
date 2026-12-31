@@ -3,7 +3,7 @@ import { useBook } from './village/book';
 import { useJourney } from './islands/journey';
 import { create } from 'zustand';
 import { finaleAsleep } from './finale';
-import { MAX_PLAYERS, PARTY_DURATION_MS, PARTY_POINTS, PLAYER_COLORS, type HatId, type Species } from './config';
+import { HATS, MAX_PLAYERS, PARTY_DURATION_MS, PARTY_POINTS, PLAYER_COLORS, type HatId, type Species } from './config';
 import { favouriteCoat, favouriteSpecies, rememberCoat, rememberSpecies } from './animals';
 import { COAT_COUNT } from './coats';
 import { GOLDEN_STARS } from './layout';
@@ -11,7 +11,7 @@ import { playCheer, playFanfare, playHatTada } from './audio';
 import { players as runtimePlayers } from './runtime';
 import { bindNavigation, discardPendingPresses, getInput, makeInputFrame, movedStick, padIdOf, rumbleAll, setInputFrame, type SourceId } from './input';
 import { after, gameNow } from './clock';
-import { unlockedHats, useProgress } from './progress';
+import { useProgress } from './progress';
 import { earnSticker, unlockedSpecies } from './stickers';
 import { randomStream } from './rng';
 
@@ -84,7 +84,6 @@ interface GameStore {
   randomHat: (slot: number) => void;
   setHat: (slot: number, hat: HatId) => void;
   addParty: (amount: number) => void;
-  /** `slot`: who found it (they get to wear any hat it unlocks). */
   collectStar: (index: number, slot?: number) => void;
   resetPark: () => void;
   setMenuOpen: (open: boolean) => void;
@@ -92,10 +91,9 @@ interface GameStore {
   setTouchUi: (enabled: boolean) => void;
 }
 
-/** A different hat, from the ones the stars have unlocked so far. */
+/** A different hat for a party or surprise present. */
 function pickRandomHat(current: HatId): HatId {
-  const options = unlockedHats().filter((h) => h !== 'none' && h !== current);
-  if (options.length === 0) return current === 'none' ? (unlockedHats().find((h) => h !== 'none') ?? 'none') : current;
+  const options = HATS.filter((h) => h !== 'none' && h !== current);
   return options[Math.floor(random() * options.length)];
 }
 
@@ -257,9 +255,8 @@ export const useGame = create<GameStore>((set, get) => {
       set((state) => ({ players: state.players.map((p) => (p.slot === slot && !!p.picking !== picking && !p.bot ? { ...p, picking } : p)) })),
 
     nextHat: (slot) => {
-      const hats = unlockedHats();
       set((state) => ({
-        players: state.players.map((p) => (p.slot === slot ? { ...p, hat: hats[(hats.indexOf(p.hat) + 1) % hats.length] } : p))
+        players: state.players.map((p) => (p.slot === slot ? { ...p, hat: HATS[(HATS.indexOf(p.hat) + 1) % HATS.length] } : p))
       }));
     },
 
@@ -280,16 +277,14 @@ export const useGame = create<GameStore>((set, get) => {
       else set({ party: next });
     },
 
-    collectStar: (index, slot) => {
+    collectStar: (index) => {
       const state = get();
       if (state.stars[index]) return;
       const stars = state.stars.map((s, i) => (i === index ? true : s));
       set({ stars, lastStarAt: gameNow() });
       earnSticker('star');
       if (stars.every(Boolean)) earnSticker('allstars');
-      // Every star counts towards new hats; whoever found it wears the new one straight away.
-      const unlocked = useProgress.getState().addStar();
-      if (unlocked && slot != null) get().setHat(slot, unlocked);
+      useProgress.getState().addStar();
       rumbleAll(state.players.map((p) => p.source), 0.4, 0.8, 300);
       if (stars.every(Boolean)) {
         // Every golden star found: huge party, then hide them all again for another round.

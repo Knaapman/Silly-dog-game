@@ -7,7 +7,6 @@ import { players, canBoard } from '../runtime';
 import { playXylo, playCheer } from '../audio';
 import { burstConfetti, emit } from '../fx';
 import { shootingStar } from './fair-art';
-import { canEnter, useCampaign } from '../campaign/state';
 
 // Short bridges introduce jumping. Longer bridges ask for steering between
 // jumps. Both directions count, and a friend can finish a missing note.
@@ -29,7 +28,6 @@ export function bridgeStars(c: (typeof crossings)[number]) {
   });
 }
 export function BridgeStars({ anchor }: { anchor: number }) {
-  useCampaign(s => s.chapter);
   const art = useMemo(shootingStar, []);
   useEffect(() => () => art.dispose(), [art]);
   const trails = useMemo(() => crossings.map((c) => ({ points: bridgeStars(c), found: 0, restart: 0 })), []);
@@ -39,7 +37,6 @@ export function BridgeStars({ anchor }: { anchor: number }) {
     if (!group.current || !dt) return;
     for (const [i, t] of trails.entries()) {
       const row = group.current.children[i];
-      if (!row.visible) continue;
       if (t.restart > 0) {
         t.restart -= dt;
         if (t.restart <= 0) t.found = 0;
@@ -79,7 +76,7 @@ export function BridgeStars({ anchor }: { anchor: number }) {
   return (
     <group ref={group} name="Brugsterren">
       {trails.map((t, i) => (
-        <group key={i} visible={canEnter(crossings[i].a.id) && canEnter(crossings[i].b.id)}>
+        <group key={i}>
           {t.points.map(({ x, z }, j) => (
             <mesh key={j} position={[x, 2.4, z]} geometry={art} scale={1.22}>
               <meshBasicMaterial vertexColors />

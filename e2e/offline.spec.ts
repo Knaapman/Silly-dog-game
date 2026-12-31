@@ -111,13 +111,13 @@ test('a requested fresh start clears completed adventures exactly once, with the
     await expect(page.getByRole('button', { name: 'Play' })).toBeVisible({ timeout: 60_000 });
     await page.keyboard.press('Space');
     const picker = page.getByTestId('animal-picker-0');
-    await expect(picker.locator('[data-species]:disabled')).toHaveCount(4);
+    await expect(picker.locator('[data-species]:enabled')).toHaveCount(9);
     await expect(picker.locator('[data-species][data-selected=true]')).toHaveAttribute('data-species','dog');
     await page.getByTestId('animal-picker-go-0').click({ timeout: 60_000 });
     await expect(page.getByTestId('player-badge-0')).toBeVisible({ timeout: 60_000 });
     await page.keyboard.press('v');
-    await expect(page.locator('[data-place=yard]')).toBeDisabled();
-    await expect(page.locator('[data-place=forest]')).toBeDisabled();
+    await expect(page.locator('[data-place=yard]')).toBeEnabled();
+    await expect(page.locator('[data-place=forest]')).toBeEnabled();
     await page.locator('[data-place=quests]').click();
     await page.getByLabel('Alle avonturen').click();
     await expect(page.locator('[data-quest=club]')).toContainText('0/5 bekers');
@@ -133,7 +133,7 @@ test('a requested fresh start clears completed adventures exactly once, with the
       drawing:JSON.parse(get('drawing:v1:0')!),pad:get('pad-labels:my-pad')
     };
   });
-  await expect(page.getByText('Nieuw spel · Hoofdstuk 1')).toBeVisible();
+  await expect(page.getByText('Nieuw spel · Vrij spelen')).toBeVisible();
   await page.screenshot({path:info.outputPath('new-game.png')});
   expect(reset).toMatchObject({campaign:{chapter:1,visited:[-1],done:[],rail:0},old:[],marker:'20261231',
     drawing:{drawings:['kept'],active:-1},pad:'"switch"'});
@@ -148,7 +148,7 @@ test('a requested fresh start clears completed adventures exactly once, with the
   await expect(page.locator('[data-place=quests]')).toHaveCount(0);
   await page.reload();
   await adventures();
-  await expect(page.getByText('Nieuw spel · Hoofdstuk 1')).toHaveCount(0);
+  await expect(page.getByText('Nieuw spel · Vrij spelen')).toHaveCount(0);
   await page.getByLabel('Volgende avonturen').click();
   await expect(page.locator('[data-activity=post]')).toHaveAttribute('aria-pressed','true');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('silly-park:parkfeest:v1')!));
@@ -182,10 +182,10 @@ test('a parent can cancel or restart the regular download and new progress survi
   await reset.click();
   await menu.getByRole('button',{name:'Ja, wis alle spelvoortgang'}).click();
   await expect(play).toBeVisible({timeout:60_000});
-  await expect(page.getByText('Nieuw spel · Hoofdstuk 1')).toBeVisible();
+  await expect(page.getByText('Nieuw spel · Vrij spelen')).toBeVisible();
   expect(await page.evaluate(()=>['hunt:v1','progress:v1','restart-pending'].filter(k=>localStorage.getItem('silly-park:'+k)))).toEqual([]);
   await play.click();
-  await expect(page.locator('[data-species=cat]')).toBeDisabled();
+  await expect(page.locator('[data-species=cat]')).toBeEnabled();
   await page.evaluate(()=>localStorage.setItem('silly-park:village:v1','["cat"]'));
   await page.reload();
   await play.click({timeout:60_000});

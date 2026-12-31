@@ -1,7 +1,6 @@
 import { practice } from '../assist';
 import {onLand, zone} from '../worldspace';
-import { openGround } from '../lands/access';
-import { canEnter, canFastTravel } from '../campaign/state';
+import { canFastTravel } from '../campaign/state';
 import type { PlayerRuntime } from '../runtime';
 import { adventures, hubX, levelX, lift, useSky } from '../sky/state';
 import { useJourney } from '../islands/journey';
@@ -61,7 +60,7 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 function roomAt(world: RAPIER.World, rapier: Rapier, ball: RAPIER.Ball, x: number, z: number, near?: number) {
   const scene=useJourney.getState().island;
   if(scene!==null&&scene<0){
-    if(!onLand(scene,{x,z}) || !openGround(scene, x, z, .8))return false;
+    if(!onLand(scene,{x,z}))return false;
   }else{
     if(scene!=null && Math.hypot(x+8.5,z)>12) return false;
     if (Math.abs(x) > WORLD_HALF_X - 3 || Math.abs(z) > WORLD_HALF_Z - 3 || (scene===null && isInWater(x, z))) return false;
@@ -110,7 +109,6 @@ function besideFriend(slot: number, from: THREE.Vector3, world: RAPIER.World, ra
     const anchor = useJourney.getState().island;
     const target = useSky.getState().slots[p.slot];
     if (target && anchor && anchor < 0) {
-      if (!canEnter(target.id)) continue;
       const own = useSky.getState().slots[slot];
       const stage = own?.id === target.id && own.level===target.level ? own.checkpoint : 0;
       const a = zone(anchor);
@@ -161,7 +159,6 @@ export function calmForRescue(f: FrameCtx) {
 /** Holding the "I'm stuck" chord: fill the ring, and when it's full, pop out somewhere safe. */
 const reunite=new Set<number>();
 export function callFriend(slot:number) { reunite.add(slot); }
-const lastOpen = new WeakMap<PlayerRuntime, THREE.Vector3>();
 const personal = new WeakMap<PlayerRuntime, { area: number; x: number; z: number }>();
 export function requestTrip(p: PlayerRuntime, area: number, x: number, z: number) {
   if (canFastTravel(area)) personal.set(p, { area, x, z });
@@ -177,7 +174,6 @@ export function rescue(f: FrameCtx, world: RAPIER.World, rapier: Rapier) {
   const anchor = useJourney.getState().island;
   const child = f.rt;
   if (child && anchor !== null && anchor < 0 && f.dt && !f.napping) {
-    const here = f.s.pos;
     const trip = personal.get(child);
     if (trip) {
       personal.delete(child);
@@ -187,21 +183,6 @@ export function rescue(f: FrameCtx, world: RAPIER.World, rapier: Rapier) {
         popOut(f, world, rapier, new THREE.Vector3(x, 1.15, z));
         return;
       }
-    }
-    // Physics stops ordinary walkers. This also catches kinematic rides, flights,
-    // ghost hops, and recovery after a chapter reset, without moving siblings.
-    let safe = lastOpen.get(child);
-    if (!openGround(anchor, here.x, here.z)) {
-      if (!safe || !openGround(anchor, safe.x, safe.z)) {
-        const a = zone(anchor);
-        safe = new THREE.Vector3(-a.x, 1.15, 6 - a.z);
-      }
-      popOut(f, world, rapier, safe);
-      return;
-    }
-    if (child.grounded && !child.isLaunched() && onLand(anchor, here) && openGround(anchor, here.x, here.z, 1)) {
-      if (!safe) lastOpen.set(child, safe = new THREE.Vector3());
-      safe.copy(here);
     }
   }
   if ((reunite.delete(f.slot) || f.input.regroup) && f.dt && !f.napping) {

@@ -95,7 +95,8 @@ export function Lagoon() {
     for (let i=0;i<3;i++) {
       const c=tank.current.children[i], f=wild.current.children[i];
       const u=t*1.43+i*2.09;
-      c.visible = restored || !!(caught & (1<<i));
+      // The first feeding attracts visitors even before any reef friends have been met.
+      c.visible = time < 5 || restored || !!(caught & (1<<i));
       c.position.set(10+Math.sin(u)*(time<2 ? .82 : 1.89),1.37+i*.37+Math.cos(u*2)*.17+(time<2?.42:0),-31.17+.28*Math.sin(u));
       c.rotation.y = Math.PI*.5*(Math.tanh(Math.cos(u)*4)-1);
       const [x,z]=reef[i];
@@ -116,7 +117,7 @@ export function Lagoon() {
   function find(p: PlayerRuntime): Action | undefined {
     if (p.position.y>3.5) return;
     if (near(p,10,-29,2.32)) return {
-      icon:'🐠',hint: caught || restored ? 'Voeren' : 'Naar rif →',run() {
+      icon:'🐠',hint: 'Voeren',run() {
         game.feed = gameClock.time;
         playSplash(p.position,false);
         emit('drop',[10,3.5,-30.75],{color: gold,count:16,up:2});

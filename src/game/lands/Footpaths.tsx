@@ -1,28 +1,23 @@
 import { verges } from './verges';
 import { BridgeStars } from './BridgeStars';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as T from 'three';
 import { Model } from '../village/market-models';
 import { makeParkTexture, width, depth } from './landscape';
 import { bridges, riverZ as river } from './park-plan';
 import { crossings, zone, zones, type Zone } from '../worldspace';
-import { canEnter, canFastTravel, noteVisit, useCampaign, whyLocked } from '../campaign/state';
-import { gameClock, useGameFrame } from '../clock';
-import { insideDistrict, walkTo } from './access';
+import { noteVisit, useCampaign } from '../campaign/state';
+import { insideDistrict } from './access';
 import { players } from '../runtime';
-import { racing, inPlaySession } from '../play/busy';
-import { hintLayer } from '../views';
-import { arrow } from './farm-country';
-import { makeCompass } from './park-guide';
-import { playTwinkle } from '../audio';
-import { PLAYER_COLORS } from '../config';
+import { useGameFrame } from '../clock';
 import { useGame } from '../store';
+import { playTwinkle } from '../audio';
 
 const timber = '#a65839',
   cream = '#fff0c3';
 const icons = ['', '🏡', '🌙', '🚜', '🦕', '🐮', '⛄', '🏝️', '🎡', '🌲'];
-function signArt(b: Zone, lock: boolean, dir: number) {
+function signArt(b: Zone, dir: number) {
   const tile = document.createElement('canvas');
   tile.width = 480;
   tile.height = 176;
@@ -35,57 +30,32 @@ function signArt(b: Zone, lock: boolean, dir: number) {
   c.beginPath();
   c.roundRect(6, 5, 468, 155, 38);
   c.fill();
-  c.fillStyle = lock ? '#26486a' : b.hue;
+  c.fillStyle = b.hue;
   c.beginPath();
   c.roundRect(17, 16, 446, 133, 30);
   c.fill();
   c.textAlign = 'center';
-  if (lock) {
-    // A closed path has a padlock and its opening condition, never a
-    // directional arrow. Draw the lock even on devices without emoji fonts.
-    c.strokeStyle = '#fff8de';
-    c.lineWidth = 12;
-    c.beginPath();
-    c.arc(76, 68, 23, Math.PI, 2 * Math.PI);
-    c.stroke();
-    c.fillStyle = '#ffcb44';
-    c.beginPath();
-    c.roundRect(40, 65, 72, 60, 12);
-    c.fill();
-    c.fillStyle = '#683c31';
-    c.beginPath();
-    c.arc(76, 90, 8, 0, 2 * Math.PI);
-    c.fill();
-    c.fillRect(72, 94, 8, 14);
-    c.fillStyle = '#fff';
-    c.font = 'bold 43px system-ui';
-    c.fillText(b.name, 285, 74, 308);
-    c.fillStyle = '#ffdf76';
-    c.font = 'bold 31px system-ui';
-    c.fillText(whyLocked(b.id), 285, 121, 310);
-  } else {
-    c.fillStyle = '#ffffff';
-    c.textBaseline = 'middle';
-    c.font = '76px "Noto Color Emoji","Segoe UI Emoji",sans-serif';
-    c.fillText(icons[-b.id], 75, 84, 102);
-    c.font = 'bold 44px system-ui';
-    c.fillStyle = '#613e35';
-    c.fillText(b.name, 255, 90, 246);
-    c.fillStyle = 'white';
-    c.fillText(b.name, 255, 86, 246);
-    c.translate(419, 83);
-    c.rotate(dir);
-    c.beginPath();
-    c.moveTo(0, -40);
-    c.lineTo(35, 0);
-    c.lineTo(12, 0);
-    c.lineTo(12, 33);
-    c.lineTo(-12, 33);
-    c.lineTo(-12, 0);
-    c.lineTo(-35, 0);
-    c.closePath();
-    c.fill();
-  }
+  c.fillStyle = '#ffffff';
+  c.textBaseline = 'middle';
+  c.font = '76px "Noto Color Emoji","Segoe UI Emoji",sans-serif';
+  c.fillText(icons[-b.id], 75, 84, 102);
+  c.font = 'bold 44px system-ui';
+  c.fillStyle = '#613e35';
+  c.fillText(b.name, 255, 90, 246);
+  c.fillStyle = 'white';
+  c.fillText(b.name, 255, 86, 246);
+  c.translate(419, 83);
+  c.rotate(dir);
+  c.beginPath();
+  c.moveTo(0, -40);
+  c.lineTo(35, 0);
+  c.lineTo(12, 0);
+  c.lineTo(12, 33);
+  c.lineTo(-12, 33);
+  c.lineTo(-12, 0);
+  c.lineTo(-35, 0);
+  c.closePath();
+  c.fill();
   const map = new T.CanvasTexture(tile);
   map.colorSpace = T.SRGBColorSpace;
   return map;
@@ -97,17 +67,16 @@ function fadeSign(this: T.Sprite, _gl: T.WebGLRenderer, _scene: T.Scene, camera:
   const depth = -(view[2] * p[12] + view[6] * p[13] + view[10] * p[14] + view[14]);
   this.material.opacity = T.MathUtils.smoothstep(depth, 5.8, 9);
 }
-function Sign({ to, x, z, dir = 0, lock, atHedge = false }: { to: Zone; x: number; z: number; dir?: number; lock: boolean; atHedge?: boolean }) {
-  const chapter = useCampaign(s => s.chapter);
-  const map = useMemo(() => signArt(to, lock, dir), [to, dir, lock, chapter]);
+function Sign({ to, x, z, dir = 0 }: { to: Zone; x: number; z: number; dir?: number }) {
+  const map = useMemo(() => signArt(to, dir), [to, dir]);
   useEffect(() => () => map.dispose(), [map]);
   return (
-    <group position={[x, 0, z]} name={atHedge ? 'Gesloten · ' + to.name : 'Wegwijzer · ' + to.name}>
-      <mesh position-y={atHedge ? 1.68 : 1.12}>
-        <cylinderGeometry args={[0.13, 0.19, atHedge ? 3.36 : 2.24, 7]} />
+    <group position={[x, 0, z]} name={'Wegwijzer · ' + to.name}>
+      <mesh position-y={1.12}>
+        <cylinderGeometry args={[0.13, 0.19, 2.24, 7]} />
         <meshLambertMaterial color={timber} />
       </mesh>
-      <sprite position-y={atHedge ? 3.46 : 2.32} scale={atHedge ? [5.4, 1.98, 1] : [3.64, 1.34, 1]} onBeforeRender={fadeSign}>
+      <sprite position-y={2.32} scale={[3.64, 1.34, 1]} onBeforeRender={fadeSign}>
         <spriteMaterial map={map} toneMapped={false} />
       </sprite>
     </group>
@@ -144,81 +113,27 @@ function banks() {
   }
   return m.finish();
 }
-function hedges(locked: Zone[]) {
-  const m = new Model();
-  for (const b of locked) {
-    const dream = b.id === -2;
-    for (const horizontal of [true, false]) {
-      const length = horizontal ? b.w : b.h;
-      for (const side of [-1, 1]) for (let i = 0; i <= length; i += 3) {
-        const x = b.x + (horizontal ? i - b.w/2 : side * (b.w/2 - 1));
-        const z = b.z + (horizontal ? side * (b.h/2 - 1) : i - b.h/2);
-        const h = 2.15 + Math.sin(i * 2 + b.id) * .55;
-        m.oval(dream ? '#bb95ee' : i % 2 ? '#5cab73' : '#72c674', [x, .1, z],
-          horizontal ? [2.4, h, 1.32] : [1.32, h, 2.4], [0, 0, 0], 6);
-        if (i % 2) m.oval('#ffedac', [x, h, z], [.19, .29, .19], [0, 0, 0], 5);
-      }
-    }
-  }
-  return m.finish();
-}
-function OpenRoads({ anchor }: { anchor: number }) {
-  const a = zone(anchor);
-  const refs = useRef<T.Group>(null!);
-  const chapter = useCampaign(s => s.chapter);
-  const compass = useMemo(() => new Map(zones.filter(b => canEnter(b.id)).map(b =>
-    [b.id, makeCompass(a, { x: b.x - a.x, z: b.z - a.z })] as const)), [a, chapter]);
-  const pointer = useMemo(arrow, []);
-  useEffect(() => () => pointer.dispose(), [pointer]);
+export function Footpaths({ anchor }: { anchor: number }) {
+  const origin = zone(anchor);
+  // Visits are keepsakes. Travel and paths are always available.
   useGameFrame(() => {
-    if (!refs.current || useGame.getState().phase !== 'play') return;
-    for (const mesh of refs.current.children) mesh.visible = false;
+    const { visited } = useCampaign.getState();
+    const game = useGame.getState();
+    if (visited.length === zones.length || game.phase !== 'play') return;
     for (const p of players.values()) {
-      if (p.bot || p.asleep || !p.getBody() || useGame.getState().players.some(k => k.slot === p.slot && k.picking)) continue;
-      const x = p.position.x + a.x, z = p.position.z + a.z;
-      if (x >= 500) continue;
-      const b = insideDistrict(x, z, 1);
-      if (b && canEnter(b.id) && !canFastTravel(b.id)) {
+      if (p.bot || p.asleep || !p.getBody() || game.players.some(k => k.slot === p.slot && k.picking)) continue;
+      const b = insideDistrict(p.position.x + origin.x, p.position.z + origin.z, 1);
+      if (b && !useCampaign.getState().visited.includes(b.id)) {
         noteVisit(b.id);
         playTwinkle(p.position);
       }
-      const id = walkTo.get(p);
-      if (id === undefined) continue;
-      if (racing.has(p) || inPlaySession.has(p)) continue;
-      const direction = compass.get(id);
-      if (!direction || id === b?.id) {
-        walkTo.delete(p);
-        continue;
-      }
-      const marker = refs.current.children[p.slot];
-      marker.visible = true;
-      const yaw = direction(p.position);
-      marker.rotation.y = yaw;
-      marker.position.copy(p.position);
-      marker.position.x += 1.8 * Math.sin(yaw);
-      marker.position.z += 1.8 * Math.cos(yaw);
-      marker.position.y += .44 + Math.sin(gameClock.time * 4) * .1;
     }
   });
-  return <group name="Eerste bezoek" ref={refs}>{[0, 1, 2, 3].map(slot => (
-    <mesh key={slot} geometry={pointer} visible={false} renderOrder={16} layers-mask={1 << hintLayer(slot)}>
-      <meshBasicMaterial color={PLAYER_COLORS[slot]} depthTest={false} depthWrite={false} />
-    </mesh>
-  ))}</group>;
-}
-export function Footpaths({ anchor }: { anchor: number }) {
-  const origin = zone(anchor);
-  const chapter = useCampaign(s => s.chapter);
-  const locked = useMemo(() => zones.filter(b => !canEnter(b.id)), [chapter]);
-  const edge = useMemo(() => locked.length ? hedges(locked) : null, [locked]);
-  useEffect(() => () => edge?.dispose(), [edge]);
   const art = useMemo(() => [banks(), verges()], []);
   const map = useMemo(makeParkTexture, []);
   useEffect(() => () => map.dispose(), [map]);
   useEffect(() => () => art.forEach((g) => g.dispose()), [art]);
   return (
-    <>
-    <OpenRoads anchor={anchor} />
     <group position={[-origin.x, 0, -origin.z]}>
       <mesh rotation-x={-Math.PI / 2} position={[0, -0.045, -15]} receiveShadow>
         <planeGeometry args={[width, depth]} />
@@ -230,11 +145,6 @@ export function Footpaths({ anchor }: { anchor: number }) {
       <mesh geometry={art[0]}>
         <meshLambertMaterial vertexColors />
       </mesh>
-      {edge && (
-        <mesh geometry={edge}>
-          <meshLambertMaterial vertexColors />
-        </mesh>
-      )}
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider position={[0, -0.5, -14]} args={[193, 0.5, 177]} />
         {[-1, 1].map((s) => (
@@ -243,23 +153,17 @@ export function Footpaths({ anchor }: { anchor: number }) {
         {[-190, 161].map((z) => (
           <CuboidCollider key={z} position={[0, 10, z]} args={[192, 30, 1]} />
         ))}
-        {locked.map(b => <CuboidCollider key={b.id} position={[b.x, 15, b.z]} args={[b.w/2, 35, b.h/2]} />)}
       </RigidBody>
       <BridgeStars anchor={anchor} />
       {crossings.map((c) => {
         const turn = c.east ? Math.PI / 2 : Math.PI;
-        const openA = canEnter(c.a.id), openB = canEnter(c.b.id);
         return (
           <group key={c.a.id + ':' + c.b.id}>
-            {openA && <Sign x={c.ax + (c.east ? -2 : -4.6)} z={c.az + (c.east ? -4.5 : -2)} dir={turn} lock={!openB} to={c.b} />}
-            {openB && <Sign x={c.bx + (c.east ? 2 : 4.6)} z={c.bz + (c.east ? 4.5 : 2)} dir={turn - Math.PI} lock={!openA} to={c.a} />}
-            {openA !== openB && <Sign atHedge lock to={openA ? c.b : c.a}
-              x={openA ? c.bx - (c.east ? .5 : 0) : c.ax + (c.east ? .5 : 0)}
-              z={openA ? c.bz - (c.east ? 0 : .5) : c.az + (c.east ? 0 : .5)} />}
+            <Sign x={c.ax + (c.east ? -2 : -4.6)} z={c.az + (c.east ? -4.5 : -2)} dir={turn} to={c.b} />
+            <Sign x={c.bx + (c.east ? 2 : 4.6)} z={c.bz + (c.east ? 4.5 : 2)} dir={turn - Math.PI} to={c.a} />
           </group>
         );
       })}
     </group>
-    </>
   );
 }

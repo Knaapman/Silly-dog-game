@@ -4,7 +4,7 @@ import {actionLabels,layout} from './padLabels';
 import {getConnectedPads} from '../game/input';
 import { startNewGame, useSaveWarning } from '../game/storage';
 import { simpleControls,setSimpleControls } from '../game/assist';
-import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
+import { HATS, PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { setMusicEnabled, setMuted, setVolume, unlockAudio } from '../game/audio';
@@ -15,7 +15,7 @@ import { installApp, useInstall } from '../game/install';
 import { perf } from '../game/perf';
 import { clearPlayLog, loadSessions, playLogFile } from '../game/playlog';
 import { MAX_PHOTOS, usePhotos } from '../game/photo';
-import { HAT_UNLOCKS, useProgress } from '../game/progress';
+import { useProgress } from '../game/progress';
 import { STICKERS, useStickers } from '../game/stickers';
 import { useGame } from '../game/store';
 import { ACTION_UI, ButtonDiamond } from './actions';
@@ -310,16 +310,15 @@ function InstallRow() {
   );
 }
 
-/** Stars found so far and the hats they unlocked, with a (two-step) reset. */
+/** Stars, hats and stickers, with a (two-step) reset. */
 function ProgressRow() {
   const starsEver = useProgress((s) => s.starsEver);
   const stickers = useStickers((s) => s.got.length);
   const [sure, setSure] = useState(false);
-  const unlocked = HAT_UNLOCKS.filter((u) => starsEver >= u.stars).length;
   return (
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/10 px-3 py-2 text-sm font-bold">
       <span className="flex items-center gap-2">
-        <StarIcon size={20} /> {starsEver} stars found · {unlocked}/{HAT_UNLOCKS.length} hats · {stickers}/{STICKERS.length} stickers
+        <StarIcon size={20} /> {starsEver} stars found · {HATS.length - 1} hats · {stickers}/{STICKERS.length} stickers
       </span>
       <button
         onClick={() => {
@@ -332,7 +331,7 @@ function ProgressRow() {
         {sure ? 'Ja, wis alle spelvoortgang' : 'Opnieuw beginnen'}
       </button>
       {sure && <div className="w-full text-sm">
-        Je begint weer bij Pluis. Alle opdrachten, dieren die je hebt vrijgespeeld, bekers, huizen, sterren en stickers beginnen opnieuw.
+        Je opdrachten, scores, bekers, huizen, sterren en stickers beginnen opnieuw. Alle gebieden, dieren en activiteiten blijven open.
         Je tekeningen, foto's, favoriete filmpjes en instellingen blijven bewaard.
         <button className="ml-3 rounded-full bg-white/15 px-3 py-1" onClick={()=>setSure(false)}>Annuleren</button>
       </div>}
@@ -570,7 +569,7 @@ export function GrownUpMenu() {
           <KeyboardLegend source="kb2" color="#3b82f6" />
         </div>
         <p className="mt-4 text-center text-sm text-white/75">
-          Press a button on each controller to join, up to 4 players. In the neighbourhood press the top face button (R on keyboard) to use your talent. Tap the left trigger (ZL or LT) or press V for the map. Hold that trigger to rejoin a friend, or press H (player 2 uses N). Tap the left bumper (L or LB) to ask your companion to wait or follow. Press B on the keyboard for the photo book. Pick a picture to get a clue. Tap Select to change animal, tap Start to change hat. Hold Start to open this menu (D-pad to move, A to choose, B to close); hold Select to leave. If a controller disconnects, its animal naps until it comes back. Magic food on the plaza table: beans (poop button = rocket), mushroom (giant), chili (noise button = fire). Sit on the big toilet and poop to get flushed. Land on a friend's back to ride piggyback. Lick a friend to drag them along, lick again to throw them; jump to wriggle free. Golden stars unlock new hats: walk into one on the hat rack to wear it. Every silly thing earns a sticker, and new animals join at 3, 7, 12 and 18 stickers. Now and then there's a surprise: catch the golden chicken, jump into the floating present, splash in the rain puddles. Keyboard can host two players; <kbd className="rounded bg-white/20 px-1">Esc</kbd> opens this menu.
+          Press a button on each controller to join, up to 4 players. In the neighbourhood press the top face button (R on keyboard) to use your talent. Tap the left trigger (ZL or LT) or press V for the map. Hold that trigger to rejoin a friend, or press H (player 2 uses N). Tap the left bumper (L or LB) to ask your companion to wait or follow. Press B on the keyboard for the photo book. Pick a picture to get a clue. Tap Select to change animal, tap Start to change hat. Hold Start to open this menu (D-pad to move, A to choose, B to close); hold Select to leave. If a controller disconnects, its animal naps until it comes back. Magic food on the plaza table: beans (poop button = rocket), mushroom (giant), chili (noise button = fire). Sit on the big toilet and poop to get flushed. Land on a friend's back to ride piggyback. Lick a friend to drag them along, lick again to throw them; jump to wriggle free. All animals and hats are available from the start. Walk into a hat on the rack to wear it. Collect stickers by trying silly things. Now and then there's a surprise: catch the golden chicken, jump into the floating present, splash in the rain puddles. Keyboard can host two players; <kbd className="rounded bg-white/20 px-1">Esc</kbd> opens this menu.
         </p>
         </>
         )}

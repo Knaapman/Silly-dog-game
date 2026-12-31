@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { Game } from './game';
 
 async function neighborhood(game: Game) {
-  await game.open();
+  await game.open(1, { fresh: true });
   await game.page.getByLabel('Play', { exact: true }).click();
   await game.seconds(1.3);
   await game.page.getByTestId('animal-picker-go-0').click();
@@ -11,14 +11,13 @@ async function neighborhood(game: Game) {
 const found = (game: Game) => game.page.evaluate(() => (window as any).__silly.useBook.getState().found as string[]);
 const zone = (game: Game) => game.page.evaluate(() => (window as any).__silly.useJourney.getState().island);
 
-test('Choose a picture, help at home, get muddy, find ducklings, shake dry and keep photos separate from chapter access', async ({
+test('Choose a picture, help at home, get muddy, find ducklings, shake dry and visit Dromenland anytime', async ({
   page
 }) => {
   const game = new Game(page);
   await neighborhood(game);
-  await page.evaluate(() => (window as any).__silly.useCampaign.setState({ chapter: 1, visited: [-1] }));
   await page.keyboard.press('v');
-  await expect(page.locator('[data-place=moon]')).toBeDisabled();
+  await expect(page.locator('[data-place=moon]')).toBeEnabled();
   await page.getByTestId('change-page').click();
   await page.locator('[data-find=wake]').click();
   await game.teleport(0, -16, 1, -9);
@@ -36,8 +35,7 @@ test('Choose a picture, help at home, get muddy, find ducklings, shake dry and k
   await game.seconds(0.5, true);
   expect(await found(game)).toEqual(expect.arrayContaining(['mud', 'ducks', 'splash']));
   await page.keyboard.press('v');
-  await expect(page.locator('[data-place=moon]')).toBeDisabled();
-  await page.evaluate(() => (window as any).__silly.useCampaign.setState({ chapter: 5, visited: [-1, -2] }));
+  await expect(page.locator('[data-place=moon]')).toBeEnabled();
   await page.locator('[data-place=moon]').click();
   await game.seconds(1.2);
   expect(await zone(game)).toBe(-2);
@@ -88,7 +86,8 @@ test('Two friends ride the cart, meet up from split screen, take the bus and get
   await game.tap('KeyR');
   await game.seconds(0.2);
   await expect(page.getByTestId('atlas')).toBeVisible();
-  await expect(page.locator('[data-place=park],[data-place=islands]')).toHaveCount(0);
+  await expect(page.locator('[data-place=park]')).toBeEnabled();
+  await expect(page.locator('[data-place=islands]')).toBeEnabled();
   await page.getByTestId('family-trip').click();
   await page.locator('[data-place=forest]').click();
   await game.seconds(2);

@@ -136,25 +136,6 @@
 .postmark > svg {
   position: absolute;
 }
-.gate-lock {
-  position: absolute;
-  inset: 0;
-  color: white;
-  background: #2c1f56a1;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  line-height: 1;
-  gap: 0.2em;
-}
-.gate-lock small {
-  max-width: 10em;
-  line-height: 1.05;
-  font-size: .64em;
-  text-wrap: balance;
-  text-align: center;
-  text-shadow: 0 .11em .13em #241343;
-}
 .atlas .quest-picture {
   display: grid;
   place-items: center;
@@ -579,23 +560,6 @@
   padding: .16em .74em;
   font: inherit;
 }
-.atlas .chapter-goals {
-  background: #d7f0f3;
-  color: #155073;
-  box-shadow: inset 0 0 0 .14em #b8dadd;
-  padding: .5em .8em;
-  border-radius: .82em;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  font-size: .88em;
-  line-height: 1.08;
-}
-.atlas .chapter-goals strong { font-weight:400; margin-bottom:.28em }
-.atlas .chapter-goals > span {font-size:.84em; margin-bottom:.55em}
-.atlas .chapter-goals div {display:flex; align-items:center; justify-content:space-between; gap:.3em; font-size:.88em}
-.atlas .chapter-goals b {padding:.1em; margin:0; color:#d67804; font: bold 1.18em/1.1 system-ui}
-.atlas .chapter-goals i {font-style:normal; color:#377994}
 .atlas footer [data-testid='chapter-camera'] {
   background: #f13e7b;
   box-shadow: 0 0.15em #ba3561;
@@ -654,6 +618,8 @@
   .atlas .snap-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .atlas [data-park-map='true'] b { font-size: .85em; }
+  .atlas [data-park-map='true'] .postmark { aspect-ratio: 1.4; }
   .atlas header .turn-page > span,
   .atlas footer .chapter span {
     display: none;

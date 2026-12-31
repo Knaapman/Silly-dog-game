@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type ComponentType } from 'react';
-import { canEnter, useCampaign } from '../campaign/state';
 import { useGameFrame } from '../clock';
 import { players } from '../runtime';
 import { district, WorldContext } from '../worldspace';
@@ -34,10 +33,9 @@ function Local({anchor, id, Component, x, z, width, depth}: {
 }
 
 export function Expansions({anchor}: {anchor:number}) {
-  useCampaign(s => s.chapter);
   return <>
     <Local anchor={anchor} id={-1} Component={Village} x={-10} z={0} width={80} depth={92}/>
     <Local anchor={anchor} id={-7} Component={Lagoon} x={24} z={-33} width={40} depth={19}/>
-    {canEnter(-9) && <Local anchor={anchor} id={-9} Component={Treetops} x={-28} z={9} width={40} depth={62}/>}
+    <Local anchor={anchor} id={-9} Component={Treetops} x={-28} z={9} width={40} depth={62}/>
   </>;
 }

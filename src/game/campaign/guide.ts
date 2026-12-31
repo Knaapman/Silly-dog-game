@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { activities, byId, chapters, finales, type ActivityDefinition, type Step } from './catalog';
-import { areasComplete, available, localQuests, useCampaign } from './state';
+import { activities, type ActivityDefinition, type Step } from './catalog';
+import { localQuests } from './state';
 import { district, type Point } from '../worldspace';
 
 export const sideTrips = activities.filter(q=>q.kind==='extra');
@@ -16,15 +16,6 @@ export function localPoint(anchor:number,step:Step): Point {
 }
 export function countArea(area:number, done:string[]) {
   return localQuests.get(area)?.filter(q=>done.includes(q.id)).length??0;
-}
-export function choicesForPark() {
-  const {done,chapter}=useCampaign.getState();
-  const finale=finales[chapter-1];
-  if(finale&&areasComplete(chapter,done)) return [byId.get(finale)!];
-  const work=chapters[chapter-1];
-  if(work) return work.flatMap(area=>countArea(area,done)<3?localQuests.get(area)!.filter(q=>!done.includes(q.id)):[]);
-  const extras=sideTrips.filter(q=>!done.includes(q.id));
-  return extras.length?extras:activities.filter(q=>available(q.id)&&!done.includes(q.id));
 }
 export type Hint = {
   icon:string; title:string; line:string; current:number; total:number;

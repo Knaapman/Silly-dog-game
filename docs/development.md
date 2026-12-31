@@ -93,9 +93,9 @@ src/
     animals.ts          each player number's animal (and coat on each animal), remembered for next time
     coats.ts            the five coats (colours) of every animal
     settings.ts         grown-ups settings and graphics quality
-    progress.ts         stars found ever and the hats they unlock
+    progress.ts         lifetime star count and available hats
     photo.ts            the camera: countdown, photos kept on this device
-    stickers.ts         the sticker album, and which animals it has unlocked
+    stickers.ts         sticker album and animal choices
     chase.ts            the chase: park cats and bird flocks register here; the cat tally
     storage.ts, idb.ts  forgiving localStorage / IndexedDB wrappers (off in test mode)
     perf.ts, adaptive.ts  frame-rate measurement and automatic graphics
@@ -150,7 +150,7 @@ src/
       Food.tsx          lickable food spots that grow back (bowls, picnic, carrots, ice cream)
       Poop.tsx          poops: flies, slipping, splats, and the flowers they turn into
       Toilet.tsx        the flushing toilet on the plaza
-      HatRack.tsx       the hat rack (unlocked hats to wear, locked ones as shadows)
+      HatRack.tsx       the seven hats on display
       Events.tsx        surprises: golden chicken, present balloon, rain and puddles
       Secrets.tsx       the secrets: the whale, the frog, the summit fireworks, the nap and its butterfly
       Finale.tsx        the grand finale's show at the fountain (finale.ts: its phases; ui/FinaleOverlay.tsx: sky and night screen)

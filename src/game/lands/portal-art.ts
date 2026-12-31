@@ -54,7 +54,7 @@ export function makeFrame(id: number) {
   for (const k of [-1, 1]) for (const x of [-0.14, 0.14]) m.rod(hue, [x * 3, 0.062, k * 1.24], [0, 0.062, k * 0.84], 0.073);
   return m.finish();
 }
-export function cartouche(id: number, locked: boolean) {
+export function cartouche(id: number) {
   const b = zone(id),
     canvas = document.createElement('canvas');
   canvas.width = 768;
@@ -88,18 +88,13 @@ export function cartouche(id: number, locked: boolean) {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.font = '400 87px "Lilita One",sans-serif';
-  c.fillText(locked ? 'Open ' + b.name : id === -1 ? 'Terug' : titleFor(id), 427, 154, 510);
+  c.fillText(id === -1 ? 'Terug' : titleFor(id), 427, 154, 510);
   oval(106, 122, 98, 98, navy);
   oval(106, 122, 90, 90, brass);
   oval(106, 122, 82, 82, b.hue);
   c.translate(106, 122);
   const white = '#fffbee';
-  if (locked) {
-    line([-30, 5, -30, -24, -17, -43, 17, -43, 30, -24, 30, 5], 13, white);
-    c.fillStyle = brass;
-    c.fillRect(-46, -5, 92, 55);
-    oval(0, 20, 10, 14, navy);
-  } else if (id === -1) {
+  if (id === -1) {
     line([-31, 5, -31, 39, 31, 39, 31, 5], 18, white);
     line([-51, 1, 0, -46, 51, 1], 18, white);
     line([0, 31, 0, 7], 17, brass);

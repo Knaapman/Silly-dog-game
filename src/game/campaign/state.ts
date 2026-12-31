@@ -19,45 +19,26 @@ const key = 'parkfeest:v1';
 export const legacyPark = TEST_MODE && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('fixture') === 'complete';
 export const districts = chapters.flat();
 export const localQuests = new Map(districts.map(area=>[area, activities.filter(q=>q.area===area && q.kind==='local')]));
-export const areasComplete = (chapter:number,done:string[]) =>
-  chapters[chapter-1]?.every(area => localQuests.get(area)!.filter(q=>done.includes(q.id)).length>=3) ?? false;
-const inChapter = (area:number,chapter:number) => districts.includes(area) && chapters.findIndex(c=>c.includes(area)) < chapter;
-function unlocked(id:string,chapter:number,done:string[]) {
-  const q = byId.get(id);
-  if (!q) return false;
-  if (q.kind==='local') return inChapter(q.area,chapter);
-  if (q.kind==='extra') return chapter===6;
-  const n=finales.indexOf(id)+1;
-  return n<chapter || (n===chapter && areasComplete(n,done));
-}
+export const available = (id:string) => byId.has(id);
 const list = (x:unknown):unknown[] => Array.isArray(x)? x:[];
 function choices(x:unknown) {
   const a=list(x);
   return a.length===8 && a.every(i=>i===0||i===1)?a as number[]:[];
 }
 export function restoreCampaign(data?:Partial<Campaign>|null):Campaign {
-  // Derive access from distinct earned projects, never trust a stored chapter alone.
-  const valid:string[]=[];
-  let chapter=1;
-  for (const areas of chapters) {
-    for(const area of areas) for(const q of localQuests.get(area)!) if(list(data?.done).includes(q.id)) valid.push(q.id);
-    const finale=finales[chapter-1];
-    if(!areasComplete(chapter,valid) || !list(data?.done).includes(finale)) break;
-    valid.push(finale);
-    chapter++;
-  }
-  if(chapter===6) for(const q of activities) if(q.kind==='extra') valid.push(q.id);
+  // Progress records what was played. Finale order never limits the next choice.
   const earnedInOrder=(raw:unknown,allowed:string[])=>[...new Set(list(raw).filter((id):id is string=>typeof id==='string'&&allowed.includes(id)))];
-  const done=earnedInOrder(data?.done,valid);
-  const visited = districts.filter(a=>a===-1 || (inChapter(a,chapter)&&list(data?.visited).includes(a)));
+  const done=earnedInOrder(data?.done,activities.map(q=>q.id));
+  const chapter=1+finales.filter(id=>done.includes(id)).length;
+  const visited = districts.filter(a=>a===-1 || list(data?.visited).includes(a));
   const players = Array.from({length:4},(_,slot):Adventurer=>{
     const p=data?.players?.[slot];
     const progress:Record<string,number>={};
     for (const q of activities) {
       const n=p?.progress?.[q.id];
-      if(n && Number.isInteger(n) && n>0 && n<q.steps.length && unlocked(q.id,chapter,done)) progress[q.id]=n;
+      if(n && Number.isInteger(n) && n>0 && n<q.steps.length) progress[q.id]=n;
     }
-    const active=p?.active && unlocked(p.active,chapter,done)? p.active:null;
+    const active=p?.active && available(p.active)? p.active:null;
     return {active,progress,earned:earnedInOrder(p?.earned,done),song:choices(p?.song),robot:choices(p?.robot)};
   });
   const rail=done.includes('train')?9:Math.max(0,...players.map(p=>(p.progress.train??0)-2));
@@ -81,19 +62,11 @@ export function resetCampaign(){
   removeKey(key);
   useCampaign.setState(restoreCampaign());
 }
-export const canEnter=(area:number)=>inChapter(area,useCampaign.getState().chapter);
-export const canFastTravel=(area:number)=>canEnter(area)&&useCampaign.getState().visited.includes(area);
+export const canEnter=(area:number)=>districts.includes(area);
+export const canFastTravel=canEnter;
 export function noteVisit(area:number){
-  if(canEnter(area)&&!canFastTravel(area)) save({visited:[...useCampaign.getState().visited,area]});
-}
-export function whyLocked(area:number){
-  if(canEnter(area)) return canFastTravel(area)?'':'Loop hier eerst zelf naartoe';
-  const n=chapters.findIndex(c=>c.includes(area));
-  return n>0?'Na '+byId.get(finales[n-1])!.title:'Nog gesloten';
-}
-export function available(id:string) {
-  const {chapter,done}=useCampaign.getState();
-  return unlocked(id,chapter,done);
+  const {visited}=useCampaign.getState();
+  if(canEnter(area)&&!visited.includes(area)) save({visited:[...visited,area]});
 }
 export const isClassic=(id:string|null)=>!!id && byId.get(id)?.steps[0].action==='story';
 // The old finales have a single set of shared props. A disconnected
@@ -158,7 +131,7 @@ export function advance(slot:number,id:string,index:number) {
   delete progress[id];
   if(!done.includes(id)){
     shared.done=[...done,id];
-    if(finales[chapter-1]===id) shared.chapter=chapter+1;
+    if(finales.includes(id)) shared.chapter=chapter+1;
   }
   update(slot,{progress,active:null,earned:p.earned.includes(id)?p.earned:[...p.earned,id]},shared);
   recordPlay(label(id),'finish');

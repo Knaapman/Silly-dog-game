@@ -4,38 +4,32 @@ import { useEffect } from 'react';
 import { narrate } from '../game/village/places';
 import { FindArt } from './FindArt';
 import { useJourney } from '../game/islands/journey';
-import { useBook } from '../game/village/book';
 import { playTap } from '../game/audio';
 import { COATS } from '../game/coats';
 import { PLAYER_SHAPES, SPECIES, SPECIES_EMOJI, SPECIES_TRICK, type Species } from '../game/config';
 import { SpeciesIcon } from './SpeciesIcon';
 import { useGame, type PlayerInfo } from '../game/store';
-import { unlockedSpecies, useStickers } from '../game/stickers';
 import { ACTION_UI } from './actions';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
 
 /**
  * Choosing an animal: a row of faces for each player who's choosing, in their colour and with
  * their shape; each face has a small picture of that animal's trick. Their stick (or a tap on a
- * face) picks, and their animal in the park changes along with it. The animals still to be
- * earned with stickers are dark shadows, like in the album. Under the faces, blobs of paint
+ * face) picks, and their animal in the park changes along with it. Under the faces, blobs of paint
  * for the chosen animal's coats (stick up and down, or a tap).
  */
 export function AnimalPickers() {
   const players = useGame((s) => s.players);
-  useBook((s) => s.found);
-  const stickers = useStickers((s) => s.got.length);
   const choosing = players.filter((p) => p.picking);
   if (choosing.length === 0) return null;
   const paired = players.filter((p) => !p.bot && !p.asleep).length > 1;
-  const open = unlockedSpecies(stickers);
   return (
     <div
       className="animal-rows pointer-events-none absolute inset-x-0 bottom-[max(1rem,5vh)] z-30 flex flex-col items-center gap-3 px-2"
       data-count={choosing.length}
     >
       {choosing.map((p) => (
-        <PickerRow key={p.slot} player={p} open={open} paired={paired} />
+        <PickerRow key={p.slot} player={p} paired={paired} />
       ))}
     </div>
   );
@@ -53,7 +47,7 @@ const tricks: Record<Species, string> = {
   unisheep: 'Ballonschaap'
 };
 
-function PickerRow({ player, open, paired }: { player: PlayerInfo; open: Species[]; paired: boolean }) {
+function PickerRow({ player, paired }: { player: PlayerInfo; paired: boolean }) {
   const setSpecies = useGame((s) => s.setSpecies);
   const setPicking = useGame((s) => s.setPicking);
   const setCoat = useGame((s) => s.setCoat);
@@ -114,12 +108,10 @@ function PickerRow({ player, open, paired }: { player: PlayerInfo; open: Species
           )}
         </button>
         {SPECIES.map((s) => {
-          const can = open.includes(s);
           const on = s === player.species;
           return (
             <button
               key={s}
-              disabled={!can}
               onClick={() => {
                 setSpecies(player.slot, s);
                 setPicking(player.slot, false);
@@ -129,23 +121,20 @@ function PickerRow({ player, open, paired }: { player: PlayerInfo; open: Species
               style={{ background: on ? player.color : undefined }}
               data-species={s}
               data-selected={on}
-              title={can ? SPECIES_EMOJI[s] : undefined}
+              title={SPECIES_EMOJI[s]}
             >
               <span
                 className={`emoji leading-none ${on ? 'animate-hop' : ''}`}
-                style={can ? undefined : { filter: 'brightness(0)', opacity: 0.2 }}
               >
                 <SpeciesIcon species={s} coat={on ? player.coat : 0} />
               </span>
               {/* its trick, small in the corner */}
-              {can && (
-                <span
-                  className="emoji absolute -bottom-1 -right-1 grid size-[1.13em] place-items-center text-[min(3.2vw,1.05rem)] leading-none drop-shadow"
-                  aria-hidden
-                >
-                  {local ? <Trick species={s} /> : SPECIES_TRICK[s]}
-                </span>
-              )}
+              <span
+                className="emoji absolute -bottom-1 -right-1 grid size-[1.13em] place-items-center text-[min(3.2vw,1.05rem)] leading-none drop-shadow"
+                aria-hidden
+              >
+                {local ? <Trick species={s} /> : SPECIES_TRICK[s]}
+              </span>
             </button>
           );
         })}

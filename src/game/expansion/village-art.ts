@@ -74,7 +74,7 @@ export function seat(style: number) {
   couch(m,0,0,0,swatches[style],style);
   return m.finish();
 }
-export function terrace(c: string, outfits: number, pool: boolean, garage: boolean) {
+export function terrace(c: string) {
   const m = new Model();
   m.box('#c98552',[0,.044,0],[11.3,.084,7.36]);
   for (let i=0;i<8;i++) m.box(i%2 ? '#f5bc78' : '#f9c884',[0,.086,-3.18+i*.9],[11.22,.025,.86]);
@@ -88,14 +88,19 @@ export function terrace(c: string, outfits: number, pool: boolean, garage: boole
   }
   m.oval(c,[0,.108,0],[1.81,.035,1.51]);
   m.oval('#fff3bc',[0,.14,0],[1.56,.024,1.29]);
-  if (garage) {
+  // Garage, with a wheel to swap cars beside the parking bay.
+  {
+    m.add(ink,new CylinderGeometry(.48,.48,.09,14),[-1.91,.18,.06],[0,0,0]);
+    m.add(gold,new CylinderGeometry(.3,.3,.09,12),[-1.91,.205,.06],[0,0,0]);
+    m.add(ink,new CylinderGeometry(.09,.09,.09,8),[-1.91,.23,.06],[0,0,0]);
     m.box(ink,[-3.63,.105,.59],[3,.044,4.69]);
     for (const s of [-1,1]) m.box(gold,[-3.63+s*1.23,.14,.53],[.15,.026,4.31]);
     m.rod(ink,[-4.7,.1,-1.62],[-4.7,1.35,-1.62],.08);
     for (let i=0;i<swatches.length;i++) m.oval(swatches[i],[-4.65+i*.43,1.34,-1.6],[.26,.26,.24]);
     for (let i=0;i<6;i++) m.box(i%2 ? milk : ink,[-4.64+i*.4,.15,2.32],[.4,.03,.38]);
   }
-  if (outfits) {
+  {
+    const outfits = suitColours.length;
     m.rod(wood,[1.27,.1,-2.39],[1.27,1.89,-2.39],.08);
     m.rod(wood,[-1.27,.1,-2.39],[-1.27,1.89,-2.39],.08);
     m.rod(gold,[-1.38,1.89,-2.39],[1.38,1.89,-2.39],.081);
@@ -106,7 +111,7 @@ export function terrace(c: string, outfits: number, pool: boolean, garage: boole
       m.box(milk,[x,1.43,-2.39],[.55,.13,.21]);
     }
   }
-  if (pool) {
+  {
     const at = [3.63,.21,.57] as const;
     m.add('#2bc1ec',new CylinderGeometry(1.64,1.64,.18,22),[...at],[0,0,0]);
     m.oval('#68e4ed',[3.58,.29,.57],[1.52,.04,1.52]);

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { Game } from './game';
 
 async function park(game:Game, anchor=-1) {
-  await game.open(22);
+  await game.open(22, {fresh:true});
   await game.page.evaluate(()=>(window as any).__silly.useSettings.getState().set({quality:'low',buddy:false}));
   await game.state("g=>g.start('kb1',false,"+anchor+")");
   await game.seconds(1);

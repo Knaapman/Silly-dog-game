@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { HATS } from '../src/game/config';
 import { Game } from './game';
 
 type V = { x: number; y: number; z: number };
@@ -129,7 +130,7 @@ test('surprise: a present on a balloon gives everybody a new hat', async ({ page
   await game.seconds(0.2);
   expect((await ev(game)).kind).toBeNull();
   expect(await stickers(game)).toContain('present');
-  expect(await game.state<string>('(g) => g.players[0].hat')).toBe('party');
+  expect(HATS.slice(1)).toContain(await game.state<string>('(g) => g.players[0].hat'));
   game.expectNoErrors();
 });
 

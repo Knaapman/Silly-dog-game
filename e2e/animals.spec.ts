@@ -5,7 +5,7 @@ const species = (game: Game, slot = 0) => game.state<string>(`(g) => g.players.f
 const earn = (game: Game, ids: string[]) => game.page.evaluate((ids) => ids.forEach((id) => (window as any).__silly.useStickers.getState().earn(id)), ids);
 const picking = (game: Game, slot = 0) => game.state<boolean>(`(g) => !!g.players.find((p) => p.slot === ${slot})?.picking`);
 
-test('new animals join as the sticker album fills up', async ({ page }) => {
+test('all nine animals can be chosen with an empty sticker album', async ({ page }) => {
   const game = new Game(page);
   await game.withPads();
   await game.open();
@@ -17,23 +17,23 @@ test('new animals join as the sticker album fills up', async ({ page }) => {
   expect(await picking(game)).toBe(true);
   await expect(picker).toBeVisible();
   expect(await species(game)).toBe('dog');
-  // Select again: the next one. At first: dog, goat, pig, sheep, unisheep, and round again
+  await expect(picker.locator('[data-species]:enabled')).toHaveCount(9);
+  expect(await page.evaluate(() => (window as any).__silly.useStickers.getState().got)).toEqual([]);
+  // Select again cycles through the whole park.
   const seen: string[] = [await species(game)];
-  for (let i = 0; i < 5; i += 1) {
+  for (let i = 0; i < 9; i += 1) {
     await game.tap('Digit1');
     seen.push(await species(game));
   }
-  expect(seen).toEqual(['dog', 'goat', 'pig', 'sheep', 'unisheep', 'dog']);
+  expect(seen).toEqual(['dog', 'goat', 'pig', 'sheep', 'unisheep', 'cat', 'duck', 'cow', 'unicorn', 'dog']);
   // (the unisheep has its own woolly portrait and horn)
   await expect(picker.locator('[data-species="unisheep"] [data-icon="unisheep"]')).toHaveAccessibleName('Eenhoornschaap');
   await expect(picker.locator('[data-species][data-selected="true"]')).toHaveAttribute('data-species', 'dog');
-  // the ones still to earn are there, but can't be picked yet
-  await expect(picker.locator('[data-species="cat"]')).toBeDisabled();
 
   // the stick looks through them too, one step per push either way; the animal waits meanwhile
   const x0 = (await game.player()).x;
   await game.tap('KeyA');
-  expect(await species(game)).toBe('unisheep');
+  expect(await species(game)).toBe('unicorn');
   await game.tap('KeyD');
   await game.hold('KeyD', 0.8);
   await game.seconds(0.1);
@@ -59,10 +59,11 @@ test('new animals join as the sticker album fills up', async ({ page }) => {
   await game.join('kb1');
   expect(await species(game)).toBe('pig');
 
-  // the third sticker brings the cat (and a big cat pops up); tapping a face picks it
+  // The stickers are still collected, without an animal unlock interrupting play.
   await earn(game, ['goal', 'strike', 'bell']);
   await game.seconds(2, true);
-  await expect(page.getByTestId('animal-unlock').getByRole('img', {name:'Kat'})).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__silly.useStickers.getState().got)).toEqual(expect.arrayContaining(['goal', 'strike', 'bell']));
+  await expect(page.getByTestId('animal-unlock')).toHaveCount(0);
   await page.getByTestId('player-badge-0').click();
   await expect(picker.locator('[data-species="cat"]')).toBeEnabled();
   await picker.locator('[data-species="cat"]').click();
@@ -75,18 +76,6 @@ test('new animals join as the sticker album fills up', async ({ page }) => {
   expect(await picking(game)).toBe(true);
   await game.seconds(11);
   expect(await picking(game)).toBe(false);
-
-  // 18 stickers: all nine animals
-  await earn(game, ['poop', 'toot', 'full', 'flower', 'flush', 'geyser', 'pad', 'cannon', 'volcano', 'seesaw', 'bellyflop', 'giant', 'rocket', 'fire', 'ride']);
-  await game.tap('Digit1');
-  const all: string[] = [];
-  for (let i = 0; i < 9; i += 1) {
-    await game.tap('Digit1');
-    all.push(await species(game));
-  }
-  expect(new Set(all)).toEqual(new Set(['dog', 'goat', 'pig', 'sheep', 'unisheep', 'cat', 'duck', 'cow', 'unicorn']));
-  await game.seconds(0.6);
-  await game.tap('Space');
 
   // line up the new ones for a look, and let each make its noise
   await game.join('kb2');
@@ -167,7 +156,6 @@ test('every animal comes in coats: stick up and down, remembered per animal', as
   expect(await coat()).toBe(3);
 
   // the whole wardrobe, for a look
-  await earn(game, ['goal', 'strike', 'bell', 'poop', 'toot', 'full', 'flower', 'flush', 'geyser', 'pad', 'cannon', 'volcano', 'seesaw', 'bellyflop', 'giant', 'rocket', 'fire', 'ride']);
   await game.join('kb2');
   await game.join('touch');
   await game.seconds(1);

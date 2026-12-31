@@ -5,7 +5,7 @@ import { Game } from './game';
 
 test('finish a series, ride a moving wagon, dodge apples and replay the middle lane', async ({ page }) => {
   const g = new Game(page);
-  await page.goto('/?test=1&fixture=complete');
+  await page.goto('/?test=1');
   await page.waitForFunction(() => !!(window as any).__silly?.scene?.getObjectByName('World De buurt') && !!(window as any).__silly.step);
   await page.evaluate(() => (window as any).__silly.useSettings.getState().set({ quality: 'low', buddy: false }));
   await g.state("g=>g.start('kb1',false,-1)");
@@ -18,7 +18,7 @@ test('finish a series, ride a moving wagon, dodge apples and replay the middle l
     await g.seconds(0.6, true);
   };
   await enter(lift.x, lift.z + 3.5);
-  await enter(gate.x, gate.z + 2);
+  await enter(gate.x - 1.37, gate.z + 2);
   const current = () => page.evaluate(() => (window as any).__silly.useSky.getState().slots[0]);
   for (const level of [1, 2, 3]) {
     const x = levelX(gate.exitX, level);

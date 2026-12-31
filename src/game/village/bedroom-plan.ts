@@ -12,20 +12,14 @@ export const stations = [
 export type Station = (typeof stations)[number];
 export type Bedroom = { paint: number; plush: number; furniture: number; photo: number | string | null };
 
-// Unlocks cost nothing and cannot be spent. Different pacing gives the child
-// something to try on a return visit, even after just one or two new finds.
-export const unlocks = {
-  paint: [0, 0, 2, 6],
-  furniture: [0, 0, 3, 8],
-  plush: [0, 0, 4, 7, 12]
-};
-export function nextItem(item: keyof typeof unlocks, current: number, discoveries: number) {
-  return (current + 1) % unlocks[item].filter((n) => n <= discoveries).length;
+export const choices = { paint: 4, furniture: 4, plush: 5 };
+export function nextItem(item: keyof typeof choices, current: number) {
+  return (current + 1) % choices[item];
 }
 export function readRoom(raw?: Partial<Bedroom> | null): Bedroom {
-  const valid = (field: keyof typeof unlocks) => {
+  const valid = (field: keyof typeof choices) => {
     const n = raw?.[field];
-    return Number.isInteger(n) && n >= 0 && n < unlocks[field].length ? n : 0;
+    return Number.isInteger(n) && n >= 0 && n < choices[field] ? n : 0;
   };
   return {
     paint: valid('paint'),

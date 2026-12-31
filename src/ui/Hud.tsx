@@ -16,7 +16,6 @@ import { getConnectedPads } from '../game/input';
 import { isPartyTime, useGame } from '../game/store';
 import { CameraIcon, GamepadIcon, GearIcon, SpeakerIcon, StarIcon } from './Icons';
 import { gameNow } from '../game/clock';
-import { useProgress } from '../game/progress';
 import { PHOTO_BEEPS, usePhotos } from '../game/photo';
 import { useStickers } from '../game/stickers';
 import { TREASURE_COLORS, useHunt } from '../game/hunt';
@@ -308,7 +307,6 @@ export function Hud({ onOpenMenu }: { onOpenMenu: () => void }) {
       <IndividualCues />
       <AnimalPickers />
       {!adventure && <><RainbowSky /><PartyFlash /></>}
-      {!local && <><UnlockFlash /><AnimalFlash /></>}
       <PhotoOverlay />
       {!local && <StickerPopNow />}
     </>
@@ -322,18 +320,6 @@ function PartyFlash() {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-[22%] z-10 flex items-center justify-center">
       <span className="emoji animate-party text-[14vmin] drop-shadow-2xl">🎉</span>
-    </div>
-  );
-}
-
-/** A new hat was unlocked: it pops up big in the middle of the screen. */
-function UnlockFlash() {
-  const unlock = useProgress((s) => s.lastUnlock);
-  const now = useNow(200);
-  if (!unlock || now - unlock.at > 2200 || !HAT_EMOJI[unlock.hat]) return null;
-  return (
-    <div className="pointer-events-none absolute inset-x-0 top-[22%] z-10 flex items-center justify-center" data-testid="hat-unlock">
-      <span className="emoji animate-party text-[16vmin] drop-shadow-2xl">{HAT_EMOJI[unlock.hat]}</span>
     </div>
   );
 }
@@ -392,20 +378,6 @@ function AlbumButton() {
 function StickerPopNow() {
   const now = useNow(100);
   return <StickerPop now={now} />;
-}
-
-/** Enough stickers: a new animal joins the park (it pops up big, and Select can now pick it). */
-function AnimalFlash() {
-  const joined = useStickers((s) => s.newAnimal);
-  const now = useNow(200);
-  // after the sticker itself has had its moment
-  const age = joined ? now - joined.at : Infinity;
-  if (!joined || age < 1800 || age > 4400) return null;
-  return (
-    <div className="pointer-events-none absolute inset-x-0 top-[22%] z-30 flex items-center justify-center" data-testid="animal-unlock">
-      <span className="emoji animate-party text-[18vmin] drop-shadow-2xl"><SpeciesIcon species={joined.species} /></span>
-    </div>
-  );
 }
 
 /** Something is happening in the park: its picture bounces under the stars. */

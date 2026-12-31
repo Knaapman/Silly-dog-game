@@ -296,7 +296,9 @@ export function voice(f: FrameCtx) {
     else {
       if (f.species === 'dog') sniff(f);
       props.forEach((prop) => {
-        if (prop.heavy || prop.heldBy != null || !propPosition(prop, tmp.p)) return;
+        // Hatchlings already answer calls with a cheep. Repeated toy
+        // impulses can launch their tiny bodies several metres into the air.
+        if (prop.kind === 'dino' || prop.heavy || prop.heldBy != null || !propPosition(prop, tmp.p)) return;
         if (tmp.p.distanceTo(s.pos) < 3.5) prop.getBody()?.applyImpulse({ x: 0, y: 0.6, z: 0 }, true);
       });
     }

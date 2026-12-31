@@ -7,10 +7,6 @@ export type PlayerShape = (typeof PLAYER_SHAPES)[number];
 
 export const SPECIES = ['dog', 'goat', 'pig', 'sheep', 'unisheep', 'cat', 'duck', 'cow', 'unicorn'] as const;
 export type Species = (typeof SPECIES)[number];
-/** Always there from the start (the first four are who players one to four start as). */
-export const BASE_SPECIES: Species[] = ['dog', 'goat', 'pig', 'sheep', 'unisheep'];
-/** The others join as the sticker album fills up (number of stickers needed). */
-export const SPECIES_UNLOCKS: Partial<Record<Species, number>> = { cat: 3, duck: 7, cow: 12, unicorn: 18 };
 
 export const SPECIES_EMOJI: Record<Species, string> = {
   dog: '🐶',
@@ -39,6 +35,8 @@ export const SPECIES_TRICK: Record<Species, string> = {
 
 export const HATS = ['none', 'party', 'crown', 'tophat', 'propeller', 'flower', 'cowboy', 'duck'] as const;
 export type HatId = (typeof HATS)[number];
+/** The hat stand keeps its original left-to-right arrangement. */
+export const RACK_HATS: Exclude<HatId, 'none'>[] = ['party', 'crown', 'propeller', 'flower', 'cowboy', 'tophat', 'duck'];
 
 export const GRAVITY = -22;
 

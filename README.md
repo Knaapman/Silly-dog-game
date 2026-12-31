@@ -2,7 +2,7 @@
 
 # Silly Park · Het Grote Parkfeest
 
-Pluis heeft hulp nodig met de eerste uitnodiging. Kies je dier, zoek de envelop in De buurt en organiseer samen het grote parkfeest. Speel alleen of met **maximaal vier spelers op één scherm**.
+Kies een dier en ga waar je wilt. Alle negen gebieden, de eilanden en het Speelpark zijn meteen open. Je kunt alleen spelen of met **maximaal vier spelers op één scherm**.
 
 ## [Download Silly Park](https://github.com/Knaapman/Silly-dog-game/releases/latest/download/Silly-Park.html)
 
@@ -14,13 +14,13 @@ Het spel werkt offline. Je hebt geen account of extra software nodig.
 
 **Teken een vriendje** op de schildersezel links in [Ons clubhuis](INSTALL.md#teken-een-vriendje). Laat het met de gouden ster van het papier springen en ga samen op zoek naar de vuurvliegjes. Rechts in het clubhuis speelt de projector jullie eigen avonturen terug. Terwijl twee kinderen kijken, kunnen de anderen verder tekenen of buiten spelen.
 
-**Hoe begin je?** Volg de kleur van je eigen dier naar de envelop. Druk bij **Speel mee!** op de bovenste actieknop, **X** op HORI of Switch en **Y** op Xbox of Stadia. Op het toetsenbord gebruik je **R** of **/**. Je mag ook een ander plaatje kiezen in **V → Avonturen**.
+**Waar wil je heen?** Tik op **ZL** of **LT**, of druk op **V**. Kies bijvoorbeeld Dinovallei om samen met een dino op pad te gaan. Ook alle dieren, hoeden, kamers en voertuigen zijn meteen beschikbaar.
 
-**Vijf hoofdstukken** · Kies drie van de vijf opdrachten in elk nieuw gebied. Je begint in De buurt, op de Boerderij en in Spetterbaai. Het feest van Beer opent de Bouwplaats en Springbos. De vlieger brengt Dinovallei en Sneeuwberg binnen bereik. Na het Kuikenpad gaat de Kermis open. De Lichttocht brengt je naar Dromenland. Tot slot geef je zelf een voorstelling bij het podium.
+**Zin in een missie?** Onder **Avonturen** vind je 45 opdrachten, vijf finales en zeven wereldavonturen. Kies er eentje in de kaart of druk bij **Speel mee!** op de bovenste actieknop, **X** op HORI of Switch en **Y** op Xbox of Stadia. Op het toetsenbord gebruik je **R** of **/**. Kies de actieve opdracht nog eens om te pauzeren. Je kunt altijd vrij verder spelen.
 
-**Na het feest** · Kijk achter het podium voor zeven extra avonturen. Bouw een spoorlijn met negen stations, open een dierenhotel of breng je eigen spooklied naar het strand. De medailles aan de muur van het clubhuis groeien met jullie mee. [Bekijk de spelgids](INSTALL.md#het-grote-parkfeest).
+**Een wereldavontuur proberen?** Kijk achter het podium in De buurt. Help mee aan de spoorlijn met negen stations, zorg voor dieren in het hotel of breng je eigen spooklied naar het strand. De medailles in het clubhuis laten zien wat jullie al hebben gedaan. [Bekijk de spelgids](INSTALL.md#het-grote-parkfeest).
 
-**Zie je een spoor van lichtjes?** Misschien waait opa’s hoed weg of spelen de krabben een liedje. Ontdek [elf spontane verrassingen](INSTALL.md#spontane-verrassingen) in alle negen gebieden. Help samen, in je eentje of loop gewoon door. Al begonnen? Kies op de kaart het plaatje bij **Ga verder**.
+**Waar is opa’s hoed?** Ontdek [elf spontane verrassingen](INSTALL.md#spontane-verrassingen) in alle negen gebieden. Help samen, in je eentje of loop gewoon door. Al begonnen? Kies op de kaart het plaatje bij **Ga verder**.
 
 **Zin in een uitdaging?** Neem rechts van de markt de lift naar [Wolkenhaven](INSTALL.md#door-de-poorten). Vier avonturen met elk drie levels. Per level kun je drie sterren verdienen.
 

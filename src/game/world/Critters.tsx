@@ -1,7 +1,7 @@
 import {home,adopt,care} from '../play/Companions';
 import { petMode, useCompanions } from '../play/companion-state';
 import { meals, pets, type Companion, type Family, type Pet } from './dino-care';
-import { companionGroups, parkCompanion } from './dino-motion';
+import { companionGroups, companionLanding, parkCompanion } from './dino-motion';
 import { release, ride, saddle } from './dino-ride';
 import { activeDrawing } from '../drawing/gallery';
 import { PLAYER_COLORS } from '../config';
@@ -258,7 +258,7 @@ const DINO_COLORS = ['#7ed957', '#5ec8f2', '#ff9ecb', '#ffb020', '#b388ff'];
 const DINO_RADIUS = 0.32;
 const hatchlingGroups = interactionGroups(0);
 
-type DinoInfo = { id: number; joined?: number; owner: number; color: string; start: Vec3; order: number; friend?: Companion };
+type DinoInfo = { id: number; joined?: number; owner: number; color: string; start: Vec3; order: number; friend?: Companion; restored?: boolean };
 
 function standUpright(rb: RapierRigidBody) {
   rb.setEnabledRotations(false, false, false, true);
@@ -286,7 +286,7 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
   });
   const entryRef = useRef<PropEntry | null>(null);
   const target = useMemo(() => new THREE.Vector3(), []);
-  const newborn = useRef(true);
+  const newborn = useRef(!info.restored);
   const companion = useRef<Pet | null>(null);
   const sign = useRef<THREE.Sprite>(null);
   const seat = useRef<THREE.Mesh>(null);
@@ -385,6 +385,8 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
       if (wasParked) {
         if (pet) pets.add(pet);
         entry.enabled = true;
+        rb.setTranslation(companionLanding(rb.translation(), DINO_RADIUS), true);
+        rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
       }
       if (!newborn.current && c.tumble <= 0 && dt > 0) {
         const angle = ride(harness, entry, owner, fed, sign.current, dt, c.facing);
@@ -421,12 +423,17 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
         const d = distXZ(t.x, t.z, target.x, target.z);
         // Too far behind (owner flew off on a launch pad)? Catch up with a poof once they land.
         c.lostFor = d > 22 ? c.lostFor + dt : 0;
-        if (c.lostFor > 1.2 && !owner.isLaunched()) {
+        if (c.lostFor > 1.2 && owner.grounded && !owner.isLaunched()) {
           c.lostFor = 0;
-          rb.setTranslation({ x: target.x, y: owner.position.y + 1, z: target.z }, true);
+          c.hopAt = 0;
+          c.lastJump = owner.jumpedAt;
+          target.y = owner.position.y;
+          const landing = companionLanding(target, DINO_RADIUS);
+          rb.setTranslation(landing, true);
           rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
-          poof([target.x, owner.position.y + 1, target.z], info.color, 10);
+          poof([target.x, landing.y, target.z], info.color, 10);
           playPoof(target);
+          return; // Discard the old velocity and any jump from before the trip.
         }
         if (d > 0.6) {
           const speed = Math.min(10.5, 2 + d * 2.2);
@@ -455,10 +462,13 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
           return;
         }
       }
-      if (c.hopAt > 0 && now > c.hopAt && t.y - groundHeight(t.x, t.z) < 1.5) {
+      if (c.hopAt > 0 && now > c.hopAt) {
         c.hopAt = 0;
-        vy = 8;
-        playCheep(t);
+        // A second jump in the air must not restart or queue another leap.
+        if (Math.abs(v.y) < .6 && t.y <= companionLanding(t, DINO_RADIUS).y + .08) {
+          vy = 8;
+          playCheep(t);
+        }
       }
       if (c.cheepAt > 0 && now > c.cheepAt) {
         c.cheepAt = 0;
@@ -614,7 +624,8 @@ export function BabyDinos({ family }: { family?: Family }) {
       // Birthplaces can be a reused local player vector. Snapshot world coordinates
       // now, before the district callback exits and React runs the state updater.
       const { x, y, z } = worldPoint(pos);
-      const start: Vec3 = [x, y + 0.6, z];
+      const restored = restoring.current;
+      const start: Vec3 = [x, restored ? companionLanding({ x, y, z }, DINO_RADIUS).y : y + 0.6, z];
       const id = nextId.current++;
       const joined = useGame.getState().players.find((child) => child.slot === owner)?.joinedAt;
       const color = DINO_COLORS[id % DINO_COLORS.length];
@@ -632,7 +643,6 @@ export function BabyDinos({ family }: { family?: Family }) {
           family.set(owner, lead);
         }
       }
-      const restored=restoring.current;
       setDinos((list) => {
         let next = list.filter((d) => d.owner !== owner || d.joined === joined);
         if(restored&&next.some(d=>d.owner===owner&&d.friend))return next;
@@ -646,7 +656,7 @@ export function BabyDinos({ family }: { family?: Family }) {
         let order = family && (!lead || activeDrawing(owner)) ? 1 : 0;
         while (next.some((d) => d.owner === owner && d.order === order)) order++;
         const friend = order === 0 ? lead : undefined;
-        return [...next, { id, joined, owner, color: friend?.color ?? color, start, order, friend }];
+        return [...next, { id, joined, owner, color: friend?.color ?? color, start, order, friend, restored }];
       });
     };
     return () => {

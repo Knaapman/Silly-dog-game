@@ -83,13 +83,12 @@ function Performers({beach,show,x,z}: {beach:boolean; show:Show; x:number; z:num
 
 // Coordinates in the renderer use absolute park space. Physics, sounds,
 // effects and player positions are relative to the current world anchor.
-export function Stage({show,anchor,chapter,beach=false}: {show:Show;anchor:number;chapter:number;beach?:boolean}) {
+export function Stage({show,anchor,beach=false}: {show:Show;anchor:number;beach?:boolean}) {
   const point = beach ? beachStage : stage;
   const x = point.x-zone(anchor).x, z = point.z-zone(anchor).z;
-  const floor = useMemo(() => podium(beach?6:chapter), [beach,chapter]);
+  const floor = useMemo(() => podium(6), []);
   const glow = useMemo(garland, []), fireworks = useMemo(starburst, []);
   const lights = useRef<Mesh>(null), rockets = useRef<Group>(null), deck = useRef<Group>(null);
-  const lit = useCampaign(s=>s.players.some(p=>(p.progress.feast??0)>=3));
   useEffect(() => () => floor.dispose(),[floor]);
   useEffect(() => () => { glow.dispose(); fireworks.dispose(); },[glow,fireworks]);
   useGameFrame((_,dt) => {
@@ -97,7 +96,6 @@ export function Stage({show,anchor,chapter,beach=false}: {show:Show;anchor:numbe
     const t = gameClock.time;
     if (beach) deck.current.position.y=.12+.08*Math.cos(t*2);
     const on = t-show.lights<24 || t-show.song<9 || t-show.fireworks<9;
-    lights.current.visible = chapter===6 || lit || on;
     lights.current.scale.y=on ? 1+.038*Math.cos(t*5) : 1;
     const elapsed = t-show.fireworks;
     rockets.current.children.forEach((g,i)=>{
@@ -120,7 +118,6 @@ export function Stage({show,anchor,chapter,beach=false}: {show:Show;anchor:numbe
         emit('star',at,{color:colors[i%3],count:22,up:3,speed:5,size:.26});
       }
     });
-    if(chapter<6) return;
     for(const p of players.values()) {
       if (!playing(p) || !canBoard(p) || p.position.y>2.65) continue;
       const quest = useCampaign.getState().players[p.slot]?.active;
@@ -143,9 +140,9 @@ export function Stage({show,anchor,chapter,beach=false}: {show:Show;anchor:numbe
   });
   return <group name={beach?'Wereldconcert':'Het Grote Parkfeest'} ref={deck} position={[point.x,0,point.z]}>
     <mesh geometry={floor}><meshLambertMaterial vertexColors /></mesh>
-    <mesh geometry={glow} ref={lights} visible={false}><meshBasicMaterial vertexColors /></mesh>
+    <mesh geometry={glow} ref={lights}><meshBasicMaterial vertexColors /></mesh>
     <group ref={rockets}>{Array.from({length:7},(_,i)=><mesh key={i} visible={false} geometry={fireworks}><meshBasicMaterial vertexColors /></mesh>)}</group>
-    {chapter>=2 && <Banner title={beach?'Wereldconcert':'Het Parkfeest'} color={gold} y={4.91} width={4.8}/>}
-    {chapter>=5 && <Performers show={show} beach={beach} x={x} z={z} />}
+    <Banner title={beach?'Wereldconcert':'Het Parkfeest'} color={gold} y={4.91} width={4.8}/>
+    <Performers show={show} beach={beach} x={x} z={z} />
   </group>;
 }

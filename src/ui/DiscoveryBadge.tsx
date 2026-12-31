@@ -11,7 +11,6 @@ import { getInput, type SourceId } from '../game/input';
 import { DREAM, useJourney, VILLAGE } from '../game/islands/journey';
 import { isPaused, useGame } from '../game/store';
 import { friends, keepsakes, useBook, type Find } from '../game/village/book';
-import { canEnter, canFastTravel, whyLocked } from '../game/campaign/state';
 import { narrate } from '../game/village/places';
 import { nearestSpot, stageX, stageZ } from '../game/village/home-spots';
 import { canReplay, replayCharge } from '../game/sky/replay';
@@ -89,7 +88,6 @@ const hints = {
   catchPail: 'Roep om de emmer!',
   home: 'Houd vast om naar huis te gaan',
   replay: 'Houd de roepknop vast om dit level opnieuw te spelen',
-  closed: 'Volg het avontuur naar Dromenland!',
   moon: 'Roep om te dromen!',
   furniture: 'Roep voor een ander meubel!',
   ride: 'Toeter voor opa!',
@@ -97,8 +95,7 @@ const hints = {
   call: 'Houd vast voor je truc'
 };
 type Cue = keyof typeof hints | Find;
-const label = (id: Cue) => id === 'closed' ? 'Dromenland · ' + whyLocked(DREAM)
-  : id in hints ? hints[id as keyof typeof hints] : keepsakes[id as Find][1];
+const label = (id: Cue) => id in hints ? hints[id as keyof typeof hints] : keepsakes[id as Find][1];
 
 function CuePicture({ id }: { id: Cue }) {
   switch (id) {
@@ -134,8 +131,6 @@ function CuePicture({ id }: { id: Cue }) {
           <circle cx="22" cy="22" r="2" fill="#fff" />
         </svg>
       );
-    case 'closed':
-      return <span aria-hidden>{canEnter(DREAM) ? '👣' : '🔒'} 🌙</span>;
     case 'moon':
       return <FindArt id="dream" />;
     case 'furniture':
@@ -178,7 +173,7 @@ function nearby(p: PlayerRuntime, stage: number | null): Cue | null {
   if (stage === lands.carnival.id && Math.abs(x) < 5.9 && z >= -9 && z <= -2.27 && y < 3) return 'carnival';
   if (stage !== VILLAGE) return null;
   if ((x - 3.18) ** 2 + (y - 0.65) ** 2 + (z + 14.25) ** 2 <= 10) return 'bus';
-  if (Math.hypot(x, z - 18) < 1.86) return canFastTravel(-2) ? 'moon' : 'closed';
+  if (Math.hypot(x, z - 18) < 1.86) return 'moon';
   if (Math.hypot(x + 13, z - 0.7) < 2.4) return 'portrait';
   if (Math.hypot(x + 21, z - 19) < 3.2 && y < 3) return 'disco';
   if (Math.hypot(x - 12, z - 1) < 2.55) return 'egg';
@@ -202,11 +197,9 @@ function CueIcon({ slot, source, id }: { slot: number; source: SourceId; id: Cue
       {id === 'onward' ? (
         <span className="cue-direction">➜</span>
       ) : (
-        id !== 'closed' && (
-          <span className="cue-ring">
-            <ActionButton source={source} />
-          </span>
-        )
+        <span className="cue-ring">
+          <ActionButton source={source} />
+        </span>
       )}
     </>
   );

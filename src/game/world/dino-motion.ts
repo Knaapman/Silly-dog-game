@@ -5,22 +5,23 @@ import { useJourney } from '../islands/journey';
 import { petMode, waitPose } from '../play/companion-state';
 import { daycarePose } from '../play/daycare-layout';
 import { physics, players } from '../runtime';
-import { zone } from '../worldspace';
+import { groundHeight } from '../terrain';
+import { zone, type Point } from '../worldspace';
 import { release, type saddle } from './dino-ride';
 
 // Keep floors and walls, but never block players (including their jump
 // rays), other pets, hamster balls or vehicles.
 export const companionGroups = interactionGroups(4, [0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
 
-// A child can ask a pet to wait mid-hop. Set its feet on the platform
-// below it rather than storing an airborne pose for the rest of the trip.
-function settle(rb: RapierRigidBody, radius: number) {
-  const origin = rb.translation();
+// Use the platform below a pet when it waits mid-hop or rejoins the
+// family. Only probe on a change of state, never on every walking frame.
+export function companionLanding(origin: Point, radius: number) {
   const { world, rapier } = physics;
   if (!world || !rapier) return origin;
   const ray = new rapier.Ray(origin, { x: 0, y: -1, z: 0 });
   const hit = world.castRay(ray, 45, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS | rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
-  return { x: origin.x, y: (hit ? origin.y - hit.timeOfImpact : 0) + radius, z: origin.z };
+  const floor = hit ? origin.y - hit.timeOfImpact : groundHeight(origin.x, origin.z);
+  return { x: origin.x, y: floor + radius, z: origin.z };
 }
 
 // A parked companion is scenery, independent of streamed floor colliders.
@@ -53,7 +54,7 @@ export function parkCompanion(
   const day = mode === 'daycare' ? daycarePose(slot, t) : null;
   const pose = day
     ? { x: day.x - village.x, y: day.y + radius, z: day.z - village.z, yaw: day.yaw }
-    : waitPose(slot, anchor, rig.parked ? rb.translation() : settle(rb, radius), yaw);
+    : waitPose(slot, anchor, rig.parked ? rb.translation() : companionLanding(rb.translation(), radius), yaw);
   if (!rig.parked) {
     release(rig);
     rig.parked = true;

@@ -12,7 +12,6 @@ import { hintLayer } from '../views';
 import { narrate } from '../village/places';
 import { makeCompass } from '../lands/park-guide';
 import { atDuckBooth } from '../lands/star-shot';
-import { walkTo } from '../lands/access';
 import { callKey, jumpKey } from '../noiseCue';
 import { zone } from '../worldspace';
 import { playBell, playBoing, playCheer, playClack, playTwinkle, playXylo } from '../audio';
@@ -23,9 +22,9 @@ import { recordPlay } from '../playStats';
 import { beaconHints, useBeacon } from '../quests/BeaconProgress';
 import { chickHints, useChick } from '../quests/ChickProgress';
 import { stories, useStories } from '../quests/StoryProgress';
-import { activities, byId, label, names, type ActivityDefinition, type Step } from './catalog';
-import { advance, available, isClassic, startQuest, useCampaign } from './state';
-import { choicesForPark, countArea, invitation, localPoint, publish, type Hint } from './guide';
+import { activities, byId, label, type ActivityDefinition, type Step } from './catalog';
+import { advance, isClassic, startQuest, useCampaign } from './state';
+import { countArea, invitation, localPoint, publish, type Hint } from './guide';
 
 const gold='#ffc538', mint='#53ecbc', blue='#50cafa';
 const actionLine:Partial<Record<Step['action'],string>>={
@@ -111,7 +110,7 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
     if(!g||!dt)return;
     g.visible=false;
     if(!p||!playing(p)||useSky.getState().slots[slot]||inPlaySession.has(p)) return publish(slot,null);
-    const {players:kids,chapter,done}=useCampaign.getState(),kid=kids[slot];
+    const {players:kids,done}=useCampaign.getState(),kid=kids[slot];
     const pos=p.position, source=p.source as SourceId;
     if(!kid)return;
     const active=kid.active;
@@ -119,7 +118,7 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
       s.seconds+=dt;
       if(s.seconds>=1){s.seconds-=1;recordPlay(label(active),'seconds');}
     } else s.seconds=0;
-    if(racing.has(p)||walkTo.has(p)) return publish(slot,null);
+    if(racing.has(p)) return publish(slot,null);
     if(vehicleOf.has(p)){
       const task=active&&byId.get(active),part=active?kid.progress[active]??0:0;
       const goal=task&&task.steps[part];
@@ -145,20 +144,21 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
     const index=active?kid.progress[active]??0:0;
     if(q) step=q.steps[index];
     else {
-      let best=Infinity;
+      // Free play has no destination. Offer only tickets within reach.
+      if(sprintInvitation.has(p))return publish(slot,null);
+      let best=2.6;
       for(const offer of offers){
-        const point=localPoint(anchor,offer.step),distance=Math.hypot(point.x-pos.x,point.z-pos.z);
-        // Keep the main trail in sight. A child can always approach a blue ticket instead.
-        if(offer.bonus&&distance>3.1)continue;
-        const score=distance+(offer.bonus&&distance>2.5?4:0);
-        if(score<best){best=score;q=offer.q;step=offer.step;bonus=offer.bonus;}
+        const point=localPoint(anchor,offer.step);
+        if(Math.abs(pos.y-point.y)>=2.65)continue;
+        const distance=Math.hypot(point.x-pos.x,point.z-pos.z);
+        if(distance<best){best=distance;q=offer.q;step=offer.step;bonus=offer.bonus;}
       }
     }
     if(!step||!q)return publish(slot,null);
     if(active && step.action==='ride')step=rideSpot(q.id,step);
     const {action}=step;
     const point=localPoint(anchor,step);
-    const key=q.id+'/'+index+'/'+!!active+'/'+chapter;
+    const key=q.id+'/'+index+'/'+!!active;
     if(key!==s.key){
       Object.assign(s,{key,hits:0,misses:0,nearTime:0,assist:false,spoken:false,phase:0,wait:0,routeX:point.x,routeZ:point.z,
         heading:makeCompass(zone(anchor),point)});
@@ -202,12 +202,12 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
     const timing=active&&near&&action==='build'?(ready?'go':'wait'):undefined;
     const areaDone=countArea(q.area,done);
     const message:Hint={icon:active?step.icon:q.icon,title,line,
-      current:active?index:q.kind==='local'?areaDone:0,total:active?q.steps.length:q.kind==='local'?(bonus?5:3):0,
+      current:active?index:q.kind==='local'?areaDone:0,total:active?q.steps.length:q.kind==='local'?5:0,
       button:showing?button:'',inviting:!active,bonus:bonus||q.kind==='extra',assist:s.assist,timing};
     publish(slot,message);
     if(!active&&near&&!s.spoken){s.spoken=true;narrate(q.title+'. Speel mee!');}
     const dir=s.heading!(pos,dist<=12?{x:tx,z:tz}:undefined);
-    trail.visible=!near && !sprintInvitation.has(p);
+    trail.visible=!!active && !near && !sprintInvitation.has(p);
     trail.position.set(pos.x,pos.y-.13,pos.z);
     trail.rotation.y=dir;
     trail.children.forEach((dot,i)=>{
@@ -272,11 +272,7 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
     if(final){
       playCheer();
       burstConfetti(pos,54,5);
-      const next=useCampaign.getState().chapter;
-      const count=useCampaign.getState().players[slot].earned.length;
-      const gifts:Record<number,string>={1:'Nieuwe outfit',2:'Eigen garage',3:'Zwembad',4:'Nieuwe outfit',5:'Nieuw speelgoed',6:'Snellere auto',8:'Nieuwe outfit',10:'Nieuw speelgoed',12:'Snellere auto',15:'Nieuwe outfit'};
-      const reward=!kid.earned.includes(q.id)?gifts[count]:undefined;
-      s.feedback={...message,icon:next!==chapter?'🎉':'🏅',line:next!==chapter?names[next-1]:'Goed gedaan!'+(reward?' · '+reward:''),current:index+1,button:'',timing:undefined};
+      s.feedback={...message,icon:q.kind==='finale'?'🎉':'🏅',line:'Goed gedaan!',current:index+1,button:'',timing:undefined};
       s.until=t+3.1;
     } else playTwinkle(pos);
   },-2);
@@ -310,12 +306,10 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
 }
 
 export function ParkCampaign({anchor}:{anchor:number}){
-  const chapter=useCampaign(s=>s.chapter),done=useCampaign(s=>s.done);
+  const done=useCampaign(s=>s.done);
   const roster=useGame(s=>s.players);
-  const offers=useMemo(()=>{
-    const main=choicesForPark();
-    return activities.filter(q=>available(q.id)&&!done.includes(q.id)).map(q=>({q,step:invitation(q),bonus:!main.includes(q)}));
-  },[chapter,done]);
+  const offers=useMemo(()=>activities.filter(q=>!done.includes(q.id))
+    .map(q=>({q,step:invitation(q),bonus:q.kind==='extra'})),[done]);
   return <group name="Het Grote Parkfeest">
     {offers.map(({q,bonus})=><Invitation key={q.id} q={q} anchor={anchor} bonus={bonus}/>)}
     {roster.filter(k=>!k.bot&&!k.picking).map(k=><Guide key={k.slot} slot={k.slot} anchor={anchor} offers={offers}/>)}
