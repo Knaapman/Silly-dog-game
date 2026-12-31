@@ -29,24 +29,6 @@ export function rainbow() {
   return m.finish();
 }
 
-// Offset bands follow the edge of each puddle. The lighter rim and white
-// glints stay readable against the blue paths and on the beach.
-export function pools() {
-  const m = new Model();
-  for (const sign of [-1, 1]) {
-    const x = sign * 1.62, water = sign < 0;
-    const top = water ? '#3fcdf9' : '#9d5130', rim = water ? '#aef8ff' : '#d98741';
-    for (const [dx, dz, r] of [[0, 0, 1.4], [-.72, -.54, .7], [.89, .46, .67], [-.93, .61, .52], [.98, -.75, .35]]) {
-      m.oval(rim, [x + dx, .085, dz], [r, .05, r * .87], undefined, 20);
-      m.oval(top, [x + dx, .116, dz], [r * .91, .05, r * .78], undefined, 20);
-    }
-    for (const [dx, dz, r] of [[-.73, -.53, .25], [-.31, -.55, .096], [.77, .39, .17], [.97, -.79, .085]]) {
-      m.oval(water ? cream : '#eea56b', [x + dx, .167, dz], [r, .02, r * .32]);
-    }
-  }
-  return m.finish();
-}
-
 export function powder() {
   const m = new Model();
   m.oval('#b5e9ff', [0, .08, 0], [2.28, .056, 1.92], undefined, 28);
@@ -103,15 +85,6 @@ export function snowFriend() {
   m.oval('#118faf', [0, 2.13, 0], [.53, .38, .52]);
   m.oval('#27ddcf', [0, 2.08, 0], [.59, .11, .59]);
   m.oval('#ffd032', [0, 2.56, 0], [.18, .18, .18]);
-  return m.finish();
-}
-
-export function arrow() {
-  const m = new Model();
-  for (const sign of [-1, 1]) {
-    m.box('#bc4c08', [sign * .22, -.04, 0], [.735, .34, .15], .06, [0, 0, -sign * .76]);
-    m.box('#ffdc14', [sign * .22, .02, .072], [.68, .234, .15], .06, [0, 0, -sign * .76]);
-  }
   return m.finish();
 }
 

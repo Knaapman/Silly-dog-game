@@ -2,12 +2,10 @@ import { PlayStats, STATS_ACTIONS } from './PlayStats';
 import { rebuildGraphics } from '../game/graphicsRecovery';
 import {actionLabels,layout} from './padLabels';
 import {getConnectedPads} from '../game/input';
-import { useSaveWarning } from '../game/storage';
-import { simpleControls,setSimpleControls,resetSimpleControls,resetAssistance } from '../game/assist';
+import { startNewGame, useSaveWarning } from '../game/storage';
+import { simpleControls,setSimpleControls } from '../game/assist';
 import { PLAYER_COLORS, PLAYER_SHAPES } from '../game/config';
 import { PlayerShapeIcon } from './PlayerShapeIcon';
-import { useBook } from '../game/village/book';
-import { useJourney } from '../game/islands/journey';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { setMusicEnabled, setMuted, setVolume, unlockAudio } from '../game/audio';
 import { KEYMAPS, onUiNav, type ActionName } from '../game/input';
@@ -316,14 +314,6 @@ function InstallRow() {
 function ProgressRow() {
   const starsEver = useProgress((s) => s.starsEver);
   const stickers = useStickers((s) => s.got.length);
-  const reset = () => {
-    resetSimpleControls(); resetAssistance();
-    useBook.getState().reset();
-    useJourney.getState().reset();
-    useProgress.getState().reset();
-    useStickers.getState().reset();
-    useGame.getState().resetPark();
-  };
   const [sure, setSure] = useState(false);
   const unlocked = HAT_UNLOCKS.filter((u) => starsEver >= u.stars).length;
   return (
@@ -334,13 +324,18 @@ function ProgressRow() {
       <button
         onClick={() => {
           if (!sure) return setSure(true);
-          reset();
+          startNewGame();
           setSure(false);
         }}
         className={`rounded-full px-3 py-1 text-xs font-bold active:scale-90 ${sure ? 'bg-rose-500' : 'bg-white/15'}`}
       >
-        {sure ? 'Erase progress, drawings, favorite films, quilts, stars & stickers?' : 'Start over'}
+        {sure ? 'Ja, wis alle spelvoortgang' : 'Opnieuw beginnen'}
       </button>
+      {sure && <div className="w-full text-sm">
+        Je begint weer bij Pluis. Alle opdrachten, dieren die je hebt vrijgespeeld, bekers, huizen, sterren en stickers beginnen opnieuw.
+        Je tekeningen, foto's, favoriete filmpjes en instellingen blijven bewaard.
+        <button className="ml-3 rounded-full bg-white/15 px-3 py-1" onClick={()=>setSure(false)}>Annuleren</button>
+      </div>}
     </div>
   );
 }

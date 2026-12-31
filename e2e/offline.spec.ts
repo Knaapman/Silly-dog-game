@@ -82,12 +82,25 @@ test('the first party update starts the story once and leaves personal artwork a
 test('a requested fresh start clears completed adventures exactly once, with the same game and browser', async ({ page, context }, info) => {
   const file = info.outputPath('Silly-Park.html');
   execFileSync(process.execPath, ['scripts/portable.mjs', '.e2e-dist', file], {
-    env: { ...process.env, SILLY_PARK_RESTART: '20261227' }
+    env: { ...process.env, SILLY_PARK_RESTART: '20261231' }
   });
   await context.setOffline(true);
   await page.addInitScript(() => {
     if (location.protocol !== 'file:' || localStorage.getItem('seeded')) return;
     localStorage.setItem('seeded', 'true');
+    localStorage.setItem('silly-park:last-restart', '20261227');
+    localStorage.setItem('silly-park:parkfeest:v1', JSON.stringify({
+      chapter: 2, done: ['post','cart','vet','lambs','harvest','tractor','boat','dive','castle','bear'],
+      visited: [-1, -5, -7, -9], players: [{active:'zip',earned:['post','cart','vet'],progress:{zip:2}}]
+    }));
+    for (const [k,v] of Object.entries({
+      'village:v1':['cat','ducks','crash','whale'], 'village:personal:v1':[['cat']],
+      'sky-stars':{'-5':3,'-15':3}, 'sky-crowns':[-5], 'sprints:v1':{'-5':45},
+      'neighbourhood:v1':{fish:7,gems:7}, 'home:v1':{stage:3,pets:[1,1,1,1]},
+      'stickers:v1':['bounce'], 'islands:v1':{cleared:3}, 'hunt:v1':{round:4},
+      'sled:v1':{best:500}, 'animals:v1':['unicorn'], 'play:garden:v1:1':{residents:[{color:'#efaaff'}]},
+      'drawing:v1:0':{drawings:['kept'],active:0}, 'pad-labels:my-pad':'switch'
+    })) localStorage.setItem('silly-park:'+k,JSON.stringify(v));
     localStorage.setItem('silly-park:progress:v1', JSON.stringify({ starsEver: 100 }));
     localStorage.setItem('silly-park:play:club:v1', JSON.stringify({ cabinet: ['story1', 'story2'] }));
     localStorage.setItem('silly-park:stories:v1', JSON.stringify({
@@ -97,14 +110,35 @@ test('a requested fresh start clears completed adventures exactly once, with the
   const adventures = async () => {
     await expect(page.getByRole('button', { name: 'Play' })).toBeVisible({ timeout: 60_000 });
     await page.keyboard.press('Space');
+    const picker = page.getByTestId('animal-picker-0');
+    await expect(picker.locator('[data-species]:disabled')).toHaveCount(4);
+    await expect(picker.locator('[data-species][data-selected=true]')).toHaveAttribute('data-species','dog');
     await page.getByTestId('animal-picker-go-0').click({ timeout: 60_000 });
     await expect(page.getByTestId('player-badge-0')).toBeVisible({ timeout: 60_000 });
     await page.keyboard.press('v');
+    await expect(page.locator('[data-place=yard]')).toBeDisabled();
+    await expect(page.locator('[data-place=forest]')).toBeDisabled();
     await page.locator('[data-place=quests]').click();
     await page.getByLabel('Alle avonturen').click();
     await expect(page.locator('[data-quest=club]')).toContainText('0/5 bekers');
   };
   await page.goto(pathToFileURL(file).href);
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible({timeout:60_000});
+  const reset = await page.evaluate(()=>{
+    const get=(k:string)=>localStorage.getItem('silly-park:'+k);
+    return {
+      campaign:JSON.parse(get('parkfeest:v1')!),marker:get('last-restart'),
+      old:['progress:v1','stickers:v1','sky-stars','sky-crowns','sprints:v1','hunt:v1','sled:v1','animals:v1',
+        'islands:v1','neighbourhood:v1','village:v1','village:personal:v1','play:garden:v1:1','home:v1','play:club:v1'].filter(k=>get(k)!==null),
+      drawing:JSON.parse(get('drawing:v1:0')!),pad:get('pad-labels:my-pad')
+    };
+  });
+  await expect(page.getByText('Nieuw spel · Hoofdstuk 1')).toBeVisible();
+  await page.screenshot({path:info.outputPath('new-game.png')});
+  expect(reset).toMatchObject({campaign:{chapter:1,visited:[-1],done:[],rail:0},old:[],marker:'20261231',
+    drawing:{drawings:['kept'],active:-1},pad:'"switch"'});
+  expect(reset.campaign.players).toHaveLength(4);
+  for(const p of reset.campaign.players)expect(p).toMatchObject({active:null,progress:{},earned:[]});
   await adventures();
   const bear = page.locator('[data-quest=story1]');
   await expect(bear).not.toContainText('Nog eens spelen');
@@ -114,9 +148,46 @@ test('a requested fresh start clears completed adventures exactly once, with the
   await expect(page.locator('[data-place=quests]')).toHaveCount(0);
   await page.reload();
   await adventures();
+  await expect(page.getByText('Nieuw spel · Hoofdstuk 1')).toHaveCount(0);
   await page.getByLabel('Volgende avonturen').click();
   await expect(page.locator('[data-activity=post]')).toHaveAttribute('aria-pressed','true');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('silly-park:parkfeest:v1')!));
   expect(saved.chapter).toBe(1);
   expect(saved.players[0].active).toBe('post');
+});
+
+test('a parent can cancel or restart the regular download and new progress survives closing', async ({page,context},info)=>{
+  const file=info.outputPath('Silly-Park.html');
+  execFileSync(process.execPath,['scripts/portable.mjs','.e2e-dist',file]);
+  await context.setOffline(true);
+  await page.goto(pathToFileURL(file).href);
+  const play=page.getByRole('button',{name:'Play'});
+  await expect(play).toBeVisible({timeout:60_000});
+  await page.evaluate(()=>{
+    localStorage.setItem('silly-park:progress:v1','{"starsEver":60}');
+    localStorage.setItem('silly-park:village:v1','["cat","crash"]');
+    localStorage.setItem('silly-park:hunt:v1','{"round":6}');
+  });
+  await page.reload();
+  await play.click({timeout:60_000});
+  await expect(page.locator('[data-species=cat]')).toBeEnabled();
+  await page.getByTestId('animal-picker-go-0').click();
+  await expect(page.getByTestId('player-badge-0')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const menu=page.getByTestId('grown-up-menu');
+  const reset=menu.getByRole('button',{name:'Opnieuw beginnen'});
+  await reset.click();
+  await menu.getByRole('button',{name:'Annuleren'}).click();
+  expect(await page.evaluate(()=>localStorage.getItem('silly-park:hunt:v1'))).toBeTruthy();
+  await reset.click();
+  await menu.getByRole('button',{name:'Ja, wis alle spelvoortgang'}).click();
+  await expect(play).toBeVisible({timeout:60_000});
+  await expect(page.getByText('Nieuw spel · Hoofdstuk 1')).toBeVisible();
+  expect(await page.evaluate(()=>['hunt:v1','progress:v1','restart-pending'].filter(k=>localStorage.getItem('silly-park:'+k)))).toEqual([]);
+  await play.click();
+  await expect(page.locator('[data-species=cat]')).toBeDisabled();
+  await page.evaluate(()=>localStorage.setItem('silly-park:village:v1','["cat"]'));
+  await page.reload();
+  await play.click({timeout:60_000});
+  await expect(page.locator('[data-species=cat]')).toBeEnabled();
 });

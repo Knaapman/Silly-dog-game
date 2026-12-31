@@ -392,4 +392,5 @@ export function syncRuntime(f: FrameCtx) {
   rt.ridingOn = s.ridingOn;
   rt.grounded = s.grounded;
   rt.swimming = s.swimming;
+  rt.inMud = s.inMud;
 }

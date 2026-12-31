@@ -206,7 +206,7 @@ function Guide({anchor,slot,offers}:{anchor:number;slot:number;offers:Offer[]}){
       button:showing?button:'',inviting:!active,bonus:bonus||q.kind==='extra',assist:s.assist,timing};
     publish(slot,message);
     if(!active&&near&&!s.spoken){s.spoken=true;narrate(q.title+'. Speel mee!');}
-    const dir=dist>12?s.heading!(pos):Math.atan2(tx-pos.x,tz-pos.z);
+    const dir=s.heading!(pos,dist<=12?{x:tx,z:tz}:undefined);
     trail.visible=!near && !sprintInvitation.has(p);
     trail.position.set(pos.x,pos.y-.13,pos.z);
     trail.rotation.y=dir;

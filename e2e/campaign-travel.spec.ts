@@ -39,6 +39,27 @@ test('new family sees three areas, walks first and takes a personal trip after v
   g.expectNoErrors();
 });
 
+test('the mountain hedge explains the lock and clears after the kite finale', async ({ page },info) => {
+  const g = new Game(page);
+  await fresh(g);
+  await g.teleport(0,0,1,-65);
+  await g.seconds(.8);
+  const mountain = () => page.evaluate(() => {
+    const root=(window as any).__silly.scene;
+    return root.getObjectByName('Gesloten · Sneeuwberg')?.position.z;
+  });
+  expect(await mountain()).toBeCloseTo(-70.5);
+  await g.screenshot(info.outputPath('mountain-gate.png'));
+  await g.hold('KeyW',1.2);
+  expect((await g.player()).z).toBeGreaterThan(-71);
+  await page.evaluate(() => (window as any).__silly.useCampaign.setState({chapter:3}));
+  await g.seconds(.45);
+  expect(await mountain()).toBeUndefined();
+  await g.hold('KeyW',1.2);
+  expect((await g.player()).z).toBeLessThan(-71);
+  g.expectNoErrors();
+});
+
 test('the lamb invitation is on grass outside the bouncing hay bales', async ({ page }) => {
   const g = new Game(page);
   await fresh(g);

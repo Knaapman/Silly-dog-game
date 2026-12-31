@@ -3,13 +3,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Color, Group, InstancedMesh, MathUtils, MeshLambertMaterial, Object3D, type BufferGeometry } from 'three';
 import { playRainPatter } from '../audio';
 import { seededRandom, useGameFrame } from '../clock';
+import type { SourceId } from '../input';
+import { makeJumpCue } from '../noiseCue';
 import { debugInfo } from '../runtime';
 import { effectiveQuality, useSettings } from '../settings';
 import { useGame } from '../store';
 import { systemOn, TEST_MODE } from '../testMode';
+import { hintLayer } from '../views';
 import { inFrontOfAnimal } from '../world/seeThrough';
 import { Forecast, leaves, type Patch, type Sky } from './forecast';
-import { arrow, breeze, paw, pools, powder, rainbow, snowFriend, spectrum } from './weather-art';
+import { breeze, paw, powder, rainbow, snowFriend, spectrum } from './weather-art';
 
 export const parkSun = { intensity: 1 };
 const brightness = { sun: 1, rain: .68, rainbow: 1.06, wind: .95, snow: .84 };
@@ -50,8 +53,37 @@ function Weather({ anchor }: { anchor: number }) {
   }, -1);
   return <>
     <Particles weather={weather} />
-    {field.patches.length > 0 && <PlaySpots weather={weather} sky={field.sky} patches={field.patches} />}
+    {(field.sky === 'wind' || field.sky === 'snow') && <JumpButtons weather={weather} />}
+    {field.sky !== 'rain' && field.sky !== 'sun' && field.patches.length > 0 &&
+      <PlaySpots weather={weather} sky={field.sky} patches={field.patches} />}
   </>;
+}
+
+// Show the child's own jump key only when a jump here will have an effect.
+function JumpButtons({ weather }: { weather: Forecast }) {
+  const root = useRef<Group>(null);
+  const buttons = useMemo(() => Array.from({ length: 4 }, makeJumpCue), []);
+  useEffect(() => () => buttons.forEach(b => b.map.dispose()), [buttons]);
+  useGameFrame((_, dt) => {
+    if (!dt) return;
+    const sprites = root.current!.children;
+    for (const sprite of sprites) sprite.visible = false;
+    for (const p of weather.jumpers) {
+      const sprite = sprites[p.slot];
+      let level = 0;
+      for (const q of weather.jumpers) if (q.slot < p.slot && q.position.distanceTo(p.position) < 2.1) level++;
+      sprite.visible = true;
+      sprite.layers.set(hintLayer(p.slot));
+      sprite.position.copy(p.position);
+      sprite.position.y += 1.97 * p.size + level * 1.13;
+      buttons[p.slot].paint(p.source as SourceId, p.slot);
+    }
+  });
+  return <group name="Springknoppen weer" ref={root}>
+    {buttons.map((button, slot) => <sprite key={slot} visible={false} scale={[2.22, 1.11, 1]} renderOrder={24}>
+      <spriteMaterial map={button.map} depthTest={false} depthWrite={false} />
+    </sprite>)}
+  </group>;
 }
 
 // One batch of drops, snowflakes or leaves for the whole family. Wrap the
@@ -149,12 +181,11 @@ function Friend({ art, patch, bow }: { art: BufferGeometry; patch: Patch; bow?: 
   </mesh>;
 }
 
-function PlaySpots({ sky, patches, weather }: { sky: Sky; patches: Patch[]; weather: Forecast }) {
+function PlaySpots({ sky, patches, weather }: { sky: Exclude<Sky, 'sun' | 'rain'>; patches: Patch[]; weather: Forecast }) {
   const root = useRef<Group>(null);
   const art = useMemo(() => ({
-    base: sky === 'rainbow' ? rainbow() : sky === 'rain' ? pools() : sky === 'snow' ? powder() : breeze(),
-    friend: sky === 'snow' ? snowFriend() : null,
-    cue: sky === 'snow' || sky === 'wind' ? arrow() : null
+    base: sky === 'rainbow' ? rainbow() : sky === 'snow' ? powder() : breeze(),
+    friend: sky === 'snow' ? snowFriend() : null
   }), [sky]);
   useEffect(() => () => Object.values(art).forEach(g => g?.dispose()), [art]);
   useGameFrame((_, dt) => {
@@ -163,32 +194,25 @@ function PlaySpots({ sky, patches, weather }: { sky: Sky; patches: Patch[]; weat
     patches.forEach((patch, i) => {
       const group = root.current!.children[i];
       group.visible = weather.phase === sky;
-      const [base, cue, friend, rings] = group.children;
+      const [base, friend, counter] = group.children;
       const pulse = Math.max(0, 1 - (t - patch.pulse));
       group.scale.setScalar(Math.min(weather.strength, (t - patch.born) * 1.5));
       if (sky === 'rainbow') {
         base.scale.y = 1 + .026 * Math.sin(t * 3) + .11 * pulse;
-      } else if (sky === 'rain') {
-        rings.children.forEach((ring, j) => {
-          const age = (t * 1.3 + j * .5) % 1;
-          ring.scale.setScalar(.05 + age * .93);
-          ring.position.y = .17 - .02 * age ** 5;
-        });
+      } else if (sky === 'wind') {
+        base.rotation.y = -1.32 * t + pulse;
+        base.scale.y = 1 + .83 * pulse;
       } else {
-        cue.position.y = 2.26 + .26 * Math.sin(t * 4);
-        cue.position.x = sky === 'snow' ? 1.12 : 0;
-        cue.visible = patch.hits < 3;
-        if (sky === 'wind') {
-          base.rotation.y = -1.32 * t + pulse;
-          base.scale.y = 1 + .83 * pulse;
-        }
-        if (sky === 'snow') {
-          const done = patch.hits === 3;
-          const scale = .31 + patch.hits * .235;
-          friend.scale.setScalar(scale + pulse * .14 * Math.sin(pulse * 10));
-          friend.rotation.z = Math.sin(t * 5) * (done ? .29 : .08);
-          friend.position.y = .16 + (done ? .42 * Math.abs(Math.sin(t * 5)) : 0);
-        }
+        const done = patch.hits === 3;
+        const scale = .36 + patch.hits * .22;
+        const jump = Math.max(0, Math.sin(t * 3.2));
+        friend.scale.setScalar(scale + pulse * .14 * Math.sin(pulse * 10));
+        friend.rotation.z = Math.sin(t * 5) * (done ? .29 : .08);
+        friend.position.y = .16 + (done ? .42 * Math.abs(Math.sin(t * 5)) : jump * .92);
+        counter.children.forEach((ball, j) => {
+          ball.children[0].visible = j < patch.hits;
+          ball.scale.setScalar(j < patch.hits ? 1 : .68);
+        });
       }
     });
   });
@@ -198,16 +222,19 @@ function PlaySpots({ sky, patches, weather }: { sky: Sky; patches: Patch[]; weat
         {sky === 'rainbow' ? <Friend art={art.base} patch={patch} bow /> :
           <mesh geometry={art.base}><meshLambertMaterial vertexColors transparent={sky === 'wind'} opacity={sky === 'wind' ? .74 : 1} /></mesh>}
       </group>
-      <group>{art.cue && <mesh geometry={art.cue}><meshBasicMaterial vertexColors /></mesh>}</group>
       <group position={[0, .16, -1.54]}>
         {art.friend && <Friend art={art.friend} patch={patch} />}
       </group>
-      <group>{sky === 'rain' && [0, 1].map(n =>
-        <mesh key={n} position={[-1.62, .18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[1, .018, 4, 28]} />
-          <meshBasicMaterial color="#e2fcff" />
-        </mesh>
-      )}</group>
+      {sky === 'snow' && <group name="Sneeuwballen" position={[0, .31, 1.35]}>
+        {[-1, 0, 1].map(side => <mesh key={side} position-x={side * .63}>
+          <sphereGeometry args={[.26, 10, 8]} />
+          <meshLambertMaterial color="#3775bf" />
+          <mesh visible={false} position-y={.06}>
+            <sphereGeometry args={[.25, 10, 8]} />
+            <meshLambertMaterial color="#fffefa" />
+          </mesh>
+        </mesh>)}
+      </group>}
     </group>)}
   </group>;
 }

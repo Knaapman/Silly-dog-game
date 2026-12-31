@@ -1,14 +1,15 @@
 import type { useRapier } from '@react-three/rapier';
-import { playBoing, playSplash, playTwinkle, playWhoosh, playXylo } from '../audio';
+import { playBoing, playTwinkle, playWhoosh, playXylo } from '../audio';
+import { canEnter } from '../campaign/state';
 import { gameNow } from '../clock';
-import { burstConfetti, emit, ring } from '../fx';
+import { burstConfetti, emit } from '../fx';
 import { playing } from '../play/Interactions';
 import { inPlaySession, racing } from '../play/busy';
 import { club, earnTrophy } from '../play/club-rewards';
 import { places } from '../play/park-rounds';
 import { canBoard, players, vehicleOf, type PlayerRuntime } from '../runtime';
 import { useSky } from '../sky/state';
-import { location, onLand, type Spot } from '../worldspace';
+import { distanceToZone, location, onLand, zone, zones, type Spot } from '../worldspace';
 import { spectrum } from './weather-art';
 
 type Physics = ReturnType<typeof useRapier>;
@@ -24,7 +25,7 @@ export const leaves = ['#ffc32d', '#88d319', '#fe7645'];
 export type Patch = Spot & { born: number; hits: number; pulse: number };
 type Print = Spot & { facing: number; at: number; color: string };
 const newFeet = () => ({
-  wet: '', color: '', until: 0, stride: 0, x: 0, z: 0, jumpedAt: -1, flying: false, last: -Infinity
+  underBow: false, color: '', until: 0, stride: 0, x: 0, z: 0, jumpedAt: -1, flying: false, last: -Infinity
 });
 type Feet = ReturnType<typeof newFeet>;
 
@@ -37,6 +38,7 @@ export class Forecast {
   patches: Patch[] = [];
   prints: Print[] = [];
   centres: Spot[] = [];
+  jumpers = new Set<PlayerRuntime>();
   private nextScan = 0;
   private feet = new WeakMap<PlayerRuntime, Feet>();
   private anchor = 0;
@@ -62,9 +64,12 @@ export class Forecast {
     }
     while (this.prints.length && this.time - this.prints[0].at > 6) this.prints.shift();
     this.centres.length = 0;
+    this.jumpers.clear();
     if (this.phase === 'sun' && !this.prints.length) return;
 
-    const scan = this.time >= this.nextScan && this.phase !== 'sun';
+    // Rain falls around the children, but only the fixed ponds and mud baths
+    // can wet their paws. Keep wandering play spots for the other three skies.
+    const scan = this.time >= this.nextScan && this.phase !== 'sun' && this.phase !== 'rain';
     if (scan) {
       this.nextScan = this.time + .75;
       // Recycle faraway toys, but never move one out from under a sibling.
@@ -79,6 +84,10 @@ export class Forecast {
       const p = player.position;
       if (!this.centres.some(q => distance(p, q) < 12)) this.centres.push(p);
       if (racing.has(player) || inPlaySession.has(player) || !canBoard(player) || vehicleOf.has(player) || player.swimming) {
+        if (player.swimming && this.feet.get(player)?.color === 'mud') {
+          playTwinkle(p);
+          emit('star', p, { count: 10, color: spectrum });
+        }
         this.feet.delete(player);
         continue;
       }
@@ -93,9 +102,13 @@ export class Forecast {
 
   private makePatch(p: Spot, { world, rapier }: Physics) {
     const shape = new rapier.Cylinder(1.8, 2.92);
+    const origin = zone(this.anchor);
     for (const [dx, dz] of offsets) {
       const x = p.x + dx, z = p.z + dz, here = location(this.anchor, { x, z });
       if (!onLand(this.anchor, { x, z }, -4)) continue;
+      // The physics query only checks the immediate footprint. Leave space
+      // for a run-up and for the entire rainbow in front of a locked hedge.
+      if (zones.some(b => distanceToZone(x + origin.x, z + origin.z, b) < 10 && !canEnter(b.id))) continue;
       if (here.id === -1 && Math.abs(here.x - club.x) < 13 && Math.abs(here.z - club.z) < 12) continue;
       if (invitations.some(q => q.id === here.id && distance(q, here) < 5.5)) continue;
       if (world.intersectionWithShape({ x, y: 2.1, z }, upright, shape,
@@ -115,29 +128,20 @@ export class Forecast {
     const landed = feet.flying && player.grounded;
     if (player.grounded) feet.flying = false;
     if (justJumped && !player.grounded) feet.flying = true;
-    let pool = '';
+    if (this.phase === 'rain' && player.grounded && player.inMud) {
+      feet.color = 'mud';
+      feet.until = t + 10;
+    }
+    let underBow = false;
     if (patch && this.strength > .3 && p.y < 1.75) {
       const x = p.x - patch.x, z = p.z - patch.z;
       const inside = x * x + z * z < 4;
       const standing = player.grounded && p.y < 1.5;
-      if (this.phase === 'rain' && standing && Math.hypot(Math.abs(x) - 1.62, z * 1.15) < 1.44) {
-        pool = x < 0 ? 'water' : 'mud';
-        if (feet.wet !== pool || landed) {
-          const clean = x < 0 && feet.color === 'mud';
-          const colors = x < 0 ? ['#4fcaff', '#b4faff', '#ffffff'] : ['#a1502a', '#d98948'];
-          feet.color = x < 0 ? '' : 'mud';
-          playSplash(p, landed);
-          ring([p.x, .19, p.z], { color: colors[1], radius: landed ? 2 : 1.1 });
-          emit('drop', [p.x, .25, p.z], { count: landed ? 26 : 13, color: colors, up: landed ? 8 : 5 });
-          if (clean) {
-            playTwinkle(p);
-            emit('star', p, { count: 10, color: spectrum });
-          }
-        }
-        if (pool === 'mud') feet.until = t + 10;
+      if (inside && standing && (this.phase === 'wind' || (this.phase === 'snow' && patch.hits < 3))) {
+        this.jumpers.add(player);
       }
-      if (this.phase === 'rainbow' && standing && Math.abs(x) < 1.96 && Math.abs(z) < 1.1) pool = 'rainbow';
-      if (pool === 'rainbow' && feet.wet !== pool && t - feet.last > 3) {
+      underBow = this.phase === 'rainbow' && standing && Math.abs(x) < 1.96 && Math.abs(z) < 1.1;
+      if (underBow && !feet.underBow && t - feet.last > 3) {
         feet.color = 'rainbow';
         feet.until = t + 12;
         feet.last = patch.pulse = t;
@@ -162,7 +166,7 @@ export class Forecast {
         if (patch.hits === 3) emit('heart', [patch.x, 2.4, patch.z - 1.4], { count: 7 });
       }
     }
-    feet.wet = pool;
+    feet.underBow = underBow;
     if (feet.color && player.grounded && p.y < 1.5 && distance(feet, p) > .67) {
       const side = feet.stride % 2 ? .18 : -.18;
       const color = feet.color === 'mud' ? '#78391f' : spectrum[feet.stride % spectrum.length];

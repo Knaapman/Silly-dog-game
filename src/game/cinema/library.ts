@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { startedOver } from '../storage';
 import { gameClock } from '../clock';
 import { useJourney } from '../islands/journey';
 import { nightLight } from '../night/daylight';
@@ -26,8 +25,7 @@ export const playback = { time: 0 };
 export const tapes = [new History(), new History(), new History(), new History()];
 
 let revision = 0;
-if (startedOver) save([]);
-else void loadFavorites().then(favorites => {
+void loadFavorites().then(favorites => {
   if (!revision) useCinema.setState({ favorites });
 });
 function save(favorites: Clip[][]) {

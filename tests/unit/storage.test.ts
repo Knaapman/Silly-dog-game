@@ -9,20 +9,33 @@ it('starts the requested park from scratch once, leaving the device and other ap
   }), {
     'silly-park:stories:v1': 'done', 'silly-park:progress:v1': '100',
     'silly-park:play:club:v1': 'full', 'silly-park:memory:0:bounce': 'old',
+    'silly-park:parkfeest:v1': 'finished', 'silly-park:last-restart': 'older',
+    'silly-park:activity-counts:off': 'true', 'silly-park:simple-controls:v1': '[true]',
+    'silly-park:drawing:v1:0': '{"active":0,"drawings":["dog"],"draft":"pencil"}',
+    'silly-park:drawing:v1:1': 'unreadable',
     'silly-park:switch-buttons:usb:pad': 'custom', 'silly-park:settings:v1': 'parent',
     'other:progress': 'kept'
   });
   restartOnce(store, '');
   expect(store.getItem('silly-park:stories:v1')).toBe('done');
-  restartOnce(store, 'once');
-  for (const key of ['stories:v1', 'progress:v1', 'play:club:v1', 'memory:0:bounce'])
+  expect(restartOnce(store, 'once')).toBe(true);
+  for (const key of ['stories:v1', 'progress:v1', 'play:club:v1', 'memory:0:bounce','parkfeest:v1'])
     expect(store.getItem('silly-park:' + key)).toBeNull();
   expect(store.getItem('silly-park:settings:v1')).toBe('parent');
   expect(store.getItem('silly-park:switch-buttons:usb:pad')).toBe('custom');
+  expect(store.getItem('silly-park:activity-counts:off')).toBe('true');
+  expect(store.getItem('silly-park:simple-controls:v1')).toBe('[true]');
+  expect(JSON.parse(store.getItem('silly-park:drawing:v1:0'))).toEqual({active:-1,drawings:['dog'],draft:'pencil'});
+  expect(store.getItem('silly-park:drawing:v1:1')).toBe('unreadable');
   expect(store.getItem('other:progress')).toBe('kept');
   store.setItem('silly-park:stories:v1', 'beginning');
-  restartOnce(store, 'once');
+  expect(restartOnce(store, 'once')).toBe(false);
   expect(store.getItem('silly-park:stories:v1')).toBe('beginning');
+  store.setItem('silly-park:restart-pending', 'true');
+  expect(restartOnce(store, 'once')).toBe(true);
+  expect(store.getItem('silly-park:stories:v1')).toBeNull();
+  expect(store.getItem('silly-park:restart-pending')).toBeNull();
+  expect(restartOnce(store, 'once')).toBe(false);
 });
 
 afterEach(() => {

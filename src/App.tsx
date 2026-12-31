@@ -3,7 +3,8 @@ import { VILLAGE } from './game/islands/journey';
 import { Atlas } from './ui/Atlas';
 import { Canvas } from '@react-three/fiber';
 import { FinaleOverlay } from './ui/FinaleOverlay';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { startedOver } from './game/storage';
 import * as THREE from 'three';
 import { unlockAudio } from './game/audio';
 import { canNavigateMap, consumeKeyPresses, installInput, keyboardSourceForKey, onAnyKey } from './game/input';
@@ -35,6 +36,8 @@ const IGNORED_TITLE_KEYS = new Set([
 
 export default function App() {
   const phase = useGame((s) => s.phase);
+  const [fresh, setFresh] = useState(startedOver);
+  useEffect(() => { if (phase === 'play') setFresh(false); }, [phase]);
   const menuOpen = useGame((s) => s.menuOpen);
   const mapOpen = useGame((s) => s.mapOpen);
   const albumOpen = useGame((s) => s.albumOpen);
@@ -125,6 +128,7 @@ export default function App() {
 
       {phase === 'title' && (
         <TitleScreen
+          fresh={fresh}
           onPlay={() => {
             unlockAudio();
             start(touchUi ? 'touch' : 'kb1', true, VILLAGE, !touchUi);

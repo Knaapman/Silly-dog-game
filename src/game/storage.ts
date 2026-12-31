@@ -9,29 +9,47 @@ export const useSaveWarning = create<boolean>(() => false);
 
 const PREFIX = 'silly-park:';
 
-// A local installation can request a single restart. Run before the stores
-// hydrate, never from a link or a query string. Ordinary updates carry no
-// request. Keep controller bindings, family photos and parental preferences.
+// Both the parent menu and a one-time local installation request start here,
+// before any game store hydrates. An ordinary update or link cannot reset play.
+const pending = 'restart-pending';
+const marker = PREFIX + 'last-restart';
+const keep = /^(settings:|simple-controls:|pad-labels:|switch-buttons:|stadia-buttons:|activity-counts:|playlog:|photos:|drawing:)/;
+
 export function restartOnce(store: Storage, request: string) {
-  const marker = PREFIX + 'last-restart';
-  if (!request || store.getItem(marker) === request) return false;
+  const manual = store.getItem(PREFIX + pending) === 'true';
+  if (!manual && (!request || store.getItem(marker) === request)) return false;
   const keys = Object.keys(store).filter(k => k.startsWith(PREFIX));
   for (const k of keys) {
     const name = k.slice(PREFIX.length);
-    if (/^(settings:|simple-controls:|pad-labels:|switch-buttons:|stadia-buttons:|activity-counts:|playlog:|photos:)/.test(name)) continue;
+    if (k === marker || name === pending || keep.test(name)) continue;
     store.removeItem(k);
   }
-  store.setItem(marker, request);
+  // Keep the child's original artwork and unfinished sketches in the gallery.
+  // A previously selected drawing must not follow them into the new game.
+  for (const k of keys) {
+    if (!k.startsWith(PREFIX + 'drawing:v1:')) continue;
+    let album;
+    try { album = JSON.parse(store.getItem(k) ?? 'null'); } catch { continue; }
+    if (Number.isInteger(album?.active) && album.active >= 0) {
+      store.setItem(k, JSON.stringify({ ...album, active: -1 }));
+    }
+  }
+  if (request) store.setItem(marker, request);
+  if (manual) store.removeItem(PREFIX + pending);
   return true;
 }
 
+export function startNewGame() {
+  // Reload after the old scene has finished saving on pagehide. This resets
+  // active rides, players, hats and minigames as well as saved checkpoints.
+  if (saveJson(pending, true)) window.location.reload();
+}
+
 export let startedOver = false;
-if (!TEST_MODE && typeof document !== 'undefined' && document.location?.protocol === 'file:') {
-  const request = document.documentElement.dataset.startOver;
-  if (request) {
-    try { startedOver = restartOnce(window.localStorage, request); }
-    catch { useSaveWarning.setState(true); }
-  }
+if (!TEST_MODE && typeof document !== 'undefined') {
+  const request = document.location?.protocol === 'file:' ? document.documentElement.dataset.startOver : '';
+  try { startedOver = restartOnce(window.localStorage, request ?? ''); }
+  catch { useSaveWarning.setState(true); }
 }
 
 export function loadJson<T>(key: string): T | undefined {

@@ -32,7 +32,11 @@ Elk gebied heeft vijf opdrachten. Samen kies je er minstens drie verschillende. 
 
 **Na het vuurwerk** · Kijk achter het podium in De buurt. Er zijn zeven nieuwe avonturen met elk negen stappen. Op de kaart kun je ook terugbladeren naar de opdrachten die je eerder oversloeg.
 
-**Bijwerken** · De eerste keer dat je deze update opent begint het verhaal bij hoofdstuk één. Eerdere tekeningen, huisdieren, foto’s en spullen blijven bewaard op hetzelfde bestandspad in hetzelfde browserprofiel. De oude losse verhaalstappen beginnen opnieuw. Het speeloverzicht in het oudermenu toont ook de starts, voltooide stappen, extra hulp en gespeelde tijd per avontuur. De telling volgt de bestaande instelling van het speeloverzicht.
+**Bij een gesloten heg** · Op het bord met een slot staat na welke finale het pad opengaat. Volg de kleur van je eigen dier naar een opdracht die je nu al kunt doen.
+
+**Opnieuw beginnen** · Kies in het oudermenu **Opnieuw beginnen** en daarna **Ja, wis alle spelvoortgang**. Het spel start opnieuw en toont eenmalig **Nieuw spel · Hoofdstuk 1**. Je begint met vijf basisdieren, één feesthoed en drie open gebieden. Alle verdiende dieren, stickers, bekers, huizen, records en avontuurstappen beginnen opnieuw. Je eigen tekeningen blijven in het tekenboek. Ook foto’s uit de camera, favoriete filmpjes, instellingen en het speeloverzicht blijven bewaard.
+
+**Bijwerken** · Een gewone update behoudt je spel als je hetzelfde bestandspad en browserprofiel gebruikt. Het speeloverzicht in het oudermenu toont de starts, voltooide stappen, extra hulp en gespeelde tijd per avontuur.
 
 ## Samen op één scherm
 
@@ -136,7 +140,7 @@ Spring met een bal om te jongleren, spring met een volle emmer voor een vissenfo
 
 ## Spelen met het weer
 
-Na de zon komen regen, een regenboog, wind en sneeuw. Stap in de modder en loop door een blauwe plas om je poten te wassen. Onder de regenboog krijgen je pootafdrukken alle kleuren. Spring tussen de draaiende blaadjes om hoger te komen. Land samen of alleen drie keer in de sneeuwcirkel om de sneeuwpop te laten dansen.
+Na de zon komen regen, een regenboog, wind en sneeuw. Stap in de modder bij de boerderij of in De buurt en was je poten in de vijver. Onder de regenboog krijgen je pootafdrukken alle kleuren. Spring tussen de draaiende blaadjes om hoger te komen. In de sneeuwcirkel verschijnt je eigen springknop. Laat drie sneeuwballen oplichten door er samen of alleen drie keer te landen. Dan danst de sneeuwpop.
 
 Voor rustig spelen zet je **Surprises** uit in het oudermenu. Daarmee pauzeren de gekke combinaties en verdwijnt het wisselende weer. Het clubhuis en de verhalen blijven beschikbaar.
 

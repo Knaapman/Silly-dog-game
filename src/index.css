@@ -110,6 +110,20 @@ body {
   background: #68ddfe url('./ui/park.webp') center / 100% 100% no-repeat;
   font-family: 'Lilita One', ui-rounded, sans-serif;
 }
+.fresh-park {
+  position: absolute;
+  top: 3cqh;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #17305f;
+  background: #ffe06c;
+  border: .14em solid #fff;
+  box-shadow: 0 .16em #d58125, 0 .35em .6em #17305f40;
+  border-radius: 2em;
+  font-size: min(4.5cqw, 3.8cqh);
+  padding: .25em 1em;
+}
 .welcome-content {
   font-size: min(13.5cqw, 23cqh);
   position: absolute;

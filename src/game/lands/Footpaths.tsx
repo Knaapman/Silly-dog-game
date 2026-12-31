@@ -35,38 +35,57 @@ function signArt(b: Zone, lock: boolean, dir: number) {
   c.beginPath();
   c.roundRect(6, 5, 468, 155, 38);
   c.fill();
-  c.fillStyle = b.hue;
+  c.fillStyle = lock ? '#26486a' : b.hue;
   c.beginPath();
   c.roundRect(17, 16, 446, 133, 30);
   c.fill();
-  c.fillStyle = '#ffffff';
   c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.font = '76px "Noto Color Emoji","Segoe UI Emoji",sans-serif';
-  c.fillText(lock ? '🔒' : icons[-b.id], 75, 84, 102);
-  c.font = 'bold 44px system-ui';
-  c.fillStyle = '#613e35';
-  c.fillText(b.name, 255, lock ? 63 : 90, 246);
-  c.fillStyle = 'white';
-  c.fillText(b.name, 255, lock ? 59 : 86, 246);
   if (lock) {
-    c.font = 'bold 34px system-ui';
-    c.fillStyle = '#342751';
-    c.fillText(whyLocked(b.id), 248, 110, 291);
+    // A closed path has a padlock and its opening condition, never a
+    // directional arrow. Draw the lock even on devices without emoji fonts.
+    c.strokeStyle = '#fff8de';
+    c.lineWidth = 12;
+    c.beginPath();
+    c.arc(76, 68, 23, Math.PI, 2 * Math.PI);
+    c.stroke();
+    c.fillStyle = '#ffcb44';
+    c.beginPath();
+    c.roundRect(40, 65, 72, 60, 12);
+    c.fill();
+    c.fillStyle = '#683c31';
+    c.beginPath();
+    c.arc(76, 90, 8, 0, 2 * Math.PI);
+    c.fill();
+    c.fillRect(72, 94, 8, 14);
+    c.fillStyle = '#fff';
+    c.font = 'bold 43px system-ui';
+    c.fillText(b.name, 285, 74, 308);
+    c.fillStyle = '#ffdf76';
+    c.font = 'bold 31px system-ui';
+    c.fillText(whyLocked(b.id), 285, 121, 310);
+  } else {
+    c.fillStyle = '#ffffff';
+    c.textBaseline = 'middle';
+    c.font = '76px "Noto Color Emoji","Segoe UI Emoji",sans-serif';
+    c.fillText(icons[-b.id], 75, 84, 102);
+    c.font = 'bold 44px system-ui';
+    c.fillStyle = '#613e35';
+    c.fillText(b.name, 255, 90, 246);
     c.fillStyle = 'white';
+    c.fillText(b.name, 255, 86, 246);
+    c.translate(419, 83);
+    c.rotate(dir);
+    c.beginPath();
+    c.moveTo(0, -40);
+    c.lineTo(35, 0);
+    c.lineTo(12, 0);
+    c.lineTo(12, 33);
+    c.lineTo(-12, 33);
+    c.lineTo(-12, 0);
+    c.lineTo(-35, 0);
+    c.closePath();
+    c.fill();
   }
-  c.translate(419, 83);
-  c.rotate(dir);
-  c.beginPath();
-  c.moveTo(0, -40);
-  c.lineTo(35, 0);
-  c.lineTo(12, 0);
-  c.lineTo(12, 33);
-  c.lineTo(-12, 33);
-  c.lineTo(-12, 0);
-  c.lineTo(-35, 0);
-  c.closePath();
-  c.fill();
   const map = new T.CanvasTexture(tile);
   map.colorSpace = T.SRGBColorSpace;
   return map;
@@ -78,17 +97,17 @@ function fadeSign(this: T.Sprite, _gl: T.WebGLRenderer, _scene: T.Scene, camera:
   const depth = -(view[2] * p[12] + view[6] * p[13] + view[10] * p[14] + view[14]);
   this.material.opacity = T.MathUtils.smoothstep(depth, 5.8, 9);
 }
-function Sign({ to, x, z, dir, lock }: { to: Zone; x: number; z: number; dir: number; lock: boolean }) {
+function Sign({ to, x, z, dir = 0, lock, atHedge = false }: { to: Zone; x: number; z: number; dir?: number; lock: boolean; atHedge?: boolean }) {
   const chapter = useCampaign(s => s.chapter);
   const map = useMemo(() => signArt(to, lock, dir), [to, dir, lock, chapter]);
   useEffect(() => () => map.dispose(), [map]);
   return (
-    <group position={[x, 0, z]}>
-      <mesh position-y={1.12}>
-        <cylinderGeometry args={[0.13, 0.19, 2.24, 7]} />
+    <group position={[x, 0, z]} name={atHedge ? 'Gesloten · ' + to.name : 'Wegwijzer · ' + to.name}>
+      <mesh position-y={atHedge ? 1.68 : 1.12}>
+        <cylinderGeometry args={[0.13, 0.19, atHedge ? 3.36 : 2.24, 7]} />
         <meshLambertMaterial color={timber} />
       </mesh>
-      <sprite position-y={2.32} scale={[3.64, 1.34, 1]} onBeforeRender={fadeSign}>
+      <sprite position-y={atHedge ? 3.46 : 2.32} scale={atHedge ? [5.4, 1.98, 1] : [3.64, 1.34, 1]} onBeforeRender={fadeSign}>
         <spriteMaterial map={map} toneMapped={false} />
       </sprite>
     </group>
@@ -229,10 +248,14 @@ export function Footpaths({ anchor }: { anchor: number }) {
       <BridgeStars anchor={anchor} />
       {crossings.map((c) => {
         const turn = c.east ? Math.PI / 2 : Math.PI;
+        const openA = canEnter(c.a.id), openB = canEnter(c.b.id);
         return (
           <group key={c.a.id + ':' + c.b.id}>
-            {canEnter(c.a.id) && <Sign x={c.ax + (c.east ? -2 : -4.6)} z={c.az + (c.east ? -4.5 : -2)} dir={turn} lock={!canEnter(c.b.id)} to={c.b} />}
-            {canEnter(c.b.id) && <Sign x={c.bx + (c.east ? 2 : 4.6)} z={c.bz + (c.east ? 4.5 : 2)} dir={turn - Math.PI} lock={!canEnter(c.a.id)} to={c.a} />}
+            {openA && <Sign x={c.ax + (c.east ? -2 : -4.6)} z={c.az + (c.east ? -4.5 : -2)} dir={turn} lock={!openB} to={c.b} />}
+            {openB && <Sign x={c.bx + (c.east ? 2 : 4.6)} z={c.bz + (c.east ? 4.5 : 2)} dir={turn - Math.PI} lock={!openA} to={c.a} />}
+            {openA !== openB && <Sign atHedge lock to={openA ? c.b : c.a}
+              x={openA ? c.bx - (c.east ? .5 : 0) : c.ax + (c.east ? .5 : 0)}
+              z={openA ? c.bz - (c.east ? 0 : .5) : c.az + (c.east ? 0 : .5)} />}
           </group>
         );
       })}
