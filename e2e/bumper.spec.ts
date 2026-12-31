@@ -75,3 +75,24 @@ test('playing alone: the buddy gets in a car too while you drive, and out when y
   expect(after[3].driver).toBeNull();
   game.expectNoErrors();
 });
+
+test('classic: the buddy joins from outside the rail and gives the seat back when a sibling joins', async ({ page }) => {
+  const game = new Game(page);
+  await game.open();
+  await game.start();
+  await game.state('g => g.addBuddy()');
+  await game.seconds(1);
+  const start = (await cars(game))[0];
+  await place(game, 0, start.x, start.z);
+  await game.seconds(1.6);
+  const fleet = await cars(game);
+  expect(fleet[0].driver).toBe(0);
+  expect(fleet.filter(c => c.driver === 1)).toHaveLength(1);
+  // The new animal can spawn right above a car. Check replacement before
+  // it lands and could legitimately board as a new driver.
+  await game.state("g => g.join('kb2')");
+  await game.seconds(.1);
+  expect((await cars(game)).some(c => c.driver === 1)).toBe(false);
+  expect((await cars(game))[0].driver).toBe(0);
+  game.expectNoErrors();
+});

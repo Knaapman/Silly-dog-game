@@ -15,7 +15,7 @@ import { useGame } from '../store';
 import { groundHeight } from '../terrain';
 import { StaticBox, useHint } from './common';
 import { randomStream } from '../rng';
-import { buddyMay } from '../settings';
+import { useBumperBuddy } from './bumperBuddy';
 
 const random = randomStream('bumperCars');
 
@@ -33,7 +33,7 @@ const COLORS = ['#ff4d5e', '#3b82f6', '#22c55e', '#fbbf24'];
 /** All cars empty this long (seconds): they drift back to their places. */
 const TIDY_AFTER = 30;
 
-type Car = { x: number; z: number; vx: number; vz: number; yaw: number; spin: number; driver: number | null; hx: number; hz: number; spark: number };
+type Car = { bumper: THREE.Vector3; x: number; z: number; vx: number; vz: number; yaw: number; spin: number; driver: number | null; hx: number; hz: number; spark: number };
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -45,10 +45,11 @@ export function BumperCars() {
     Array.from({ length: BUMPER.cars }, (_, i) => {
       const hx = cx - sx / 2 + 1.6 + (i * (sx - 3.2)) / (BUMPER.cars - 1);
       const hz = cz - sz / 2 + 1.6;
-      return { x: hx, z: hz, vx: 0, vz: 0, yaw: 0, spin: 0, driver: null, hx, hz, spark: 0 };
+      return { bumper: new THREE.Vector3(), x: hx, z: hz, vx: 0, vz: 0, yaw: 0, spin: 0, driver: null, hx, hz, spark: 0 };
     })
   );
   debugInfo.bumperCars = cars.current;
+  const buddy = useBumperBuddy(cars.current);
   const bodies = useRef<(RapierRigidBody | null)[]>([]);
   const tidy = useRef(0);
   const tmp = useMemo(() => ({ q: new THREE.Quaternion(), v: new THREE.Vector3() }), []);
@@ -60,14 +61,12 @@ export function BumperCars() {
     const list = cars.current;
     const now = gameNow();
     const game = useGame.getState();
-    const kidDriving = list.some((c) => c.driver != null && !players.get(c.driver)?.bot);
 
     // getting in
     list.forEach((c) => {
       if (c.driver != null) return;
       players.forEach((p) => {
-        if (c.driver != null || !canBoard(p)) return;
-        if (p.bot && (!kidDriving || !buddyMay('join'))) return;
+        if (c.driver != null || p.bot || !canBoard(p)) return;
         if (list.some((o) => o.driver === p.slot)) return;
         if (Math.hypot(p.position.x - c.x, p.position.z - c.z) > R + 0.2 || p.position.y > floor + 1.8) return;
         c.driver = p.slot;
@@ -75,25 +74,22 @@ export function BumperCars() {
       });
     });
 
+    buddy.update(now);
     list.forEach((c, i) => {
       const p = rider(c.driver);
-      if (c.driver != null && (!p || (p.bot && !kidDriving))) {
-        // gone (or the buddy, once nobody else is driving): out of the car
-        p?.hold(null);
-        p?.hop(6);
-        c.driver = null;
-      }
+      if (!p) c.driver = null;
       if (p && c.driver != null) {
         const input = getInput(p.source as SourceId);
-        const mag = Math.min(1, Math.hypot(input.x, input.z));
+        const { x, z } = p.bot ? buddy : input;
+        const mag = Math.min(1, Math.hypot(x, z));
         if (mag > 0.2) {
-          const d = wrap(Math.atan2(input.x, input.z) - c.yaw);
+          const d = wrap(Math.atan2(x, z) - c.yaw);
           c.yaw += THREE.MathUtils.clamp(d, -TURN * dt, TURN * dt);
           const push = ACCEL * mag * Math.max(0.2, Math.cos(d));
           c.vx += Math.sin(c.yaw) * push * dt;
           c.vz += Math.cos(c.yaw) * push * dt;
         }
-        if (input.pressed.jump) {
+        if (!p.bot && input.pressed.jump) {
           // hop out, sideways
           p.hold(null);
           tmp.v.set(c.x + Math.cos(c.yaw) * 1.8, 0, c.z - Math.sin(c.yaw) * 1.8);
@@ -154,7 +150,7 @@ export function BumperCars() {
         b.spin += (random() - 0.5) * j2 * 2.5;
         bumped(a, i, -rel, now);
         bumped(b, j, -rel, now);
-        if (-rel > 1.5 && (a.driver != null || b.driver != null)) {
+        if (-rel > 1.5 && ((a.driver != null && a !== buddy.car) || (b.driver != null && b !== buddy.car))) {
           earnSticker('bumper');
           game.addParty(PARTY_POINTS.bonk);
         }
@@ -191,9 +187,10 @@ export function BumperCars() {
       b?.setNextKinematicTranslation({ x: c.x, y: floor, z: c.z });
       b?.setNextKinematicRotation(tmp.q);
       const p = c.driver != null ? players.get(c.driver) : undefined;
-      if (p) p.hold(tmp.v.set(c.x - Math.sin(c.yaw) * 0.15, floor + 0.95, c.z - Math.cos(c.yaw) * 0.15), false, c.yaw);
+      c.bumper.set(c.x, floor, c.z);
+      if (p) p.hold(tmp.v.set(c.x - Math.sin(c.yaw) * 0.15, floor + 0.95, c.z - Math.cos(c.yaw) * 0.15), false, c.yaw, c);
     });
-  });
+  }, -.1);
 
   /** A bump: boing, sparks from the pole, a buzz in the driver's hands. */
   function bumped(c: Car, i: number, strength: number, now: number) {

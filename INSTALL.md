@@ -91,7 +91,7 @@ De vijf bekers op de plank verdien je met de twee verhalen, een gekke combinatie
 
 ## Wacht, kom mee en de opvang
 
-**Even alleen spelen?** Druk tijdens het lopen één keer op de linkerschouderknop **L** of **LB**. Je tekenvriendje of dino wacht op die plek. Druk nog eens om het terug te roepen, ook vanuit een ander gebied. In De buurt werkt dit ook met het maatje uit de hartjesmand. Op het scherm kun je op **Wacht** of **Kom mee** onder je dier tikken.
+**Even alleen spelen?** Druk tijdens het lopen één keer op de linkerschouderknop **L** of **LB**. Je tekenvriendje of dino wacht op die plek. Druk nog eens om het terug te roepen, ook vanuit een ander gebied. Dit werkt in het hele park ook met het maatje uit de hartjesmand. Op het scherm kun je op **Wacht** of **Kom mee** onder je dier tikken.
 
 **Langer achterlaten?** Ga naar **Avonturen → Ons clubhuis**. Links naast het clubhuis staat een omheinde speeltuin met een hondenhok. Ga met lege poten op de pootafdruk bij het hek staan. Druk op **A** om je vriendje te brengen. Het loopt er rond, eet, drinkt en speelt. Om het op te halen ga je terug naar dezelfde pootafdruk en druk je nog eens op **A**. Op het toetsenbord gebruik je **Spatie** of **Enter**.
 
@@ -209,7 +209,7 @@ Bij een HORI met Switch-indeling spring je met **A rechts** en roep je met **X b
 - **De buurt**. Volg het bedbordje tussen de winkel en het huis. Alleen jij kunt spullen in je eigen kleurkamer veranderen. Bezoek mag op bed springen.
 - **Sneeuwberg**. Neem de lift en kies boven een slee. Groen is breed, blauw slingert en zwart heeft bewegende en hoge bellen. Ook een passagier kan springen. Roep bij de afgebouwde sneeuwpop en tik daarna iemand aan.
 - **Spetterbaai**. Aan de oostkant ligt een surfplank klaar. Spring naar de ringen en duik met de roepknop naar de schelpen.
-- **Kermis**. Loop bij de eendjes naar links of rechts. Roep één keer per worp als de ring groen is. Probeer ook de grijper of een botsauto. Duw met de auto de bal tussen de gekleurde palen. Wie kan via de muur scoren? Toeter in de lichtbogen van de achtbaan. Bij de pijl kun je in het reuzenrad stappen.
+- **Kermis**. Loop bij de eendjes naar links of rechts. Roep één keer per worp als de ring groen is. Probeer ook de grijper of een botsauto. Je dino, tekenvriend of maatje uit de hartjesmand stapt vanzelf bij je in. Bij **Wacht** of in de opvang blijft je vriendje op zijn plek. Spring uit de auto om samen verder te lopen. Duw met de auto de bal tussen de gekleurde palen. Wie kan via de muur scoren? Toeter in de lichtbogen van de achtbaan. Bij de pijl kun je in het reuzenrad stappen.
 - **Dinovallei**. Loop dwars door het nest en kijk wie je achterna springt. Loop langs de appels links van het nest. Na drie appels krijgt je eerste dino een zadel. Spring erop of sta stil en houd de roepknop even vast. Roep tijdens het rijden om te springen. Met de springknop stap je af. Volg Stampie naar de grot. Ren weg van de golven of spring eroverheen. Help elkaar bij het ei.
 - **Boerderij**. Loop achter de lammetjes en stuur ze het hek door. Blaffen helpt. Zonder blaf verdien je goud. Geef een dier een appel en laat het je sprong nadoen.
 - **Springbos**. Volg vanaf de bel de hangbrug. Help de uiltjes terug naar hun nest. Vanuit het vangnet kun je weer omhoog springen.
@@ -333,7 +333,7 @@ stil zolang het menu open is. Een deel van dit menu is in het Engels.
   - **Running speed**: *Calm* / *Normal* / *Zoomy*.
   - **Split screen when far apart**: het scherm splitst als de kinderen ver uit elkaar lopen (*On*). Staat het *Off*,
     dan worden de kinderen zachtjes bij elkaar gehouden (**Stay together**).
-  - **Buddy when playing alone**: een computer-maatje voor een kind dat alleen speelt.
+  - **Buddy when playing alone**: een computermaatje voor een kind dat alleen speelt. Met **Joins in** of **Helps** kiest het zelf een vrije botsauto. Het stapt tegelijk met jou uit.
   - **Catching the cats**: hoe makkelijk de parkkatten te vangen zijn (*Auto* past zich per kind aan).
   - **Surprises**, **Controller rumble** en **Graphics** (*Auto* / *Low* / *High* / *Ultra*).
 - **Progress** (sterren, hoedjes en stickers), **Photos** (de foto's die de kinderen maakten, met **Save** om op te

@@ -2,6 +2,7 @@ import { interactionGroups, type RapierRigidBody } from '@react-three/rapier';
 import type { Group, Sprite } from 'three';
 import { gameClock } from '../clock';
 import { useJourney } from '../islands/journey';
+import { bumperSeat } from '../play/bumper-seat';
 import { petMode, waitPose } from '../play/companion-state';
 import { daycarePose } from '../play/daycare-layout';
 import { physics, players } from '../runtime';
@@ -32,7 +33,8 @@ export function parkCompanion(
 ) {
   const mode = petMode(slot), t = gameClock.time;
   group.userData.mode = mode;
-  if (mode === 'follow') {
+  const seat = mode === 'follow' ? bumperSeat(slot) : undefined;
+  if (mode === 'follow' && !seat) {
     if (rig.parked) {
       const owner = players.get(slot);
       if (!owner) return;
@@ -48,13 +50,18 @@ export function parkCompanion(
     }
     return;
   }
-  const anchor = useJourney.getState().island;
-  if (anchor == null || anchor >= 0) return;
-  const village = zone(anchor);
   const day = mode === 'daycare' ? daycarePose(slot, t) : null;
-  const pose = day
-    ? { x: day.x - village.x, y: day.y + radius, z: day.z - village.z, yaw: day.yaw }
-    : waitPose(slot, anchor, rig.parked ? rb.translation() : companionLanding(rb.translation(), radius), yaw);
+  let pose: Point & { yaw: number };
+  if (seat) {
+    pose = { ...seat, y: seat.y + radius };
+  } else {
+    const anchor = useJourney.getState().island;
+    if (anchor == null || anchor >= 0) return;
+    const village = zone(anchor);
+    pose = day
+      ? { x: day.x - village.x, y: day.y + radius, z: day.z - village.z, yaw: day.yaw }
+      : waitPose(slot, anchor, rig.parked ? rb.translation() : companionLanding(rb.translation(), radius), yaw);
+  }
   if (!rig.parked) {
     release(rig);
     rig.parked = true;
@@ -63,7 +70,10 @@ export function parkCompanion(
   }
   rb.setTranslation(pose, true);
   sign.visible = false;
-  const action = day?.action ?? 'wait', wave = t + slot * .6;
+  // The physics step may already have run. Keep the disabled body's visual
+  // root fixed to the chassis even on a frame with no simulation substep.
+  if (seat) group.parent?.position.copy(pose);
+  const action = seat ? 'bumper' : day?.action ?? 'wait', wave = t + slot * .6;
   const bow = action === 'eat' || action === 'drink';
   const play = action === 'play';
   const hop = play ? .32 * Math.abs(Math.sin(wave * 6)) : 0;
@@ -72,5 +82,5 @@ export function parkCompanion(
   group.position.y = -radius + hop;
   group.rotation.set(nod, pose.yaw, tilt, 'YXZ');
   group.userData.action = action;
-  return { yaw: pose.yaw, scale: day ? .7 : 1, walk: action === 'walk', play };
+  return { yaw: pose.yaw, bumper: !!seat, scale: seat ? .39 : day ? .7 : 1, walk: action === 'walk', play };
 }

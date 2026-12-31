@@ -10,6 +10,8 @@ import { boarded, readyToHopOff, canBoard, players, rider, type PlayerRuntime } 
 import { useGame } from '../store';
 import { picnicCue } from '../village/market-models';
 import { useSeeThrough } from '../world/seeThrough';
+import { useBumperBuddy } from '../world/bumperBuddy';
+import { worldPoint } from '../worldspace';
 import { colours, shootingStar } from './fair-art';
 import { goalHalf, kickoff, stepBall, bump, clawAim, court, parked, rebound, steer } from './fair-arcade';
 import { bumperCar, bumperCourt, cabinet, finger, grip, teddy } from './fair-arcade-art';
@@ -30,7 +32,7 @@ function Bumpers() {
       party:0,
       ball: kickoff(),
       goals: 0,
-      cars: spaces.map((home) => ({ ...home, driver: null as PlayerRuntime | null, boost: 0, last: 0 })),
+      cars: spaces.map((home) => ({ ...home, bumper: new T.Vector3(), driver: null as PlayerRuntime | null, boost: 0, last: 0 })),
       cool: new WeakMap<PlayerRuntime, number>(),
       seat: new T.Vector3(),
       count: 0
@@ -38,6 +40,7 @@ function Bumpers() {
     []
   );
   const { x, z } = court;
+  const buddy = useBumperBuddy(state.cars, x, z);
   const parking = useMemo(() => () => {
     const free = state.cars.find(c => !c.driver) ?? state.cars[0];
     return { x: x + free.x, z: z + free.z };
@@ -49,7 +52,7 @@ function Bumpers() {
       { cars, seat, cool } = state;
     for (const car of cars) {
       const p = car.driver;
-      if (!p) continue;
+      if (!p || p.bot) continue;
       const valid = rider(p.slot) === p && live(p) && Math.hypot(p.position.x - x - car.x, p.position.z - z - car.z) < 5;
       if (!valid || (readyToHopOff(p) && input(p).pressed.jump)) {
         car.driver = null;
@@ -74,6 +77,7 @@ function Bumpers() {
       boarded(p);
       playBell(p.position);
     }
+    buddy.update(now);
     const driving = cars.some((c) => c.driver);
     for (const [i, car] of cars.entries()) {
       const p = car.driver;
@@ -85,6 +89,10 @@ function Bumpers() {
           car.yaw = T.MathUtils.damp(car.yaw, Math.PI, 2.4, dt);
           car.vx = car.vz = 0;
         } else steer(car, 0, 0, dt, false);
+        continue;
+      }
+      if (p.bot) {
+        steer(car, buddy.x, buddy.z, dt, false);
         continue;
       }
       const controls = input(p),
@@ -127,7 +135,9 @@ function Bumpers() {
       body.rotation.y = car.yaw;
       const p = car.driver;
       if (!p) continue;
+      car.bumper.copy(worldPoint(seat.set(x + car.x, 0, z + car.z)));
       p.hold(seat.set(x + car.x, 0.78 + 0.5 * p.size, z + car.z), false, car.yaw, car);
+      if (p.bot) continue;
       driveStep(p,'bumper',car);
       if(Math.hypot(car.x-6,car.z+6)<1.8&&now>=state.party){
        state.party=now+2200;burstConfetti(p.position,32,5);playTwinkle(p.position);
@@ -171,7 +181,7 @@ function Bumpers() {
     lights.current?.children.forEach((star, i) => {
       star.visible = i < state.count % 4 || (state.count > 0 && state.count % 4 === 0);
     });
-  });
+  }, -.1);
   return (
     <group position={[x, 0, z]}>
       <mesh geometry={art.floor} receiveShadow>

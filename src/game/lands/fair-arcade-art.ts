@@ -73,7 +73,9 @@ export function bumperCar(color: string) {
     m.oval(yellow, [k * 0.52, 0.7, 0.83], [0.214, 0.212, 0.107]);
     m.oval(ivory, [k * 0.52, 0.725, 0.91], [0.15, 0.146, 0.069]);
     m.box(coral, [k * 0.55, 0.66, -0.839], [0.311, 0.136, 0.111], 0.05);
-    m.oval(color, [k * 0.842, 0.818, -0.065], [0.169, 0.154, 0.518]);
+    // Padded armrests double as seats for the children's little friends.
+    m.oval(color, [k * .81, .818, 0], [.274, .154, .518]);
+    m.oval(ivory, [k * .81, .922, .035], [.254, .086, .34]);
   }
   m.box(ink, [0, 0.647, 1.02], [0.434, 0.085, 0.081], 0.03);
   m.rod(ivory, [0.73, 0.65, -0.59], [0.8, 2.54, -0.84], 0.035);

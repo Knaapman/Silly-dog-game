@@ -56,6 +56,7 @@ import { Souvenir } from './village/Souvenir';
 import { useBook } from './village/book';
 import { Streets } from './village/Streets';
 import { House } from './village/House';
+import { HomeFriends } from './village/home-play';
 import { Market } from './village/Market';
 import { Playtime } from './village/Playtime';
 import { Talents } from './village/Talents';
@@ -812,6 +813,7 @@ function WorldPark({anchor,family,pockets}:{anchor:number;family:Family;pockets:
  return <>
    <CompanionActions/><Stunts/><WorldItems anchor={anchor} pockets={pockets}/><BabyDinos family={family}/>
    <Contained><DrawingFriends anchor={anchor}/></Contained>
+   <Contained><HomeFriends anchor={anchor}/></Contained>
    <WhisperPass anchor={anchor}/><Creek anchor={anchor}/><Portals anchor={anchor}/>
    <Footpaths anchor={anchor}/><Greenways anchor={anchor}/><Panorama anchor={anchor}/>
    <StoryQuests anchor={anchor}/><ChickQuest anchor={anchor}/><BeaconQuest anchor={anchor}/>

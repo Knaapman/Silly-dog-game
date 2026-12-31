@@ -7,6 +7,8 @@ import { playClack, playTwinkle, playXylo, playCheep, playBoing, playToot, playB
 import { gameClock, gameNow, useGameFrame } from '../clock';
 import { PLAYER_COLORS } from '../config';
 import { emit, ring } from '../fx';
+import { bumperSeat } from '../play/bumper-seat';
+import { zone } from '../worldspace';
 import { petMode, selectedPet, waitPose } from '../play/companion-state';
 import { daycarePose } from '../play/daycare-layout';
 import { canBoard, debugInfo, players, type PlayerRuntime } from '../runtime';
@@ -112,7 +114,16 @@ function Piece({ i, choice }: { i: number; choice: number }) {
   );
 }
 
-function Pet({ slot, kind }: { slot: number; kind: number }) {
+// The house is streamed out on a solo trip to the fair. Keep the same
+// friend mounted across neighbourhoods, just like drawings and dinosaurs.
+export function HomeFriends({ anchor }: { anchor: number }) {
+  const pets = useHome(s => s.pets);
+  return <>{pets.map((kind, slot) => kind > 0
+    ? <Pet key={slot} slot={slot} kind={kind} anchor={anchor} /> : null)}</>;
+}
+
+function Pet({ slot, kind, anchor }: { slot: number; kind: number; anchor: number }) {
+  const origin = zone(anchor);
   const model = useMemo(() => art.friend(kind, slot), [kind, slot]);
   const mesh = useRef<T.Mesh>(null);
   const voice = useRef(0);
@@ -126,8 +137,17 @@ function Pet({ slot, kind }: { slot: number; kind: number }) {
     const selected = mode !== 'follow' && selectedPet(slot)?.startsWith('home:');
     m.userData.mode = mode;
     m.userData.action = null;
+    // The small basket friend can ride alongside a drawing or dinosaur.
+    const seat = mode === 'follow' ? bumperSeat(slot, 1) : undefined;
+    m.scale.setScalar(seat ? .62 : 1);
+    if (seat) {
+      pos.copy(seat);
+      m.rotation.set(0, seat.yaw, 0);
+      m.userData.action = 'bumper';
+      return;
+    }
     if (selected && mode === 'wait') {
-      const pose = waitPose(slot, -1, pos, m.rotation.y);
+      const pose = waitPose(slot, anchor, pos, m.rotation.y);
       pos.set(pose.x, pose.y, pose.z);
       m.rotation.set(0, pose.yaw, .036 * Math.sin(t * .003 + slot), 'XYZ');
       return;
@@ -139,7 +159,7 @@ function Pet({ slot, kind }: { slot: number; kind: number }) {
       const bounce = pose.action === 'play' ? .42 : pose.action === 'walk' ? .16 : 0;
       const pitch = bow ? .49 + .19 * Math.sin(wave * (pose.action === 'eat' ? 8 : 5)) : 0;
       const tilt = pose.action === 'rest' ? -.42 : bounce * .47 * Math.sin(wave * 6);
-      pos.set(pose.x, pose.y + bounce * Math.abs(Math.sin(wave * 7)), pose.z);
+      pos.set(pose.x - origin.x, pose.y + bounce * Math.abs(Math.sin(wave * 7)), pose.z - origin.z);
       m.rotation.set(pitch, pose.yaw, tilt, 'YXZ');
       m.userData.action = pose.action;
       return;
@@ -170,12 +190,12 @@ function Pet({ slot, kind }: { slot: number; kind: number }) {
       }
       m.rotation.set(0, moving ? Math.atan2(dx, dz) : 0.17 * Math.sin(t * 0.004), 0.127 * Math.sin(t * 0.008), 'XYZ');
     } else {
-      pos.set(BED_X[slot] - 0.84, 0.93 + 0.021 * Math.sin(t * 0.003), -15.31);
+      pos.set(BED_X[slot] - 0.84 - origin.x, 0.93 + 0.021 * Math.sin(t * 0.003), -15.31 - origin.z);
       m.rotation.set(0, 0.29, -0.6, 'XYZ');
     }
   });
   return (
-    <mesh name={'Huisvriend ' + slot} position={[-10, 0.22, -12]} geometry={model} ref={mesh} castShadow>
+    <mesh name={'Huisvriend ' + slot} position={[-10 - origin.x, 0.22, -12 - origin.z]} geometry={model} ref={mesh} castShadow>
       <meshLambertMaterial vertexColors />
     </mesh>
   );
@@ -308,7 +328,6 @@ export function HomePlay() {
       <mesh ref={love} geometry={badge} position={[-10, 0.7, -12]} scale={1.2}>
         <meshLambertMaterial vertexColors />
       </mesh>
-      {home.pets.map((kind, slot) => (kind > 0 ? <Pet key={slot} slot={slot} kind={kind} /> : null))}
       {home.pieces.map((choice, i) => (choice > 0 ? <Piece key={i + '-' + choice} i={i} choice={choice} /> : null))}
       <Treehouse stage={home.stage} />
       <Bedrooms adopt={adopt} />

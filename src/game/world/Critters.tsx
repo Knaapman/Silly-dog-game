@@ -374,7 +374,7 @@ function BabyDino({ info, onGone }: { info: DinoInfo; onGone: (id: number) => vo
         c.lastJump = owner?.jumpedAt ?? 0;
         c.lastNoise = owner?.noiseAt ?? 0;
         seat.current.visible = false;
-        yaw.current.scale.setScalar((1 + fed * .39) * parked.scale);
+        yaw.current.scale.setScalar(parked.bumper ? .77 : (1 + fed * .39) * parked.scale);
         yaw.current.scale.y *= 1 + .025 * Math.sin(gameClock.time * 3 + info.id);
         if (tail.current) tail.current.rotation.y = Math.sin(gameClock.time * (parked.play ? 13 : 5) + info.id) * .5;
         legs.current.forEach((leg, i) => {

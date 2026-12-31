@@ -1,6 +1,41 @@
 import { test, expect } from '@playwright/test';
 import { Game } from './game';
 
+test('a solo fair driver gets a moving buddy in a separate car, respecting follow-only mode and the exit', async ({ page }) => {
+  const g = new Game(page);
+  await g.open();
+  await page.evaluate(() => (window as any).__silly.useSettings.getState().set({ quality: 'low', buddy: true, buddyHelp: 0 }));
+  await g.state("g => g.start('kb1',false,-8)");
+  await g.seconds(1);
+  await g.state('g => g.addBuddy()');
+  await g.seconds(1);
+  const seats = () => page.evaluate(() => {
+    const r = (window as any).__silly.runtime;
+    const driver = r.vehicleOf.get(r.players.get(0));
+    const buddy = r.vehicleOf.get(r.players.get(1));
+    return {
+      child: !!driver?.bumper,
+      friend: !!buddy?.bumper,
+      separate: driver !== buddy,
+      x: buddy?.bumper?.x, z: buddy?.bumper?.z
+    };
+  });
+  await g.teleport(0, -13.22, 1, -23);
+  await g.seconds(1);
+  expect(await seats()).toMatchObject({ child: true, friend: false });
+  await page.evaluate(() => (window as any).__silly.useSettings.getState().set({ buddyHelp: 1 }));
+  await g.seconds(.8);
+  const first = await seats();
+  expect(first).toMatchObject({ child: true, friend: true, separate: true });
+  await g.seconds(.65);
+  const later = await seats();
+  expect(Math.hypot(later.x - first.x, later.z - first.z)).toBeGreaterThan(.25);
+  await g.tap('Space');
+  await g.seconds(.3);
+  expect(await seats()).toMatchObject({ child: false, friend: false });
+  g.expectNoErrors();
+});
+
 test('time the claw and the coaster horn, then drive two bumper cars and exit independently', async ({ page }) => {
   const g = new Game(page);
   await page.goto('/?test=1&fixture=complete');

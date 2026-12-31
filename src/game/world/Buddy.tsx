@@ -8,7 +8,7 @@ import { poof } from '../fx';
 import { getInput, makeInputFrame, setInputFrame, NO_INPUT, type ActionName } from '../input';
 import { distXZ } from '../layout';
 import { RADIUS } from '../player/constants';
-import { launchSpots, physics, players, type PlayerRuntime } from '../runtime';
+import { launchSpots, physics, players, vehicleOf, type PlayerRuntime } from '../runtime';
 import { groundHeight } from '../terrain';
 import { buddyMay, settings } from '../settings';
 import { isPaused, useGame } from '../store';
@@ -138,6 +138,16 @@ export function Buddy() {
     const kidInfo = kids[0];
     const kid = kidInfo ? players.get(kidInfo.slot) : undefined;
     if (!me || !kid || isPaused(game)) {
+      setInputFrame('bot', NO_INPUT);
+      return;
+    }
+    // The court steers the buddy. Don't copy a jump or horn press into
+    // the ride, or replay a queued action on the first frame back on foot.
+    const ride = vehicleOf.get(me);
+    if (ride && 'bumper' in ride) {
+      b.synced = false;
+      b.pending.length = 0;
+      b.stuckFor = b.apartFor = 0;
       setInputFrame('bot', NO_INPUT);
       return;
     }
@@ -274,7 +284,10 @@ function think(b: Brain, me: PlayerRuntime, kid: PlayerRuntime, kidSource: Param
       boing(me, landingSpot(b.trail, kid, target));
       return makeInputFrame();
     }
-    if (d > CATCH_UP && !me.isLaunched() && !kid.isLaunched() && !b.via) {
+    // A portal can leave the buddy in another district. A seated driver
+    // counts as launched too, but the bumper court is safe to catch up to.
+    const ride = vehicleOf.get(kid);
+    if (d > CATCH_UP && !me.isLaunched() && (!kid.isLaunched() || (ride && 'bumper' in ride)) && !b.via) {
       catchUp(me, kid, b.trail);
       return makeInputFrame();
     }
